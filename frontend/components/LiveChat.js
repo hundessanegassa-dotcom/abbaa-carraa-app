@@ -12,12 +12,16 @@ export default function LiveChat({ poolId, poolName }) {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
-    if (poolId) {
-      fetchUser();
-      fetchMessages();
-      fetchParticipants();
-      setupRealtimeSubscription();
-    }
+    if (!poolId) return undefined;
+
+    fetchUser();
+    fetchMessages();
+    fetchParticipants();
+    const cleanupSubscription = setupRealtimeSubscription();
+
+    return () => {
+      if (cleanupSubscription) cleanupSubscription();
+    };
   }, [poolId]);
 
   async function fetchUser() {
