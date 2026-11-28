@@ -34,19 +34,20 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
   const totalCommission = targetAmount * totalCommissionRate;
   
   if (isAdmin) {
-    // Admin gets full 20% commission
+    // Admin-created pools belong to the platform: platform keeps the full
+    // 20% when a contribution has no eligible agent/influencer attribution.
     return {
       targetAmount: targetAmount,
       totalCommission: totalCommission,
-      creatorCommission: totalCommission, // Admin gets all 20%
-      platformCommission: 0,
+      creatorCommission: 0,
+      platformCommission: totalCommission,
       totalCollection: targetAmount + totalCommission,
-      creatorRate: 20,
-      platformRate: 0,
+      creatorRate: 0,
+      platformRate: 20,
       totalCommissionRate: 20,
       winnerPercentage: 100,
-      creatorPercentage: 20,
-      platformPercentage: 0
+      creatorPercentage: 0,
+      platformPercentage: 20
     };
   }
 
@@ -143,6 +144,36 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     winnerPercentage: 100,
     creatorPercentage: 10,
     platformPercentage: 10
+  };
+}
+
+/**
+ * Calculate the fixed 20% commission allocation for a single contribution.
+ * Referred contributions split the existing 20% equally between the approved
+ * agent/influencer and the platform. Non-referred contributions go entirely
+ * to the platform for admin-created pools.
+ *
+ * @param {number} contributionAmount - Verified contribution amount in ETB
+ * @param {boolean} isReferred - Whether server-validated attribution exists
+ * @returns {{ contributionAmount:number, totalCommission:number, influencerCommission:number, platformCommission:number, influencerRate:number, platformRate:number }}
+ */
+export function calculateReferralCommission(contributionAmount, isReferred = false) {
+  const amount = Number(contributionAmount);
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new TypeError('Contribution amount must be a non-negative number');
+  }
+
+  const totalCommission = amount * 0.20;
+  const influencerCommission = isReferred ? amount * 0.10 : 0;
+  const platformCommission = totalCommission - influencerCommission;
+
+  return {
+    contributionAmount: amount,
+    totalCommission,
+    influencerCommission,
+    platformCommission,
+    influencerRate: isReferred ? 10 : 0,
+    platformRate: isReferred ? 10 : 20
   };
 }
 
