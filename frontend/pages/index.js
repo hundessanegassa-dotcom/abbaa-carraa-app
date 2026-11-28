@@ -227,51 +227,6 @@ export default function Home() {
 
   const loadData = async () => {
     setLoading(true);
-    const fallbackPools = [
-      {
-        id: 'mock-1',
-        prize_name: 'Toyota Vitz 2018',
-        description: 'Highly economical and clean family hatchback.',
-        target_amount: 850000,
-        entry_fee: 500,
-        category: 'cars',
-        is_featured: true,
-        status: 'active',
-        current_amount: 425000,
-        current_participants: 850,
-        total_seats: 1700,
-        prize_image: '/images/v8-car.jpg'
-      },
-      {
-        id: 'mock-2',
-        prize_name: 'Modern Apartment in Addis Ababa',
-        description: '2-bedroom modern apartment near Bole.',
-        target_amount: 15000000,
-        entry_fee: 5000,
-        category: 'houses',
-        is_featured: true,
-        status: 'active',
-        current_amount: 6000000,
-        current_participants: 1200,
-        total_seats: 3000,
-        prize_image: '/images/modern-house.jpg'
-      },
-      {
-        id: 'mock-3',
-        prize_name: 'Heavy Wheel Loader',
-        description: 'Premium machinery for high productivity.',
-        target_amount: 6500000,
-        entry_fee: 2500,
-        category: 'machinery',
-        is_featured: false,
-        status: 'active',
-        current_amount: 1950000,
-        current_participants: 780,
-        total_seats: 2600,
-        prize_image: '/images/wheel-loader.jpg'
-      }
-    ];
-
     try {
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
@@ -318,18 +273,19 @@ export default function Home() {
         });
       }
 
-      setPools((poolsData && poolsData.length > 0) ? poolsData : fallbackPools);
-      setFeaturedPools((featuredData && featuredData.length > 0) ? featuredData : fallbackPools.filter(p => p.is_featured));
+      setPools(poolsData || []);
+      setFeaturedPools(featuredData || []);
       
     } catch (error) {
-      console.warn('Supabase offline or failed to load. Displaying robust fallback pools:', error.message);
-      setPools(fallbackPools);
-      setFeaturedPools(fallbackPools.filter(p => p.is_featured));
+      console.error('Unable to load homepage data:', error);
+      // Never show sample prizes or invented platform statistics as live data.
+      setPools([]);
+      setFeaturedPools([]);
       setStats({
-        total_pools: fallbackPools.length,
-        total_winners: 14,
-        total_agents: 35,
-        total_raised: 8375000,
+        total_pools: 0,
+        total_winners: 0,
+        total_agents: 0,
+        total_raised: 0,
         total_cities: uniqueCities.length
       });
     } finally {
@@ -1146,7 +1102,7 @@ export default function Home() {
                     {t('Join Partner Program', 'Join Partner Program')}
                   </h3>
                   <p className="text-gray-600 text-sm leading-relaxed mb-6">
-                    {t('Become an authorized agent, vendor, or organization organizer. Bring clients to our City VIP and Merkato VIP systems and earn half of the total commission generated.', 'Become an authorized agent, vendor, or organization organizer. Bring clients to our City VIP and Merkato VIP systems and earn half of the total commission generated.')}
+                    {t('Become an approved agent, vendor, or organization organizer. Agents can share unique referral links and earn on eligible, verified referred contributions; vendor and organization rewards follow their approved agreements.', 'Become an approved agent, vendor, or organization organizer. Agents can share unique referral links and earn on eligible, verified referred contributions; vendor and organization rewards follow their approved agreements.')}
                   </p>
                 </div>
                 <button onClick={() => { scrollToSection('partner-program'); }} className="w-full bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
@@ -1210,7 +1166,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Agents', 'Verified Agents')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Merkato VIP, City VIP & Regular Pools', 'Merkato VIP, City VIP & Regular Pools')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('Promote regular and VIP programs to clients. Earn 50% of the platform-generated commission (half of the total platform fee) for every seat booked.', 'Promote regular and VIP programs to clients. Earn 50% of the platform-generated commission (half of the total platform fee) for every seat booked.')}
+                  {t('Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.', 'Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.')}
                 </p>
                 <button onClick={() => handleRoleSelection('agent')} className="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Agent', 'Register Agent')}
