@@ -1,6 +1,6 @@
 // pages/_app.js - OPTIMIZED WITH PWA, SEO, PERFORMANCE & TELEGRAM INTEGRATION
 import '../styles/globals.css';
-import { useState, useEffect, useTransition } from 'react';
+import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { Toaster } from 'react-hot-toast';
@@ -13,7 +13,6 @@ import MovingMarquee from '../components/MovingMarquee';
 
 // Dynamic imports for better performance
 const TelegramBotClient = dynamic(() => import('../components/TelegramBotClient'), { ssr: false });
-const LoadingScreen = dynamic(() => import('../components/LoadingScreen'), { ssr: false });
 const Navbar = dynamic(() => import('../components/Navbar').catch(() => () => <div className="h-16 bg-gray-100 animate-pulse" />), { 
   ssr: false,
   loading: () => <div className="h-16 bg-gray-100 animate-pulse" /> 
@@ -41,10 +40,7 @@ const queryClient = new QueryClient({
 });
 
 function MyApp({ Component, pageProps }) {
-  const [mounted, setMounted] = useState(false);
   const [routerLoading, setRouterLoading] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const [showInitialLoading, setShowInitialLoading] = useState(true);
   const [isTelegram, setIsTelegram] = useState(false);
   const [telegramUser, setTelegramUser] = useState(null);
   const router = useRouter();
@@ -85,37 +81,20 @@ function MyApp({ Component, pageProps }) {
   }, []);
 
   // Register Service Worker for PWA
+  // Register the safe, static-assets-only service worker in production.
+  // It must never cache authenticated API, payment, or user-specific responses.
   useEffect(() => {
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js')
-        .then(reg => console.log('✅ Service Worker registered:', reg))
-        .catch(err => console.log('❌ Service Worker registration failed:', err));
+      navigator.serviceWorker.register('/sw.js').catch(err => {
+        console.warn('Service worker registration failed:', err);
+      });
     }
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setShowInitialLoading(false);
-    }, 800); // Reduced from 2000ms to 800ms for faster initial load
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    const handleStart = () => {
-      startTransition(() => {
-        setRouterLoading(true);
-      });
-    };
-    const handleComplete = () => {
-      startTransition(() => {
-        setRouterLoading(false);
-      });
-    };
-    const handleError = () => {
-      startTransition(() => {
-        setRouterLoading(false);
-      });
-    };
+    const handleStart = () => setRouterLoading(true);
+    const handleComplete = () => setRouterLoading(false);
+    const handleError = () => setRouterLoading(false);
 
     router.events.on('routeChangeStart', handleStart);
     router.events.on('routeChangeComplete', handleComplete);
@@ -126,21 +105,8 @@ function MyApp({ Component, pageProps }) {
       router.events.off('routeChangeComplete', handleComplete);
       router.events.off('routeChangeError', handleError);
     };
-  }, [router, startTransition]);
+  }, [router]);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(registrations) {
-        for(let registration of registrations) {
-          registration.unregister();
-        }
-      });
-    }
-  }, []);
 
   const getPageTitle = () => {
     const path = router.pathname;
@@ -172,29 +138,6 @@ function MyApp({ Component, pageProps }) {
     return titles[path] || 'PrizeHub Ethiopia';
   };
 
-  if (showInitialLoading) {
-    return <LoadingScreen onLoadingComplete={() => setShowInitialLoading(false)} />;
-  }
-
-  if (!mounted) {
-    return null;
-  }
-
-  if (routerLoading || isPending) {
-    return (
-      <div className="fixed inset-0 bg-white z-50 flex flex-col items-center justify-center">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-green-200 border-t-green-600 rounded-full animate-spin"></div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-2xl animate-pulse">🎁</span>
-          </div>
-        </div>
-        <p className="text-gray-500 text-sm mt-4 animate-pulse">
-          {routerLoading ? 'Loading page...' : 'Processing...'}
-        </p>
-      </div>
-    );
-  }
 
   const title = getPageTitle();
   const isAuthPage = router.pathname === '/register' || router.pathname === '/login' || router.pathname === '/auth/callback';
@@ -204,6 +147,15 @@ function MyApp({ Component, pageProps }) {
       <I18nextProvider i18n={i18n}>
         <TelegramBotClient>
           <>
+            {routerLoading && (
+              <div
+                role="progressbar"
+                aria-label="Loading page"
+                className="fixed left-0 right-0 top-0 z-[10000] h-1 overflow-hidden bg-green-100"
+              >
+                <div className="h-full w-1/3 animate-pulse rounded-r-full bg-green-600" />
+              </div>
+            )}
             <SEO title={title === 'Home' ? undefined : title} />
             
             {isTelegram && (
