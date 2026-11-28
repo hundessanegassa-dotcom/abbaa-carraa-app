@@ -20,16 +20,8 @@ export default function Testimonials() {
 
       if (error) throw error;
       
-      if (data && data.length > 0) {
-        setTestimonials(data);
-      } else {
-        // Fallback demo testimonials
-        setTestimonials([
-          { id: 1, name: 'Almaz T.', prize: 'Toyota Vitz', message: 'I never thought I could own a car! Abbaa Carraa made it possible. Thank you!', rating: 5 },
-          { id: 2, name: 'Biruk K.', prize: 'iPhone 15', message: 'Joined one pool and won on my first try! The draw was transparent and fair.', rating: 5 },
-          { id: 3, name: 'Meron D.', prize: '50,000 ETB Cash', message: 'The cash equivalent guarantee gave me confidence. Will definitely join more pools!', rating: 5 },
-        ]);
-      }
+      // Only publish testimonials submitted and approved in the database.
+      setTestimonials(data || []);
     } catch (error) {
       console.error('Error fetching testimonials:', error);
     } finally {
