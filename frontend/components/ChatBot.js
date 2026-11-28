@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
 
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -30,8 +29,8 @@ export default function ChatBot() {
     "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal collected = Target + Commission (10-20%) + Platform fee (10%)",
     
     // Commission
-    "how does commission work": "💰 Commission Structure:\n\n• Admin personal pools: 20% commission\n• Agent pools: 10% commission + 10% platform fee\n• Organization pools: 10% commission + 10% platform fee\n• Vendor sales: 10% commission + 10% platform fee\n• Individual participants: No commission\n\nWinner always gets 100% of target amount!",
-    "commission": "💰 Commission rates:\n• Admin: 20%\n• Agent: 10%\n• Organization: 10%\n• Vendor: 10%\n• Platform fee (agent/org/vendor): 10%",
+    "how does commission work": "💰 Referral commission (approved agents/influencers): the total commission stays 20% — it is NOT 30%. On verified contributions attributed to your referral link, you earn 10% and the platform keeps 10%. On non-referred contributions in an admin-created pool, the platform receives the full 20%. Example: two referred people contribute ETB 1,000 each = ETB 2,000 referred contributions; your commission is ETB 200 and the platform receives ETB 200. Commission becomes eligible after the pool reaches its target and the contributions are verified. Other creator/vendor/organization agreements follow their approved program terms.",
+    "commission": "💰 Approved referral commission: 10% to the agent/influencer + 10% to the platform from the existing 20% on verified referred contributions. It is not an extra 10%. On non-referred contributions in an admin-created pool, the platform receives 20%. Earnings become eligible after the pool reaches its target and contributions are verified.",
     
     // Cash Policy
     "what is cash policy": "💵 Cash Equivalent Guarantee:\n\nIf you win a prize pool and the physical product is unavailable, you will receive the FULL cash equivalent of the target amount. Paid within 14 days of draw completion via Telebirr or bank transfer.",
