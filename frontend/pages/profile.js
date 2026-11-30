@@ -13,7 +13,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [user, setUser] = useState(null);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const fileInputRef = useRef(null);
@@ -52,10 +52,8 @@ export default function Profile() {
 
   // Load language preference
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
   }, []);
 
   // Auto-rotation for 3D effect disabled to prevent input focus loss
