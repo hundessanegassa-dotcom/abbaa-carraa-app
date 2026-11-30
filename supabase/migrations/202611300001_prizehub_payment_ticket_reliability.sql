@@ -190,3 +190,110 @@ end;
 $$;
 revoke all on function public.create_pending_chapa_payment(text,uuid,uuid) from public, anon, authenticated;
 grant execute on function public.create_pending_chapa_payment(text,uuid,uuid) to service_role;
+
+
+-- Store the exact required collection and commission breakdown for newly created pools.
+-- Existing active pools are intentionally not backfilled or modified by this migration.
+create table if not exists public.pool_draw_audits (
+  id uuid primary key default gen_random_uuid(),
+  pool_id uuid not null unique references public.pools(id) on delete restrict,
+  eligible_contribution_ids uuid[] not null,
+  eligible_ticket_count integer not null,
+  eligible_set_sha256 text not null,
+  entropy_hex text not null,
+  selection_index integer not null,
+  winning_contribution_id uuid not null references public.contributions(id),
+  winner_user_id uuid not null references auth.users(id),
+  algorithm text not null default 'pgcrypto-gen_random_bytes-uint32-rejection-v1',
+  created_at timestamptz not null default now()
+);
+alter table public.pool_draw_audits enable row level security;
+revoke all on public.pool_draw_audits from anon, authenticated;
+grant all on public.pool_draw_audits to service_role;
+
+create or replace function public.execute_pool_draw(p_pool_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.pools%rowtype;
+  v_ticket_ids uuid[];
+  v_count integer;
+  v_limit numeric;
+  v_candidate numeric;
+  v_entropy bytea;
+  v_index integer;
+  v_winner_contribution uuid;
+  v_winner_user uuid;
+  v_hash text;
+begin
+  select * into v_pool from public.pools where id = p_pool_id for update;
+  if not found then raise exception 'Pool not found'; end if;
+  if v_pool.status <> 'active' then raise exception 'Pool is not active'; end if;
+  if exists (select 1 from public.pool_draw_audits where pool_id = p_pool_id) then
+    raise exception 'A draw has already been recorded for this pool';
+  end if;
+  if coalesce(v_pool.current_amount, 0) < coalesce(v_pool.required_collection, v_pool.target_amount * 1.2) then
+    raise exception 'Pool has not reached its required collection';
+  end if;
+
+  select array_agg(c.id order by c.ticket_number)
+    into v_ticket_ids
+    from public.contributions c
+    where c.pool_id = p_pool_id
+      and c.status = 'completed'
+      and c.ticket_number is not null
+      and c.ticket_token is not null;
+
+  v_count := coalesce(array_length(v_ticket_ids, 1), 0);
+  if v_count < 1 then raise exception 'No verified ticket entries are eligible'; end if;
+
+  -- Rejection sampling avoids modulo bias when mapping 32 random bits to [0,n).
+  v_limit := floor(4294967296::numeric / v_count) * v_count;
+  loop
+    v_entropy := gen_random_bytes(4);
+    v_candidate :=
+      get_byte(v_entropy, 0)::numeric * 16777216 +
+      get_byte(v_entropy, 1)::numeric * 65536 +
+      get_byte(v_entropy, 2)::numeric * 256 +
+      get_byte(v_entropy, 3)::numeric;
+    exit when v_candidate < v_limit;
+  end loop;
+  v_index := mod(v_candidate, v_count)::integer;
+
+  v_winner_contribution := v_ticket_ids[v_index + 1];
+  select user_id into v_winner_user
+    from public.contributions where id = v_winner_contribution;
+
+  v_hash := encode(digest(array_to_string(v_ticket_ids, ','), 'sha256'), 'hex');
+
+  insert into public.pool_draw_audits (
+    pool_id, eligible_contribution_ids, eligible_ticket_count,
+    eligible_set_sha256, entropy_hex, selection_index,
+    winning_contribution_id, winner_user_id
+  ) values (
+    p_pool_id, v_ticket_ids, v_count, v_hash, encode(v_entropy, 'hex'),
+    v_index, v_winner_contribution, v_winner_user
+  );
+
+  update public.pools
+    set winner_id = v_winner_user, status = 'completed', lifecycle_status = 'completed'
+    where id = p_pool_id;
+
+  return jsonb_build_object(
+    'success', true,
+    'pool_id', p_pool_id,
+    'winner_id', v_winner_user,
+    'winning_contribution_id', v_winner_contribution,
+    'eligible_ticket_count', v_count,
+    'eligible_set_sha256', v_hash,
+    'entropy_hex', encode(v_entropy, 'hex'),
+    'selection_index', v_index,
+    'algorithm', 'pgcrypto-gen_random_bytes-uint32-rejection-v1'
+  );
+end;
+$$;
+revoke all on function public.execute_pool_draw(uuid) from public, anon, authenticated;
+grant execute on function public.execute_pool_draw(uuid) to service_role;
