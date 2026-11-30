@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
 
 async function isAdmin(admin, userId) {
@@ -34,11 +35,27 @@ export default async function handler(req, res) {
     if (lookupError) throw lookupError;
     if (!participant) return res.status(404).json({ error: 'Participant record not found' });
 
+    const wasVerified = participant.payment_status === 'verified';
     const updateData = approved
-      ? { payment_status: 'verified', verified_at: new Date().toISOString(), verified_by: user.id, status: 'active' }
+      ? {
+          payment_status: 'verified',
+          verified_at: participant.verified_at || new Date().toISOString(),
+          verified_by: user.id,
+          status: 'active',
+          ...(participant.ticket_token ? {} : { ticket_token: crypto.randomUUID(), ticket_number: 'PH-' + crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase() })
+        }
       : { payment_status: 'rejected', status: 'cancelled' };
     const { error: updateError } = await admin.from(kind.participant).update(updateData).eq('id', participantId);
     if (updateError) throw updateError;
+
+    if (approved && !wasVerified && tableName === 'regular' && participant.pool_id) {
+      const { data: pool, error: poolError } = await admin.from('pools').select('current_amount').eq('id', participant.pool_id).single();
+      if (poolError) throw poolError;
+      const { error: totalError } = await admin.from('pools')
+        .update({ current_amount: Number(pool.current_amount || 0) + Number(participant.contribution_amount || 0) })
+        .eq('id', participant.pool_id);
+      if (totalError) throw totalError;
+    }
 
     const seatNumbers = participant.seat_numbers || [];
     if (seatNumbers.length) {
