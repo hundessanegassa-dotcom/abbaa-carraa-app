@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 
-export default function ChapaPayment({ amount, poolId, poolName, seatNumbers = [], onSuccess }) {
+export default function ChapaPayment({ amount, poolId, shopId, poolName, seatNumbers = [], onSuccess }) {
   const [loading, setLoading] = useState(false);
 
   const handlePayment = async () => {
@@ -34,6 +34,7 @@ export default function ChapaPayment({ amount, poolId, poolName, seatNumbers = [
         },
         body: JSON.stringify({
           poolId,
+          shopId,
           first_name: nameParts[0] || 'Participant',
           last_name: nameParts.slice(1).join(' '),
           phone_number: profile.phone,
@@ -63,7 +64,7 @@ export default function ChapaPayment({ amount, poolId, poolName, seatNumbers = [
       <button
         type="button"
         onClick={handlePayment}
-        disabled={loading || !poolId}
+        disabled={loading || (!poolId && !shopId)}
         className="w-full rounded-xl bg-gradient-to-r from-green-600 to-teal-600 py-3 font-semibold text-white transition hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
       >
         {loading ? 'Connecting to Chapa…' : 'Continue to secure payment'}
