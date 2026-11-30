@@ -177,7 +177,7 @@ export default function SettingsPage() {
         .from('user_settings')
         .upsert({
           user_id: user.id,
-          language: settings.language,
+          language: 'en',
           timezone: settings.timezone,
           date_format: settings.date_format,
           email_notifications: settings.email_notifications,
@@ -200,9 +200,9 @@ export default function SettingsPage() {
       if (error) throw error;
 
       // Update language
-      i18n.changeLanguage(settings.language);
-      localStorage.setItem('appLanguage', settings.language);
-      setLanguage(settings.language);
+      i18n.changeLanguage('en');
+      localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
       
       toast.success(t('settings.saved') || 'Settings saved successfully! 🎉');
     } catch (error) {
@@ -346,11 +346,10 @@ export default function SettingsPage() {
       profile={profile}
       language={language}
       toggleLanguage={() => {
-        const newLang = language === 'am' ? 'en' : 'am';
-        setLanguage(newLang);
-        setSettings(prev => ({ ...prev, language: newLang }));
-        localStorage.setItem('appLanguage', newLang);
-        i18n.changeLanguage(newLang);
+        setLanguage('en');
+        setSettings(prev => ({ ...prev, language: 'en' }));
+        localStorage.setItem('appLanguage', 'en');
+        i18n.changeLanguage('en');
       }}
     >
       {/* Back to Dashboard */}
@@ -426,57 +425,6 @@ export default function SettingsPage() {
           {/* General Settings */}
           {activeTab === 'general' && (
             <div className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {language === 'am' ? 'ቋንቋ' : 'Language'}
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button
-                    onClick={() => {
-                      setSettings(prev => ({ ...prev, language: 'am' }));
-                      localStorage.setItem('appLanguage', 'am');
-                      i18n.changeLanguage('am');
-                      setLanguage('am');
-                    }}
-                    className={`p-3 rounded-xl border-2 text-left transition ${
-                      settings.language === 'am' 
-                        ? 'border-green-500 bg-green-50' 
-                        : 'border-gray-200 hover:border-green-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">🇪🇹</span>
-                      <div>
-                        <p className="font-semibold">አማርኛ (Amharic)</p>
-                        <p className="text-xs text-gray-500">ቋንቋዎን ወደ አማርኛ ይቀይሩ</p>
-                      </div>
-                      {settings.language === 'am' && <span className="ml-auto text-green-600">✓</span>}
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSettings(prev => ({ ...prev, language: 'en' }));
-                      localStorage.setItem('appLanguage', 'en');
-                      i18n.changeLanguage('en');
-                      setLanguage('en');
-                    }}
-                    className={`p-3 rounded-xl border-2 text-left transition ${
-                      settings.language === 'en' 
-                        ? 'border-green-500 bg-green-50' 
-                        : 'border-gray-200 hover:border-green-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">🇬🇧</span>
-                      <div>
-                        <p className="font-semibold">English</p>
-                        <p className="text-xs text-gray-500">Switch to English</p>
-                      </div>
-                      {settings.language === 'en' && <span className="ml-auto text-green-600">✓</span>}
-                    </div>
-                  </button>
-                </div>
-              </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
