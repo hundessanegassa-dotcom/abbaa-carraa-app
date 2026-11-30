@@ -3,6 +3,13 @@ import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paym
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  return res.status(410).json({
+    error: 'Online Chapa checkout is temporarily disabled. Please use TeleBirr or CBE bank transfer and submit your payment screenshot and transaction reference.'
+  });
+
+  /* Retained below for controlled reactivation after payment-provider testing.
+
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
     const user = await getAuthenticatedUser(req);
@@ -80,3 +87,5 @@ export default async function handler(req, res) {
     return res.status(error.status || 500).json({ error: error.message || 'Payment initialization failed' });
   }
 }
+
+  */
