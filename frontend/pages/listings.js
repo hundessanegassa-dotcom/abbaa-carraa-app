@@ -11,7 +11,7 @@ import DashboardLayout from '../components/DashboardLayout';
 export default function Listings() {
   const [pools, setPools] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   const [searchTerm, setSearchTerm] = useState('');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -25,19 +25,13 @@ export default function Listings() {
   const [viewMode, setViewMode] = useState('grid');
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
     checkUser();
     loadPools();
   }, []);
 
-  const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
-  };
+  const toggleLanguage = () => setLanguage('en');
 
   const toggle3D = () => {
     setIs3D(!is3D);
