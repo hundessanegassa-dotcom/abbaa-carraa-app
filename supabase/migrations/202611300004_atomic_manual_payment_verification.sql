@@ -20,6 +20,7 @@ declare
   v_city text;
   v_pool_type text;
   v_tier text;
+  v_pool_type text;
   v_seat_pool_id text;
   v_updated integer;
   v_allocation jsonb;
@@ -47,8 +48,8 @@ begin
       for update;
   else
     select user_id,contribution_amount,coalesce(seat_numbers,'{}'::integer[]),
-           payment_status,ticket_token,tier
-      into v_user_id,v_amount,v_seats,v_status,v_ticket_token,v_tier
+           payment_status,ticket_token,tier,pool_type
+      into v_user_id,v_amount,v_seats,v_status,v_ticket_token,v_tier,v_pool_type
       from public.merkato_vip_participants
       where id=p_participant_id
       for update;
@@ -110,7 +111,7 @@ begin
           verified_by=case when p_approved then p_admin_id else verified_by end,
           ticket_token=case when p_approved then coalesce(ticket_token,gen_random_uuid()) else ticket_token end
       where id=p_participant_id;
-    v_seat_pool_id:='merkato_'||coalesce(v_tier,'daily');
+    v_seat_pool_id:='merkato_'||coalesce(v_pool_type,v_tier,'daily');
     update public.merkato_vip_seats
       set status=case when p_approved then 'taken' else 'available' end,
           user_id=case when p_approved then v_user_id else null end,
