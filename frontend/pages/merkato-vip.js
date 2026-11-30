@@ -1,6 +1,6 @@
 // pages/merkato-vip.js - COMPLETE WITH 5 TIERS & UNIFIED THEATER SEAT SELECTOR
 import { useRouter } from 'next/router';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -99,6 +99,8 @@ function getDrawScheduleText(tierId, language) {
 
 export default function MerkatoVIP() {
   const router = useRouter();
+  const isMounted = useRef(true);
+  useEffect(() => () => { isMounted.current = false; }, []);
   const [language, setLanguage] = useState('am');
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
