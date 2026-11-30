@@ -7,6 +7,7 @@ import DashboardLayout from '../../components/DashboardLayout';
 import CreatorDashboard from '../../components/CreatorDashboard';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import NoSSR from '../../components/NoSSR';
+import Link from 'next/link';
 
 export default function CreatorDashboardPage() {
     const router = useRouter();
@@ -94,6 +95,10 @@ export default function CreatorDashboardPage() {
                     language={language}
                     toggleLanguage={toggleLanguage}
                 >
+                    <div className="flex flex-wrap gap-3 mb-5">
+                        <Link href="/creator/recommendations" className="rounded-lg bg-green-700 text-white px-4 py-2 font-semibold">Manage pool recommendations</Link>
+                        <Link href="/create-pool" className="rounded-lg border border-green-700 text-green-800 px-4 py-2 font-semibold">Create a pool</Link>
+                    </div>
                     <CreatorDashboard userId={user?.id} language={language} />
                 </DashboardLayout>
             </>
