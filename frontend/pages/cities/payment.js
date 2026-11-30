@@ -4,9 +4,6 @@ import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import Head from 'next/head';
 import toast from 'react-hot-toast';
-import { QRCodeSVG } from 'qrcode.react';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 
 // Optimized file upload utilities
 const validateFile = (file) => {
@@ -71,39 +68,6 @@ const optimizeImage = async (file) => {
 
 // City Ticket Component
 const CityTicket = ({ participant, pool, cityName, type = 'unverified' }) => {
-  const ticketRef = useRef();
-
-  const downloadTicket = async () => {
-    if (!ticketRef.current) return;
-    
-    try {
-      toast.loading('Generating PDF...', { id: 'pdf-gen' });
-      const canvas = await html2canvas(ticketRef.current, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-        logging: false,
-        useCORS: true
-      });
-      
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4'
-      });
-      
-      const imgWidth = 277;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      
-      pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
-      pdf.save(`city-ticket-${participant.ticket_number}.pdf`);
-      toast.success('Ticket downloaded!', { id: 'pdf-gen' });
-      
-    } catch (error) {
-      console.error('Error downloading ticket:', error);
-      toast.error('Failed to download ticket');
-    }
-  };
 
   const statusConfig = type === 'verified' ? {
     bg: 'bg-gray-50',
@@ -122,7 +86,6 @@ const CityTicket = ({ participant, pool, cityName, type = 'unverified' }) => {
   return (
     <div className="space-y-4">
       <div 
-        ref={ticketRef}
         className={`${statusConfig.bg} border-2 ${statusConfig.border} rounded-2xl p-6 max-w-2xl mx-auto shadow-xl`}
       >
         <div className="text-center border-b pb-4 mb-4">
@@ -169,20 +132,7 @@ const CityTicket = ({ participant, pool, cityName, type = 'unverified' }) => {
         </div>
 
         <div className="flex justify-center py-4 border-t border-b border-dashed">
-          <div className="bg-white p-3 rounded-xl shadow-md">
-            <QRCodeSVG 
-              value={JSON.stringify({
-                ticket: participant.ticket_number,
-                name: participant.user_name,
-                city: participant.city,
-                seats: participant.seat_numbers,
-                pool: participant.pool_type,
-                verified: type === 'verified'
-              })}
-              size={120}
-              level="H"
-            />
-          </div>
+          <p className="text-sm text-gray-500">A secure QR verification code is issued after payment verification.</p>
         </div>
 
         {type === 'unverified' && (
@@ -199,16 +149,8 @@ const CityTicket = ({ participant, pool, cityName, type = 'unverified' }) => {
       </div>
 
       <div className="text-center">
-        <button
-          onClick={downloadTicket}
-          className="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2 mx-auto"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          Download Ticket (PDF)
-        </button>
-      </div>
+        <p className="text-sm text-amber-700">Ticket download is enabled only after your payment has been verified.</p>
+      </div>>
     </div>
   );
 };
