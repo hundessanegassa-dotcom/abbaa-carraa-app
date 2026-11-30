@@ -76,8 +76,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Unsupported ticket program' });
     }
 
-    if (!ticketNumber) ticketNumber = 'PH-' + crypto.randomUUID().slice(0, 12).toUpperCase();
-    if (!ticketToken) ticketToken = crypto.randomUUID();
+    if (!ticketToken) {
+      ticketNumber = 'PH-' + crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+      ticketToken = crypto.randomUUID();
+    } else if (!ticketNumber) {
+      ticketNumber = 'PH-' + crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+    }
 
     if (!record.ticket_token || !record.ticket_number) {
       const { error: updateError } = await admin.from(updateTable).update({
