@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import toast from 'react-hot-toast';
+import ThreeDBannerUpload from '../ThreeDBannerUpload';
 
 const tierConfig = {
   daily: { name: 'Daily Millionaire', contribution: 500, prize: 1000000, icon: '⭐', defaultSeats: 2400 },
@@ -19,6 +20,7 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
     total_seats: 2400,    // ✅ ADDED: Flexible total seats
     seats_per_row: 20,    // ✅ ADDED: Flexible seats per row
     draw_time: '',
+    banner_url: '',
     status: 'active'
   });
   const [deleteConfirm, setDeleteConfirm] = useState('');
@@ -35,6 +37,7 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
         total_seats: poolData.total_seats || tierConfig[poolData.tier]?.defaultSeats || 2400,
         seats_per_row: poolData.seats_per_row || 20,
         draw_time: drawDate.toISOString().slice(0, 16),
+        banner_url: poolData.banner_url || '',
         status: poolData.status || 'active'
       });
     } else if (isOpen && mode === 'create') {
@@ -49,6 +52,7 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
         total_seats: defaultConfig.defaultSeats,
         seats_per_row: 20,
         draw_time: now.toISOString().slice(0, 16),
+        banner_url: '',
         status: 'active'
       });
     }
@@ -119,6 +123,7 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
         total_seats: formData.total_seats,
         seats_per_row: formData.seats_per_row || 20,
         draw_time: drawDate.toISOString(),
+        banner_url: formData.banner_url,
         draw_frequency: formData.tier,
         status: formData.status || 'active',
         updated_at: new Date().toISOString()
