@@ -219,6 +219,7 @@ export default function MerkatoVIP() {
         .from('merkato_vip_participants')
         .select('payment_status')
         .eq('id', participantId)
+        .eq('user_id', user.id)
         .single();
 
       if (error) throw error;
@@ -234,6 +235,7 @@ export default function MerkatoVIP() {
           .from('merkato_vip_participants')
           .select('*')
           .eq('id', participantId)
+          .eq('user_id', user.id)
           .single();
         if (updatedParticipant) {
           setParticipantData(updatedParticipant);
