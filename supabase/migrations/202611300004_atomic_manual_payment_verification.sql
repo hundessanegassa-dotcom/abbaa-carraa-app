@@ -18,7 +18,6 @@ declare
   v_status text;
   v_ticket_token uuid;
   v_city text;
-  v_pool_type text;
   v_tier text;
   v_pool_type text;
   v_seat_pool_id text;
