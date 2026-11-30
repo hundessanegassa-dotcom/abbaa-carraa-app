@@ -5,7 +5,6 @@ import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import LanguageToggle from './LanguageToggle';
 import NotificationCenter from './NotificationCenter';
 import TopCitySelector from './TopCitySelector';
 import { checkAdminStatus } from '../lib/adminCheck';
@@ -27,15 +26,13 @@ export default function Navbar() {
   const [isLoading, setIsLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isCreator, setIsCreator] = useState(false);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
 
 
   useEffect(() => {
     if (isClient) {
-      const savedLang = localStorage.getItem('appLanguage');
-      if (savedLang === 'am' || savedLang === 'en') {
-        setLanguage(savedLang);
-      }
+      localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
       getUser();
       window.addEventListener('scroll', handleScroll);
       return () => window.removeEventListener('scroll', handleScroll);
@@ -323,8 +320,6 @@ export default function Navbar() {
                   autoHideDuration={5000}
                 />
               )}
-              
-              <LanguageToggle />
               
               {user ? (
                 <div className="relative group">
