@@ -32,14 +32,17 @@ export default function PaymentVerify() {
       const result = await response.json();
 
       if (result.success) {
-        setShopTickets(result.tickets || []);
+        const verifiedTickets = result.tickets || [];
+        setShopTickets(verifiedTickets);
         setSuccess(true);
         toast.success('Payment successful! You are now entered in the pool.');
         
         // Redirect to dashboard after 3 seconds
-        setTimeout(() => {
-          router.push('/dashboard');
-        }, 3000);
+        if (verifiedTickets.length === 0) {
+          setTimeout(() => {
+            router.push('/dashboard');
+          }, 3000);
+        }
       } else {
         setError(result.message || 'Payment verification failed');
         toast.error('Payment verification failed');
