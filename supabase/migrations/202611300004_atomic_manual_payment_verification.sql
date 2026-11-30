@@ -597,3 +597,32 @@ create or replace view public.merkato_vip_seat_availability as
 grant select on public.pool_seat_availability to anon,authenticated;
 grant select on public.city_vip_seat_availability to anon,authenticated;
 grant select on public.merkato_vip_seat_availability to anon,authenticated;
+
+-- Lazily initialize Regular pool seat inventory from the pool's configured total_seats.
+create or replace function public.ensure_regular_pool_seat_inventory(
+  p_pool_id uuid
+) returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.pools%rowtype;
+  v_inserted integer;
+begin
+  if p_pool_id is null then raise exception 'Pool ID is required'; end if;
+  select * into v_pool from public.pools where id=p_pool_id;
+  if not found or v_pool.status<>'active' then raise exception 'Pool is not active'; end if;
+  if coalesce(v_pool.total_seats,0)<1 or v_pool.total_seats>50000 then
+    raise exception 'Pool has an invalid seat count';
+  end if;
+  insert into public.pool_seats(pool_id,seat_number,status)
+    select p_pool_id,seat_number,'available'
+    from generate_series(1,v_pool.total_seats) as g(seat_number)
+    on conflict (pool_id,seat_number) do nothing;
+  get diagnostics v_inserted=row_count;
+  return v_inserted;
+end;
+$$;
+revoke all on function public.ensure_regular_pool_seat_inventory(uuid) from public,anon,authenticated;
+grant execute on function public.ensure_regular_pool_seat_inventory(uuid) to service_role;
