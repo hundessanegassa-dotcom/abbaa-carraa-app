@@ -1595,3 +1595,124 @@ alter table public.pool_winners
   add column if not exists cash_equivalent_value numeric(14,2),
   add column if not exists prize_description text,
   add column if not exists fulfillment_date date;
+
+
+alter table public.city_vip_participants add column if not exists is_winner boolean not null default false;
+alter table public.merkato_vip_participants add column if not exists is_winner boolean not null default false;
+alter table public.city_vip_config
+  add column if not exists number_of_winners integer not null default 1,
+  add column if not exists prize_structure jsonb not null default '[]'::jsonb;
+alter table public.merkato_vip_pools
+  add column if not exists prize_structure jsonb not null default '[]'::jsonb;
+alter table public.merkato_vip_draws
+  add column if not exists eligible_participant_ids uuid[] not null default '{}',
+  add column if not exists eligible_seat_numbers integer[] not null default '{}',
+  add column if not exists eligible_ticket_count integer not null default 0,
+  add column if not exists eligible_set_sha256 text,
+  add column if not exists entropy_hex text,
+  add column if not exists selection_indices integer[] not null default '{}',
+  add column if not exists winners jsonb not null default '[]'::jsonb,
+  add column if not exists algorithm text;
+
+create table if not exists public.city_vip_draws (
+  id uuid primary key default gen_random_uuid(),
+  city_id text not null,
+  pool_type text not null,
+  drawn_at timestamptz not null default now(),
+  winner_id uuid references auth.users(id),
+  winner_email text,
+  winner_name text,
+  prize_amount numeric(14,2),
+  ticket_number text,
+  random_seed text,
+  verification_hash text,
+  eligible_participant_ids uuid[] not null default '{}',
+  eligible_seat_numbers integer[] not null default '{}',
+  eligible_ticket_count integer not null default 0,
+  eligible_set_sha256 text,
+  entropy_hex text,
+  selection_indices integer[] not null default '{}',
+  winners jsonb not null default '[]'::jsonb,
+  algorithm text,
+  unique(city_id,pool_type)
+);
+alter table public.city_vip_draws enable row level security;
+revoke all on public.city_vip_draws from anon, authenticated;
+grant all on public.city_vip_draws to service_role;
+
+create or replace function public.secure_draw_selection(
+  p_entry_ids uuid[],
+  p_user_ids uuid[],
+  p_seat_numbers integer[],
+  p_winner_count integer
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_count integer := coalesce(array_length(p_entry_ids,1),0);
+  v_available integer[];
+  v_remaining integer;
+  v_limit numeric;
+  v_candidate numeric;
+  v_entropy bytea;
+  v_pick integer;
+  v_selected integer;
+  v_selected_indexes integer[] := '{}';
+  v_winner_entry_ids uuid[] := '{}';
+  v_winner_user_ids uuid[] := '{}';
+  v_winner_seat_numbers integer[] := '{}';
+  v_entropy_parts text[] := '{}';
+  v_winners jsonb := '[]'::jsonb;
+  v_hash text;
+  i integer;
+begin
+  if p_winner_count is null or p_winner_count < 1 or p_winner_count > v_count then
+    raise exception 'Invalid winner count for eligible seats';
+  end if;
+  if array_length(p_user_ids,1) <> v_count or array_length(p_seat_numbers,1) <> v_count then
+    raise exception 'Eligible seat arrays do not match';
+  end if;
+
+  select array_agg(n order by n) into v_available from generate_series(1,v_count) n;
+  select encode(digest(string_agg(x.entry_id::text || ':' || x.seat_number::text,',' order by x.ord),'sha256'),'hex')
+    into v_hash from unnest(p_entry_ids,p_seat_numbers) with ordinality as x(entry_id,seat_number,ord);
+
+  for i in 1..p_winner_count loop
+    v_remaining := array_length(v_available,1);
+    v_limit := floor(4294967296::numeric/v_remaining)*v_remaining;
+    loop
+      v_entropy := gen_random_bytes(4);
+      v_candidate := get_byte(v_entropy,0)::numeric*16777216
+        + get_byte(v_entropy,1)::numeric*65536
+        + get_byte(v_entropy,2)::numeric*256
+        + get_byte(v_entropy,3)::numeric;
+      exit when v_candidate < v_limit;
+    end loop;
+    v_entropy_parts := array_append(v_entropy_parts,encode(v_entropy,'hex'));
+    v_pick := mod(v_candidate,v_remaining)::integer + 1;
+    v_selected := v_available[v_pick];
+    v_available := array_remove(v_available,v_selected);
+    v_selected_indexes := array_append(v_selected_indexes,v_selected);
+    v_winner_entry_ids := array_append(v_winner_entry_ids,p_entry_ids[v_selected]);
+    v_winner_user_ids := array_append(v_winner_user_ids,p_user_ids[v_selected]);
+    v_winner_seat_numbers := array_append(v_winner_seat_numbers,p_seat_numbers[v_selected]);
+    v_winners := v_winners || jsonb_build_array(jsonb_build_object(
+      'rank',i,'entry_id',p_entry_ids[v_selected],'user_id',p_user_ids[v_selected],
+      'seat_number',p_seat_numbers[v_selected],'selection_index',v_selected-1
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'eligible_count',v_count,'eligible_entry_ids',p_entry_ids,
+    'eligible_seat_numbers',p_seat_numbers,'eligible_set_sha256',v_hash,
+    'winner_entry_ids',v_winner_entry_ids,'winner_user_ids',v_winner_user_ids,
+    'winner_seat_numbers',v_winner_seat_numbers,'selection_indices',v_selected_indexes,
+    'entropy_hex',array_to_string(v_entropy_parts,','),'winners',v_winners,
+    'algorithm','pgcrypto-gen_random_bytes-uint32-rejection-without-replacement-v1'
+  );
+end;
+$$;
+revoke all on function public.secure_draw_selection(uuid[],uuid[],integer[],integer) from public, anon, authenticated;
+grant execute on function public.secure_draw_selection(uuid[],uuid[],integer[],integer) to service_role;
