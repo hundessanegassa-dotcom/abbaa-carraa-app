@@ -89,6 +89,57 @@ export default function PoolDetails() {
     }
   }
 
+  async function fetchPool() {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data: poolData, error: poolError } = await supabase
+        .from('pools')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (poolError) throw poolError;
+      if (!poolData) {
+        if (isMounted.current) {
+          setPool(null);
+          setAvailableSeatsCount(0);
+        }
+        return;
+      }
+
+      if (isMounted.current) {
+        setPool(poolData);
+        setAvailableSeatsCount(Number(poolData.total_seats || 0));
+      }
+
+      // Seat inventory may not have been initialized yet. In that case,
+      // retain the configured capacity; the authenticated reserve endpoint
+      // initializes and validates the inventory before any seat is reserved.
+      const { data: seats, error: seatsError } = await supabase
+        .from('pool_seats')
+        .select('seat_number,status')
+        .eq('pool_id', poolData.id);
+
+      if (!seatsError && Array.isArray(seats) && seats.length > 0 && isMounted.current) {
+        const taken = seats.filter(seat => ['taken', 'reserved', 'pending_verification'].includes(seat.status)).length;
+        setAvailableSeatsCount(Math.max(0, Number(poolData.total_seats || seats.length) - taken));
+      }
+    } catch (error) {
+      console.error('Error loading pool:', error);
+      if (isMounted.current) {
+        setPool(null);
+        setAvailableSeatsCount(0);
+        toast.error('We could not load this pool. Please refresh and try again.');
+      }
+    } finally {
+      if (isMounted.current) setLoading(false);
+    }
+  }
+
   const checkVerificationStatus = async () => {
     if (!participantId || !user?.id || checkingVerification) return;
     setCheckingVerification(true);
