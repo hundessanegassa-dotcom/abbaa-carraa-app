@@ -24,21 +24,37 @@ export default async function handler(req, res) {
     let updateTable;
 
     if (programType === 'regular') {
-      const { data, error } = await admin.from('contributions')
+      const { data: contribution, error: contributionError } = await admin.from('contributions')
         .select('id,user_id,amount,status,ticket_number,ticket_token,verified_at,pool_id,seat_numbers')
         .eq('id', participantId).eq('user_id', user.id).maybeSingle();
-      if (error) throw error;
-      if (!data || data.status !== 'completed') return res.status(403).json({ error: 'A verified payment is required before a ticket can be issued' });
-      const { data: pool, error: poolError } = await admin.from('pools')
-        .select('name,prize_name').eq('id', data.pool_id).single();
-      if (poolError) throw poolError;
-      record = data;
-      poolName = pool.prize_name || pool.name || 'PrizeHub pool';
-      amount = data.amount;
-      seats = data.seat_numbers || [];
-      ticketNumber = data.ticket_number;
-      ticketToken = data.ticket_token;
-      updateTable = 'contributions';
+      if (contributionError) throw contributionError;
+
+      if (contribution && contribution.status === 'completed') {
+        const { data: pool, error: poolError } = await admin.from('pools')
+          .select('name,prize_name').eq('id', contribution.pool_id).single();
+        if (poolError) throw poolError;
+        record = contribution;
+        poolName = pool.prize_name || pool.name || 'PrizeHub pool';
+        amount = contribution.amount;
+        seats = contribution.seat_numbers || [];
+        ticketNumber = contribution.ticket_number;
+        ticketToken = contribution.ticket_token;
+        updateTable = 'contributions';
+      } else {
+        const { data: legacy, error: legacyError } = await admin.from('regular_pool_participants')
+          .select('*').eq('id', participantId).eq('user_id', user.id).maybeSingle();
+        if (legacyError) throw legacyError;
+        if (!legacy || legacy.payment_status !== 'verified') {
+          return res.status(403).json({ error: 'A verified payment is required before a ticket can be issued' });
+        }
+        record = legacy;
+        poolName = legacy.pool_name || 'PrizeHub regular pool';
+        amount = legacy.contribution_amount;
+        seats = legacy.seat_numbers || [];
+        ticketNumber = legacy.ticket_number;
+        ticketToken = legacy.ticket_token;
+        updateTable = 'regular_pool_participants';
+      }
     } else if (programType === 'city' || programType === 'merkato') {
       const table = programType === 'city' ? 'city_vip_participants' : 'merkato_vip_participants';
       const { data, error } = await admin.from(table)
