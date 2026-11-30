@@ -28,7 +28,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
     am: {
       title: 'የአባ ካራ ተጠቃሚ ስምምነት',
       version: 'ስሪት 1.1 — የሕግ ግምገማ የሚጠብቅ ረቂቅ',
-      lastUpdated: 'የመጨረሻ ማሻሻያ: ግንቦት 25, 2026',
+      lastUpdated: 'የመጨረሻ ማሻሻያ: 30 November 2026',
       governingLaw: 'የሚተዳደርበት ህግ: የኢፌዴሪ ህግ',
       jurisdiction: 'የህግ ስልጣን: አዲስ አበባ, ኢትዮጵያ',
       back: 'ተመለስ',
@@ -39,8 +39,8 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
     },
     om: {
       title: 'Abbaa Carraa Walii Galtee Itti Fayyadamaa',
-      version: 'Gulaala 1.0',
-      lastUpdated: 'Yeroo Dhufee: Waxabajjii 25, 2026',
+      version: 'Gulaala 1.1 — seera Itoophiyaa irratti gamaaggama eegaa jira',
+      lastUpdated: 'Guyyaa haaromsaa: 30 November 2026',
       governingLaw: 'Seera Itoophiyaa Federaalawaa Dimokraatawaa Rippaabiliika',
       jurisdiction: 'Murtii: Finfinnee, Itoophiyaa',
       back: 'Duuba',
