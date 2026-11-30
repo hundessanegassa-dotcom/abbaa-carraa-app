@@ -268,7 +268,9 @@ export default function CityPayment() {
         })
         .eq('id', participant)
         .eq('user_id', user.id)
-        .eq('payment_status', 'pending');
+        .eq('payment_status', 'pending')
+        .select('id')
+        .single();
       
       if (updateError) throw updateError;
       
