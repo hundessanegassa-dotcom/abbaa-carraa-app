@@ -39,7 +39,7 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
         number_of_winners: poolData.number_of_winners || 1,
         banner_url: poolData.banner_url || '',
         target_amount: poolData.target_amount || '',
-        entry_fee: poolData.entry_fee || '10',
+        entry_fee: poolData.entry_fee || poolData.contribution_amount || '10',
         ticket_price: poolData.ticket_price || '5',
         start_date: poolData.start_date ? new Date(poolData.start_date).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
         end_date: poolData.end_date ? new Date(poolData.end_date).toISOString().slice(0, 16) : '',
@@ -136,7 +136,6 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
         description: formData.description,
         target_amount: Number(formData.target_amount),
         entry_fee: Number(formData.entry_fee || 10),
-        contribution_amount: Number(formData.entry_fee || 10),
         end_date: String(formData.end_date).slice(0,10),
         image_url: formData.image_url,
         banner_url: formData.banner_url,
@@ -155,6 +154,7 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
           body: JSON.stringify({
             ...payload,
+            contribution_amount: Number(formData.entry_fee || 10),
             prize_description: formData.prize_description,
             cash_equivalent_value: Number(formData.cash_equivalent_value || formData.target_amount),
             prize_fulfillment_date: formData.prize_fulfillment_date,
@@ -207,8 +207,6 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
     { value: 'cash', label: '💰 Cash Prize' },
     { value: 'other', label: '🎁 Other' }
   ];
-
-  const totalCommission = parseFloat(formData.target_amount || 0) * 0.20;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto" onClick={onClose}>
