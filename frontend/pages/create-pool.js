@@ -32,6 +32,7 @@ export default function CreatePool() {
     prize_fulfillment_date: '',
     number_of_winners: '1',
     winner_prizes_text: '',
+    winner_cash_values_text: '',
     prize_description: '',
     end_date: ''
   });
@@ -162,9 +163,17 @@ export default function CreatePool() {
         body: JSON.stringify({
           ...formData,
           number_of_winners: Number(formData.number_of_winners || 1),
-          winner_prizes: Number(formData.number_of_winners || 1) === 1
-            ? [Number(formData.target_amount)]
-            : formData.winner_prizes_text.split(',').map(value => Number(value.trim()))
+          prize_structure: Number(formData.number_of_winners || 1) === 1
+            ? [{
+                prize_amount: Number(formData.target_amount),
+                cash_equivalent_value: Number(formData.cash_equivalent_value),
+                prize_description: formData.prize_description || formData.prize_name
+              }]
+            : formData.winner_prizes_text.split(',').map(value => Number(value.trim())).map((amount, index) => ({
+                prize_amount: amount,
+                cash_equivalent_value: Number(formData.winner_cash_values_text.split(',')[index]?.trim()),
+                prize_description: formData.prize_description || formData.prize_name
+              }))
         })
       });
       const result = await response.json();
@@ -352,6 +361,9 @@ export default function CreatePool() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Prize amount for each winner (ETB) *</label>
                   <input type="text" name="winner_prizes_text" value={formData.winner_prizes_text} onChange={handleChange} placeholder="e.g. 50000, 30000, 20000" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" />
                   <p className="text-xs text-gray-500 mt-1">Enter exactly one amount per winner. All amounts must add up to the total prize value above.</p>
+                  <label className="block text-sm font-medium text-gray-700 mb-1 mt-3">Cash equivalent for each winner (ETB) *</label>
+                  <input type="text" name="winner_cash_values_text" value={formData.winner_cash_values_text} onChange={handleChange} placeholder="e.g. 50000, 30000, 20000" required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" />
+                  <p className="text-xs text-gray-500 mt-1">Enter the guaranteed cash alternative for each winner, in the same order as the prize amounts.</p>
                 </div>
               )}
             </div>
