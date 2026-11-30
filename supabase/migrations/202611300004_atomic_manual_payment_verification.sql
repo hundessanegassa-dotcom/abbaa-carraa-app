@@ -442,3 +442,87 @@ end;
 $$;
 revoke all on function public.reserve_city_vip_seats(text,text,uuid,integer[]) from public,anon,authenticated;
 grant execute on function public.reserve_city_vip_seats(text,text,uuid,integer[]) to service_role;
+
+-- Seed the three current Merkato periods only when an admin has not configured them yet.
+insert into public.merkato_vip_pools(
+  tier,name,contribution_amount,prize_amount,winner_count,draw_frequency,status,total_seats,seats_per_row
+)
+select v.tier,v.name,v.contribution_amount,v.prize_amount,1,v.draw_frequency,'active',v.total_seats,20
+from (values
+  ('daily','Daily Millionaire',500,1000000,'daily',2400),
+  ('weekly','Weekly Mega Winner',2500,10000000,'weekly',4800),
+  ('monthly','Monthly Legend',5000,40000000,'monthly',9600)
+) as v(tier,name,contribution_amount,prize_amount,draw_frequency,total_seats)
+where not exists (
+  select 1 from public.merkato_vip_pools existing where existing.tier=v.tier
+);
+
+create or replace function public.reserve_merkato_vip_seats(
+  p_pool_type text,
+  p_user_id uuid,
+  p_seat_numbers integer[]
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.merkato_vip_pools%rowtype;
+  v_count integer;
+  v_participant_id uuid;
+  v_ticket_number text;
+  v_pool_id text;
+begin
+  if p_pool_type is null or p_pool_type not in ('daily','weekly','monthly')
+     or p_user_id is null or p_seat_numbers is null
+     or cardinality(p_seat_numbers)<1 or cardinality(p_seat_numbers)>50 then
+    raise exception 'Invalid Merkato VIP seat reservation';
+  end if;
+  if cardinality(p_seat_numbers)<>(select count(distinct seat) from unnest(p_seat_numbers) as u(seat))
+     or exists(select 1 from unnest(p_seat_numbers) as u(seat) where seat is null or seat<1) then
+    raise exception 'Seat numbers must be unique positive integers';
+  end if;
+
+  select * into v_pool from public.merkato_vip_pools
+    where tier=p_pool_type and status='active' for update;
+  if not found or v_pool.contribution_amount<=0 or v_pool.prize_amount<=0 then
+    raise exception 'This Merkato VIP pool is not configured or active';
+  end if;
+  v_pool_id:='merkato_'||p_pool_type;
+
+  perform 1 from public.merkato_vip_seats
+    where pool_id=v_pool_id and seat_number=any(p_seat_numbers)
+    order by seat_number for update;
+  select count(*) into v_count from public.merkato_vip_seats
+    where pool_id=v_pool_id and seat_number=any(p_seat_numbers)
+      and (status='available' or (status='reserved' and reserved_until<=now()));
+  if v_count<>cardinality(p_seat_numbers) then
+    raise exception 'One or more selected Merkato VIP seats are no longer available';
+  end if;
+
+  v_ticket_number:='MK-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+  insert into public.merkato_vip_participants(
+    user_id,user_email,user_name,city,tier,pool_type,seat_numbers,
+    contribution_amount,prize_amount,payment_status,ticket_number,status,created_at
+  ) values(
+    p_user_id,
+    (select email from auth.users where id=p_user_id),
+    coalesce((select raw_user_meta_data->>'full_name' from auth.users where id=p_user_id),'Participant'),
+    'Merkato',p_pool_type,p_pool_type,p_seat_numbers,
+    v_pool.contribution_amount*cardinality(p_seat_numbers),v_pool.prize_amount,
+    'pending',v_ticket_number,'active',now()
+  ) returning id into v_participant_id;
+
+  update public.merkato_vip_seats set status='reserved',user_id=null,reserved_by=p_user_id,
+    reserved_at=now(),reserved_until=now()+interval '15 minutes'
+    where pool_id=v_pool_id and seat_number=any(p_seat_numbers);
+
+  return jsonb_build_object(
+    'success',true,'participant_id',v_participant_id,'ticket_number',v_ticket_number,
+    'amount',v_pool.contribution_amount*cardinality(p_seat_numbers),
+    'seat_numbers',p_seat_numbers,'pool_type',p_pool_type
+  );
+end;
+$$;
+revoke all on function public.reserve_merkato_vip_seats(text,uuid,integer[]) from public,anon,authenticated;
+grant execute on function public.reserve_merkato_vip_seats(text,uuid,integer[]) to service_role;
