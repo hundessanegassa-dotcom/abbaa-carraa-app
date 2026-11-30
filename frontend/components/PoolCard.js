@@ -26,6 +26,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
     prize_name,
     prize_image,
     image_url,
+    banner_url,
     entry_fee,
     contribution_amount,
     target_amount,
@@ -67,7 +68,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
   // Get image source
   const getImageSrc = () => {
     if (imageError) return null;
-    return prize_image || image_url || null;
+    return banner_url || prize_image || image_url || null;
   };
 
   const imageSrc = getImageSrc();
