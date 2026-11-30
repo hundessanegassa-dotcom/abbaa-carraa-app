@@ -288,14 +288,16 @@ export default function PoolDetails() {
       
       if (error) throw error;
       
-      // Mark seats as taken
+      // Reserve selected seats until payment proof is submitted and reviewed.
+      const reservedAt = new Date();
       await supabase
         .from('pool_seats')
         .update({ 
-          status: 'taken', 
-          user_id: user.id,
-          reserved_by: null,
-          reserved_until: null
+          status: 'reserved',
+          user_id: null,
+          reserved_by: user.id,
+          reserved_at: reservedAt.toISOString(),
+          reserved_until: new Date(reservedAt.getTime() + 15 * 60 * 1000).toISOString()
         })
         .in('seat_number', seats)
         .eq('pool_id', pool.id);
@@ -384,6 +386,15 @@ export default function PoolDetails() {
         .eq('id', participantId);
       
       if (updateError) throw new Error(`Update failed: ${updateError.message}`);
+
+      // Keep the selected seats reserved while the uploaded payment proof is reviewed.
+      const { error: reservationError } = await supabase.from('pool_seats')
+        .update({ reserved_until: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() })
+        .eq('pool_id', pool.id)
+        .in('seat_number', selectedSeats)
+        .eq('reserved_by', user.id);
+      if (reservationError) throw new Error(`Seat reservation update failed: ${reservationError.message}`);
+
       
       const { data: updatedParticipant, error: fetchError } = await supabase
         .from('regular_pool_participants')
@@ -398,7 +409,7 @@ export default function PoolDetails() {
       setShowPayment(false);
       setShowTicket(true);
       
-      toast.success('Payment submitted! Your unverified ticket is ready', { id: loadingToast });
+      toast.success('Payment submitted. Your official ticket will be available after verification', { id: loadingToast });
       
     } catch (error) {
       console.error('Payment submission error:', error);
