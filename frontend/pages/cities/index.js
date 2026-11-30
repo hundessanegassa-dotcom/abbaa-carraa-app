@@ -47,6 +47,7 @@ export default function CitiesIndex() {
             population: meta.population || 'N/A',
             description: c.description || meta.description || 'Join City VIP and win big!',
             prize: `ETB ${(c.prize_amount || 1000000).toLocaleString()}`,
+            bannerUrl: c.banner_url || null,
             color: meta.color || 'from-gray-700 to-gray-900'
           });
         });
@@ -66,6 +67,7 @@ export default function CitiesIndex() {
               population: meta.population || 'N/A',
               description: p.description || meta.description || 'Join City VIP and win big!',
               prize: `ETB ${(p.target_amount || 1000000).toLocaleString()}`,
+              bannerUrl: p.banner_url || null,
               color: meta.color || 'from-gray-700 to-gray-900'
             });
           }
@@ -190,8 +192,9 @@ export default function CitiesIndex() {
             <div id="cities" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
               {displayedCities.map((city) => (
                 <Link key={city.id} href={`/cities/${city.id}`}>
-                  <div className={`bg-gradient-to-r ${city.color} rounded-2xl p-5 text-white hover:shadow-xl transition transform hover:scale-105 cursor-pointer h-full flex flex-col justify-between`}>
-                    <div>
+                  <div className={`bg-gradient-to-r ${city.color} rounded-2xl overflow-hidden text-white hover:shadow-xl transition transform hover:scale-105 cursor-pointer h-full flex flex-col justify-between`}>
+                    {city.bannerUrl && <img src={city.bannerUrl} alt={city.name + ' City VIP banner'} className="w-full aspect-[16/5] object-cover" />}
+                    <div className="p-5">
                       <div className="flex items-center justify-between mb-3">
                         <div className="text-4xl">{city.icon}</div>
                         <span className="text-[10px] bg-white/20 rounded-full px-2 py-0.5">{city.population}</span>
