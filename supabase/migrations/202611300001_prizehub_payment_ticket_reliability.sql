@@ -1899,6 +1899,10 @@ declare
 begin
   select * into v_pool from public.merkato_vip_pools where id=p_pool_id for update;
   if not found or v_pool.status <> 'active' then raise exception 'Active Merkato VIP pool not found'; end if;
+  if v_pool.cash_equivalent_value is null or v_pool.cash_equivalent_value <= 0
+     or v_pool.prize_fulfillment_date is null or v_pool.prize_fulfillment_date < current_date then
+    raise exception 'Merkato VIP cash equivalent and future fulfillment date must be configured before drawing';
+  end if;
   if exists (select 1 from public.merkato_vip_draws where pool_id=p_pool_id) then raise exception 'A draw already exists for this Merkato pool'; end if;
 
   select array_agg(e.id order by e.id,e.seat_number),
