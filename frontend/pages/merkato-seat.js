@@ -241,6 +241,7 @@ export default function MerkatoSeat() {
         .from('merkato_vip_participants')
         .select('*')
         .eq('id', participantId)
+        .eq('user_id', user.id)
         .single();
       
       setParticipantData(updatedParticipant);
