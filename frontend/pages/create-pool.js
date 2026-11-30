@@ -98,7 +98,18 @@ export default function CreatePool() {
     }
     
     if (!formData.image_url) {
-      toast.error('Please upload an image');
+      toast.error('Please upload a prize image');
+      setSubmitting(false);
+      return;
+    }
+
+    if (!formData.banner_url) {
+      toast.error('Please upload a pool banner');
+      setSubmitting(false);
+      return;
+    }
+    if (!formData.prize_description.trim()) {
+      toast.error('Please describe the exact prize');
       setSubmitting(false);
       return;
     }
