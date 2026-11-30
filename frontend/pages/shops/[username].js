@@ -17,6 +17,8 @@ export default function ShopPage() {
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showDrawModal, setShowDrawModal] = useState(false);
   const [seats, setSeats] = useState([]);
+  const [feePaymentReference, setFeePaymentReference] = useState('');
+  const [submittingFee, setSubmittingFee] = useState(false);
 
   useEffect(() => {
     if (username) {
@@ -72,6 +74,28 @@ export default function ShopPage() {
       toast.success('Successfully joined the shop!');
     } else {
       toast.error(result.error || 'Failed to join shop');
+    }
+  };
+
+  const submitShopFeeReference = async () => {
+    if (!shop?.id || !feePaymentReference.trim()) return;
+    setSubmittingFee(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Sign in again to submit payment');
+      const response = await fetch('/api/shops/fee-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ shopId: shop.id, paymentReference: feePaymentReference.trim() })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not submit payment reference');
+      toast.success('Payment reference submitted. Sales remain paused until an admin verifies payment.');
+      setFeePaymentReference('');
+    } catch (error) {
+      toast.error(error.message || 'Payment reference submission failed');
+    } finally {
+      setSubmittingFee(false);
     }
   };
 
@@ -177,7 +201,17 @@ export default function ShopPage() {
                 <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
                   <p className="font-bold">New seat sales are paused</p>
                   <p>The shop's platform fee is due. Existing records and support remain accessible.</p>
-                  {user?.id === shop.owner_id && <p className="mt-1 font-semibold">Fee due: ETB {Number(shop.platform_fee_amount || 0).toLocaleString()}</p>}
+                  {user?.id === shop.owner_id && (
+                    <div className="mt-3 space-y-2">
+                      <p className="font-semibold">Fee due: ETB {Number(shop.platform_fee_amount || 0).toLocaleString()}</p>
+                      <label className="block text-xs font-medium">Payment reference</label>
+                      <input value={feePaymentReference} onChange={e => setFeePaymentReference(e.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm" placeholder="Enter your bank / transfer reference" />
+                      <button type="button" onClick={submitShopFeeReference} disabled={submittingFee || feePaymentReference.trim().length < 3} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                        {submittingFee ? 'Submitting…' : 'Submit payment reference for verification'}
+                      </button>
+                      <p className="text-xs">Your payment is not considered complete until Platform Admin verifies it. You can still view records and contact support while sales are paused.</p>
+                    </div>
+                  )}
                 </div>
               )}
               <div className="mt-4 pt-4 border-t">
