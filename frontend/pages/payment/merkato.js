@@ -5,7 +5,6 @@ import { supabase } from '../../lib/supabase';
 import Head from 'next/head';
 import toast from 'react-hot-toast';
 import BankTransferUpload from '../../components/BankTransferUpload';
-import { generateTicketImage } from '../../lib/ticketGenerator'; // ✅ FIXED: Using ticketGenerator function
 
 export default function MerkatoPayment() {
   const router = useRouter();
@@ -16,7 +15,6 @@ export default function MerkatoPayment() {
   const [poolInfo, setPoolInfo] = useState(null);
   const [showPayment, setShowPayment] = useState(true);
   const [ticketGenerated, setTicketGenerated] = useState(false);
-  const [ticketImageUrl, setTicketImageUrl] = useState(null);
 
   const vipPools = {
     daily: { name: "Daily Millionaire", entryFee: 500, prize: 1000000, totalSeats: 2400, drawDate: "Every Day at 8:00 PM" },
@@ -71,54 +69,30 @@ export default function MerkatoPayment() {
   };
 
   const handlePaymentSuccess = async (paymentProofUrl, reference) => {
-    if (isMounted.current) {
-      setShowPayment(false);
-      // Generate ticket image
-      try {
-        const ticketUrl = await generateTicketImage({
-          participant: participantData,
-          programType: 'merkato',
-          tier: type,
-          seatNumbers: getSeatNumbersArray(),
-          ticketNumber: participantData?.ticket_number || `MK-${Date.now()}`,
-          amount: parseInt(amount) || poolInfo.entryFee,
-          prize: poolInfo.name,
-          language: 'am',
-          isVerified: false
-        });
-        setTicketImageUrl(ticketUrl);
-      } catch (error) {
-        console.error('Error generating ticket:', error);
-        toast.error('Failed to generate ticket image');
-      }
-      setTicketGenerated(true);
-    }
-    
-    const seatNumbersArray = seats ? (typeof seats === 'string' ? seats.split(',') : seats) : [];
-    
     try {
-      // Update participant status with payment info
-      await supabase
+      const seatNumbersArray = getSeatNumbersArray();
+      const { error } = await supabase
         .from('merkato_vip_participants')
-        .update({ 
+        .update({
           payment_status: 'pending_verification',
           payment_submitted_at: new Date().toISOString(),
           seat_numbers: seatNumbersArray,
           payment_proof_url: paymentProofUrl,
-          reference: reference
+          reference
         })
-        .eq('id', participant);
-      
-      // Clear seat reservations
-      await supabase
-        .from('vip_seat_reservations')
-        .delete()
+        .eq('id', participant)
         .eq('user_id', user?.id);
-      
-      toast.success('Payment submitted! Your unverified ticket is ready.');
+      if (error) throw error;
+
+      await supabase.from('vip_seat_reservations').delete().eq('user_id', user?.id);
+      if (isMounted.current) {
+        setShowPayment(false);
+        setTicketGenerated(true);
+      }
+      toast.success('Payment submitted. Your official PNG ticket will be available after verification.');
     } catch (error) {
       console.error('Error updating participant:', error);
-      toast.error('Failed to update payment status');
+      toast.error('Failed to submit payment status');
     }
   };
 
@@ -159,24 +133,13 @@ export default function MerkatoPayment() {
 
           {ticketGenerated && participantData && (
             <div className="bg-white rounded-2xl shadow-xl p-6">
-              <h2 className="text-2xl font-bold text-center mb-6">🎫 Your Merkato VIP Ticket</h2>
-              {ticketImageUrl ? (
-                <div className="text-center">
-                  <img src={ticketImageUrl} alt="Merkato VIP Ticket" className="mx-auto rounded-lg shadow-md mb-4" />
-                </div>
-              ) : (
-                <div className="bg-gray-100 rounded-lg p-8 text-center">
-                  <p className="text-gray-500">Generating your ticket...</p>
-                </div>
-              )}
+              <h2 className="text-2xl font-bold text-center mb-6">Payment Submitted</h2>
+              <div className="bg-amber-50 rounded-lg p-6 text-center">
+                <p className="font-semibold text-amber-800">⏳ Awaiting payment verification</p>
+                <p className="text-sm text-amber-700 mt-2">No official ticket is issued yet. After the payment is verified, your PNG ticket and QR verification code will be available in My Tickets.</p>
+              </div>
               <div className="text-center mt-6">
-                <p className="text-sm text-yellow-600">
-                  ⏳ This is an UNVERIFIED ticket. Your seats will be confirmed after admin verifies your payment.
-                </p>
-                <button
-                  onClick={() => router.push('/dashboard')}
-                  className="mt-4 bg-gray-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-700"
-                >
+                <button onClick={() => router.push('/dashboard')} className="mt-4 bg-gray-700 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-800">
                   Go to Dashboard
                 </button>
               </div>
