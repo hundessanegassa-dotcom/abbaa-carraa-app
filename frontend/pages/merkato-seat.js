@@ -116,9 +116,7 @@ export default function MerkatoSeat() {
     return () => { cancelled = true; };
   }, [user?.id, selectedType]);
 
-  const toggleLanguage = () => setLanguage('en');
-
-  const checkUser = async () => {
+    const checkUser = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -276,13 +274,6 @@ export default function MerkatoSeat() {
 
       <div className="min-h-screen bg-gray-50 py-6 pb-32">
         <div className="container mx-auto px-4 max-w-7xl">
-          {/* Language Toggle */}
-          <div className="flex justify-end mb-4">
-            <button onClick={toggleLanguage} className="bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm font-medium hover:bg-gray-300 transition">
-              {language === 'am' ? '🇬🇧 English' : '🇪🇹 አማርኛ'}
-            </button>
-          </div>
-
           {/* Header */}
           <div className="bg-gradient-to-r from-yellow-500 via-orange-500 to-red-600 rounded-2xl p-6 mb-6 text-center text-white shadow-xl">
             <div className="text-6xl mb-3">🏪</div>
