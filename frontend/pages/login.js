@@ -23,7 +23,7 @@ export default function Login() {
   useEffect(() => {
     const sessionToken = sessionStorage.getItem('telegram_session_token');
     if (sessionToken) {
-      const redirectPath = redirect || '/dashboard';
+      const redirectPath = redirect || '/workspace';
       router.push(redirectPath);
       return;
     }
@@ -118,13 +118,13 @@ export default function Login() {
         const acceptance = await fetch('/api/legal/accept', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token },
-          body: JSON.stringify({ agreementType: 'individual', version: '1.0' })
+          body: JSON.stringify({ agreementType: 'individual', version: '1.1-draft-2026-11-30' })
         });
         if (acceptance.ok) localStorage.removeItem('pendingIndividualAgreement');
       }
 
       toast.success('Welcome back!');
-      const redirectPath = redirect || '/dashboard';
+      const redirectPath = redirect || '/workspace';
       router.push(redirectPath);
 
     } catch (error) {
