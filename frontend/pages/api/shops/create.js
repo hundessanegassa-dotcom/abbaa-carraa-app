@@ -22,6 +22,44 @@ export default async function handler(req, res) {
     }
 
     const admin = getSupabaseAdmin();
+    const prizeValue = Number(body.prizeValue);
+    const contributionAmount = Number(body.contributionAmount);
+    const totalSeats = Number(body.totalSeats);
+    const winnerCount = Number(body.numberOfWinners || 1);
+    const cashEquivalentValue = Number(body.cashEquivalentValue);
+    const fulfillmentDate = String(body.prizeFulfillmentDate || '');
+    if (!Number.isFinite(prizeValue) || prizeValue <= 0
+      || !Number.isFinite(contributionAmount) || contributionAmount <= 0
+      || !Number.isInteger(totalSeats) || totalSeats < 1
+      || !Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > totalSeats
+      || !Number.isFinite(cashEquivalentValue) || cashEquivalentValue <= 0
+      || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fulfillmentDate)
+      || fulfillmentDate < new Date().toISOString().slice(0, 10)) {
+      return res.status(400).json({ error: 'Prize, contribution, seats, winners, cash equivalent and fulfillment date must be valid' });
+    }
+
+    if (offerType === 'city_vip') {
+      const { data: city, error: cityError } = await admin.from('city_vip_config')
+        .select('city_id,city_name').eq('city_name', String(body.city || '')).eq('is_active', true).maybeSingle();
+      if (cityError) throw cityError;
+      if (!city) return res.status(400).json({ error: 'Select a city currently enabled by the Platform Admin' });
+    }
+
+    if (offerType === 'merkato_vip') {
+      const { data: config, error: configError } = await admin.from('merkato_vip_pools')
+        .select('name,contribution_amount,total_seats,winner_count,prize_amount,cash_equivalent_value,prize_fulfillment_date')
+        .eq('name', String(body.merkatoArea || '')).eq('status', 'active').maybeSingle();
+      if (configError) throw configError;
+      if (!config) return res.status(400).json({ error: 'Select an active Merkato offer configured by the Platform Admin' });
+      const matches = Number(config.contribution_amount) === contributionAmount
+        && Number(config.total_seats) === totalSeats
+        && Number(config.winner_count || 1) === winnerCount
+        && Number(config.prize_amount) === prizeValue
+        && Number(config.cash_equivalent_value || config.prize_amount) === cashEquivalentValue
+        && String(config.prize_fulfillment_date || '') === fulfillmentDate;
+      if (!matches) return res.status(400).json({ error: 'Merkato offer values must match the current Platform Admin configuration' });
+    }
+
     const { data, error } = await admin.rpc('create_shop_with_agreement', {
       p_user_id: user.id,
       p_shop_name: shopName,
