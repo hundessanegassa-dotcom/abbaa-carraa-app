@@ -1,7 +1,6 @@
 // components/CityTicket.js - COMPLETE WITH 5 TIERS SUPPORT
 import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import html2canvas from 'html2canvas';
 import toast from 'react-hot-toast';
 import { TIERS, getDrawScheduleText, getTierLabel } from './SeatSelector';
 import { supabase } from '../lib/supabase';
