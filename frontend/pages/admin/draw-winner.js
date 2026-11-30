@@ -155,7 +155,7 @@ export default function DrawWinner() {
         ticketNumber: first.ticket_number || first.seat_number || draw.winning_seat_numbers?.[0] || 'Verified seat'
       };
       setWinner(winnerView);
-      setShowWinnerDetails({ winner: winnerView, winners: draw.winners || [], audit: draw, prize: winnerView.prize, poolName: winnerView.poolName });
+      setShowWinnerDetails({ winner: winnerView, winners: draw.winners || [], audit: draw, prize: winnerView.prize, poolName: winnerView.poolName, ticketNumber: winnerView.ticketNumber });
       toast.success('Secure draw completed. Review the winner list and audit evidence.', { id: toastId });
       await loadAllData();
     } catch (error) {
@@ -351,6 +351,28 @@ export default function DrawWinner() {
               <div className="border-b pb-2"><p className="text-sm text-gray-500">Prize Won</p><p className="font-semibold">{showWinnerDetails.poolName}</p><p className="text-sm text-green-600">{formatNumber(showWinnerDetails.prize)} ETB</p></div>
               <div className="border-b pb-2"><p className="text-sm text-gray-500">Ticket Number</p><p className="text-sm font-mono">{showWinnerDetails.ticketNumber}</p></div>
             </div>
+            {showWinnerDetails.winners?.length > 1 && (
+              <div className="mb-5 border-t pt-4">
+                <h3 className="font-bold mb-2">All selected winners</h3>
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {showWinnerDetails.winners.map((item, index) => (
+                    <div key={item.id || item.entry_id || index} className="rounded-lg bg-gray-50 p-3 text-sm">
+                      <p className="font-semibold">Winner #{item.winner_rank || item.rank || index + 1}: {item.full_name || item.user_name || 'Verified participant'}</p>
+                      <p className="text-gray-600">Seat {item.seat_number} • ETB {formatNumber(item.prize_amount || 0)}</p>
+                      <p className="text-xs text-gray-500">Cash equivalent: ETB {formatNumber(item.cash_equivalent_value || item.prize_amount || 0)} • Fulfillment: {item.fulfillment_date || 'As published in the pool'}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {showWinnerDetails.audit?.eligible_set_sha256 && (
+              <div className="mb-4 rounded-lg bg-gray-50 p-3 text-xs break-all">
+                <p className="font-semibold">Draw audit</p>
+                <p>Eligible paid seats: {showWinnerDetails.audit.eligible_ticket_count}</p>
+                <p>Eligible set hash: {showWinnerDetails.audit.eligible_set_sha256}</p>
+                <p>Selection algorithm: {showWinnerDetails.audit.algorithm}</p>
+              </div>
+            )}
             <button onClick={() => setShowWinnerDetails(null)} className="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">Close</button>
           </div>
         </div>
