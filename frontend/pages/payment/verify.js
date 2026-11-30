@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 
 export default function PaymentVerify() {
   const router = useRouter();
-  const { tx_ref, status } = router.query;
+  const { tx_ref } = router.query;
   const [verifying, setVerifying] = useState(true);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -19,9 +19,11 @@ export default function PaymentVerify() {
 
   async function verifyPayment() {
     try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in to verify this payment');
       const response = await fetch('/api/chapa/verify', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
         body: JSON.stringify({ tx_ref })
       });
 
