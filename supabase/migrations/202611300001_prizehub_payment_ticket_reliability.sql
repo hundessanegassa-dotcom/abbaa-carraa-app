@@ -1728,3 +1728,213 @@ alter table public.merkato_vip_pools
   add column if not exists cash_equivalent_value numeric(14,2),
   add column if not exists prize_fulfillment_date date,
   add column if not exists prize_description text;
+
+
+create or replace function public.execute_city_vip_draw(
+  p_city_id text,
+  p_pool_type text,
+  p_period_start date default current_date
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_config public.city_vip_config%rowtype;
+  v_period_start date;
+  v_period_end date;
+  v_entries uuid[];
+  v_users uuid[];
+  v_seats integer[];
+  v_selection jsonb;
+  v_winners jsonb := '[]'::jsonb;
+  v_winner jsonb;
+  v_rank integer := 0;
+  v_count integer;
+  v_winner_count integer;
+  v_prize numeric;
+  v_cash numeric;
+  v_description text;
+  v_first_user uuid;
+  v_first_email text;
+  v_first_name text;
+  v_first_ticket text;
+begin
+  select * into v_config from public.city_vip_config
+    where city_id=p_city_id and pool_type=p_pool_type and is_active=true for update;
+  if not found then raise exception 'Active City VIP configuration not found'; end if;
+
+  if p_pool_type='daily' then
+    v_period_start := p_period_start;
+    v_period_end := v_period_start + 1;
+  elsif p_pool_type='weekly' then
+    v_period_start := date_trunc('week',p_period_start)::date;
+    v_period_end := v_period_start + 7;
+  elsif p_pool_type='monthly' then
+    v_period_start := date_trunc('month',p_period_start)::date;
+    v_period_end := (v_period_start + interval '1 month')::date;
+  else
+    raise exception 'Unsupported City VIP draw period';
+  end if;
+  if exists (select 1 from public.city_vip_draws where city_id=p_city_id and pool_type=p_pool_type and period_start=v_period_start) then
+    raise exception 'A draw already exists for this City VIP period';
+  end if;
+
+  select array_agg(e.id order by e.id,e.seat_number),
+         array_agg(e.user_id order by e.id,e.seat_number),
+         array_agg(e.seat_number order by e.id,e.seat_number),
+         sum(e.contribution_amount)
+    into v_entries,v_users,v_seats,v_prize
+  from (
+    select p.id,p.user_id,p.contribution_amount,s.seat_number
+    from public.city_vip_participants p
+    cross join lateral unnest(p.seat_numbers) as s(seat_number)
+    where p.city=p_city_id and p.pool_type=p_pool_type and p.payment_status='verified'
+      and p.ticket_number is not null and p.ticket_token is not null
+      and p.created_at >= v_period_start::timestamptz and p.created_at < v_period_end::timestamptz
+  ) e;
+  v_count := coalesce(array_length(v_entries,1),0);
+  if v_count=0 then raise exception 'No verified City VIP seats are eligible'; end if;
+  if coalesce(v_prize,0) < coalesce(v_config.prize_amount,0)*1.2 then
+    raise exception 'City VIP period has not reached the required collection';
+  end if;
+  v_winner_count := greatest(1,coalesce(v_config.number_of_winners,1));
+  if v_count < v_winner_count then raise exception 'Not enough eligible seats for all winners'; end if;
+
+  v_selection := public.secure_draw_selection(v_entries,v_users,v_seats,v_winner_count);
+  for v_winner in select value from jsonb_array_elements(v_selection->'winners') loop
+    v_rank := (v_winner->>'rank')::integer;
+    if jsonb_array_length(v_config.prize_structure)=v_winner_count then
+      v_prize := (v_config.prize_structure->(v_rank-1)->>'prize_amount')::numeric;
+      v_cash := (v_config.prize_structure->(v_rank-1)->>'cash_equivalent_value')::numeric;
+      v_description := v_config.prize_structure->(v_rank-1)->>'prize_description';
+    else
+      v_prize := v_config.prize_amount / v_winner_count;
+      v_cash := coalesce(v_config.cash_equivalent_value,v_config.prize_amount) / v_winner_count;
+      v_description := coalesce(v_config.prize_description,'City VIP prize');
+    end if;
+    v_winners := v_winners || jsonb_build_array(v_winner || jsonb_build_object(
+      'prize_amount',v_prize,'cash_equivalent_value',v_cash,'prize_description',v_description,
+      'fulfillment_date',v_config.prize_fulfillment_date
+    ));
+    update public.city_vip_participants set is_winner=true where id=(v_winner->>'entry_id')::uuid;
+  end loop;
+
+  select p.user_id,p.user_email,p.user_name,p.ticket_number
+    into v_first_user,v_first_email,v_first_name,v_first_ticket
+  from public.city_vip_participants p where p.id=(v_winners->0->>'entry_id')::uuid;
+
+  insert into public.city_vip_draws(
+    city_id,pool_type,period_start,period_end,winner_id,winner_email,winner_name,
+    prize_amount,ticket_number,random_seed,verification_hash,
+    eligible_participant_ids,eligible_seat_numbers,eligible_ticket_count,
+    eligible_set_sha256,entropy_hex,selection_indices,winners,algorithm
+  ) values (
+    p_city_id,p_pool_type,v_period_start,v_period_end,v_first_user,v_first_email,v_first_name,
+    v_config.prize_amount,v_first_ticket,v_selection->>'entropy_hex',v_selection->>'eligible_set_sha256',
+    v_entries,v_seats,v_count,v_selection->>'eligible_set_sha256',
+    v_selection->>'entropy_hex',array(select jsonb_array_elements_text(v_selection->'selection_indices')::integer),
+    v_winners,v_selection->>'algorithm'
+  );
+  return jsonb_build_object('success',true,'city_id',p_city_id,'pool_type',p_pool_type,
+    'period_start',v_period_start,'period_end',v_period_end,'winners',v_winners,
+    'eligible_ticket_count',v_count,'eligible_set_sha256',v_selection->>'eligible_set_sha256',
+    'entropy_hex',v_selection->>'entropy_hex','algorithm',v_selection->>'algorithm');
+end;
+$$;
+revoke all on function public.execute_city_vip_draw(text,text,date) from public, anon, authenticated;
+grant execute on function public.execute_city_vip_draw(text,text,date) to service_role;
+
+create or replace function public.execute_merkato_vip_draw(p_pool_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.merkato_vip_pools%rowtype;
+  v_entries uuid[];
+  v_users uuid[];
+  v_seats integer[];
+  v_selection jsonb;
+  v_winners jsonb := '[]'::jsonb;
+  v_winner jsonb;
+  v_rank integer := 0;
+  v_count integer;
+  v_winner_count integer;
+  v_prize numeric;
+  v_cash numeric;
+  v_description text;
+  v_first_user uuid;
+  v_first_email text;
+  v_first_name text;
+  v_first_ticket text;
+begin
+  select * into v_pool from public.merkato_vip_pools where id=p_pool_id for update;
+  if not found or v_pool.status <> 'active' then raise exception 'Active Merkato VIP pool not found'; end if;
+  if exists (select 1 from public.merkato_vip_draws where pool_id=p_pool_id) then raise exception 'A draw already exists for this Merkato pool'; end if;
+
+  select array_agg(e.id order by e.id,e.seat_number),
+         array_agg(e.user_id order by e.id,e.seat_number),
+         array_agg(e.seat_number order by e.id,e.seat_number),
+         sum(e.contribution_amount)
+    into v_entries,v_users,v_seats,v_prize
+  from (
+    select p.id,p.user_id,p.contribution_amount,s.seat_number
+    from public.merkato_vip_participants p
+    cross join lateral unnest(p.seat_numbers) as s(seat_number)
+    where p.tier=v_pool.tier and p.payment_status='verified'
+      and p.ticket_number is not null and p.ticket_token is not null
+  ) e;
+  v_count := coalesce(array_length(v_entries,1),0);
+  if v_count=0 then raise exception 'No verified Merkato VIP seats are eligible'; end if;
+  if coalesce(v_prize,0) < coalesce(v_pool.prize_amount,0)*1.2 then
+    raise exception 'Merkato VIP pool has not reached the required collection';
+  end if;
+  v_winner_count := greatest(1,coalesce(v_pool.winner_count,1));
+  if v_count < v_winner_count then raise exception 'Not enough eligible seats for all winners'; end if;
+
+  v_selection := public.secure_draw_selection(v_entries,v_users,v_seats,v_winner_count);
+  for v_winner in select value from jsonb_array_elements(v_selection->'winners') loop
+    v_rank := (v_winner->>'rank')::integer;
+    if jsonb_array_length(v_pool.prize_structure)=v_winner_count then
+      v_prize := (v_pool.prize_structure->(v_rank-1)->>'prize_amount')::numeric;
+      v_cash := (v_pool.prize_structure->(v_rank-1)->>'cash_equivalent_value')::numeric;
+      v_description := v_pool.prize_structure->(v_rank-1)->>'prize_description';
+    else
+      v_prize := v_pool.prize_amount / v_winner_count;
+      v_cash := coalesce(v_pool.cash_equivalent_value,v_pool.prize_amount) / v_winner_count;
+      v_description := coalesce(v_pool.prize_description,v_pool.name);
+    end if;
+    v_winners := v_winners || jsonb_build_array(v_winner || jsonb_build_object(
+      'prize_amount',v_prize,'cash_equivalent_value',v_cash,'prize_description',v_description,
+      'fulfillment_date',v_pool.prize_fulfillment_date
+    ));
+    update public.merkato_vip_participants set is_winner=true where id=(v_winner->>'entry_id')::uuid;
+  end loop;
+
+  select p.user_id,p.user_email,p.user_name,p.ticket_number
+    into v_first_user,v_first_email,v_first_name,v_first_ticket
+  from public.merkato_vip_participants p where p.id=(v_winners->0->>'entry_id')::uuid;
+
+  insert into public.merkato_vip_draws(
+    pool_id,winner_id,winner_email,winner_name,prize_amount,ticket_number,
+    random_seed,verification_hash,eligible_participant_ids,eligible_seat_numbers,
+    eligible_ticket_count,eligible_set_sha256,entropy_hex,selection_indices,winners,algorithm
+  ) values (
+    p_pool_id,v_first_user,v_first_email,v_first_name,v_pool.prize_amount,v_first_ticket,
+    v_selection->>'entropy_hex',v_selection->>'eligible_set_sha256',v_entries,v_seats,
+    v_count,v_selection->>'eligible_set_sha256',v_selection->>'entropy_hex',
+    array(select jsonb_array_elements_text(v_selection->'selection_indices')::integer),
+    v_winners,v_selection->>'algorithm'
+  );
+  update public.merkato_vip_pools set status='completed',winner_id=v_first_user,
+    winner_name=v_first_name,draw_time=now(),updated_at=now() where id=p_pool_id;
+  return jsonb_build_object('success',true,'pool_id',p_pool_id,'tier',v_pool.tier,
+    'winners',v_winners,'eligible_ticket_count',v_count,
+    'eligible_set_sha256',v_selection->>'eligible_set_sha256',
+    'entropy_hex',v_selection->>'entropy_hex','algorithm',v_selection->>'algorithm');
+end;
+$$;
+revoke all on function public.execute_merkato_vip_draw(uuid) from public, anon, authenticated;
+grant execute on function public.execute_merkato_vip_draw(uuid) to service_role;
