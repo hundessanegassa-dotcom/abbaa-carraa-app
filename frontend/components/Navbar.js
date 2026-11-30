@@ -192,17 +192,38 @@ export default function Navbar() {
     }
   };
 
+  const getNormalizedUserType = () => {
+    const rawType = String(userType || 'individual').toLowerCase();
+    const roleMap = {
+      individual: 'individual',
+      'ግለሰብ': 'individual',
+      creator: 'shop',
+      shop: 'shop',
+      'መደብር': 'shop',
+      agent: 'agent',
+      'ወኪል': 'agent',
+      vendor: 'vendor',
+      'ነጋዴ': 'vendor',
+      organization: 'organization',
+      'ድርጅት': 'organization',
+      admin: 'admin'
+    };
+    return roleMap[rawType] || 'individual';
+  };
+
   const getDashboardLink = () => {
-    if (isCreator) return '/creator/dashboard';
-    if (userType === 'agent') return '/agent/dashboard';
-    if (userType === 'vendor') return '/vendor/dashboard';
-    if (userType === 'organization') return '/organization/dashboard';
-    if (userRole === 'admin') return '/admin/dashboard';
+    const accountType = getNormalizedUserType();
+    if (isCreator || accountType === 'shop') return '/creator/dashboard';
+    if (accountType === 'agent') return '/agent/dashboard';
+    if (accountType === 'vendor') return '/vendor/dashboard';
+    if (accountType === 'organization') return '/organization/dashboard';
+    if (userRole === 'admin' || accountType === 'admin') return '/admin/dashboard';
     return '/dashboard';
   };
 
   const getUserTypeLabel = () => {
-    if (isCreator || userType === 'creator' || userType === 'shop') return 'Shop';
+    const accountType = getNormalizedUserType();
+    if (isCreator || accountType === 'shop') return 'Shop';
     const labels = {
       individual: 'Individual',
       agent: 'Agent',
@@ -210,23 +231,24 @@ export default function Navbar() {
       organization: 'Organization',
       admin: 'Administrator'
     };
-    return labels[String(userType || 'individual').toLowerCase()] || 'Individual';
+    return labels[accountType] || 'Individual';
   };
 
   const getCreateAction = () => {
     if (!user) return null;
-    if (isCreator) return { text: language === 'am' ? 'ፑል ፍጠር' : 'Create Pool', link: '/creator/create-pool', icon: '📦' };
-    if (userType === 'agent') return { text: language === 'am' ? 'ፑል ፍጠር' : 'Create Pool', link: '/create-pool', icon: '📦' };
-    if (userType === 'vendor') return { text: language === 'am' ? 'ምርት ዘርዝር' : 'List Product', link: '/vendor/listings/create', icon: '🏪' };
-    if (userType === 'organization') return { text: language === 'am' ? 'የግል ፑል ፍጠር' : 'Create Private Pool', link: '/create-pool?type=private', icon: '🏊' };
-    if (userRole === 'admin') return { text: language === 'am' ? 'ፑል ፍጠር (20%)' : 'Create Pool (20%)', link: '/create-pool', icon: '👑' };
+    const accountType = getNormalizedUserType();
+    if (isCreator || accountType === 'shop') return { text: 'Create Pool', link: '/creator/create-pool', icon: '📦' };
+    if (accountType === 'agent') return { text: language === 'am' ? 'ፑል ፍጠር' : 'Create Pool', link: '/create-pool', icon: '📦' };
+    if (accountType === 'vendor') return { text: language === 'am' ? 'ምርት ዘርዝር' : 'List Product', link: '/vendor/listings/create', icon: '🏪' };
+    if (accountType === 'organization') return { text: language === 'am' ? 'የግል ፑል ፍጠር' : 'Create Private Pool', link: '/create-pool?type=private', icon: '🏊' };
+    if (userRole === 'admin' || accountType === 'admin') return { text: language === 'am' ? 'ፑል ፍጠር (20%)' : 'Create Pool (20%)', link: '/create-pool', icon: '👑' };
     return null;
   };
 
   const getBecomeLinks = () => {
     const links = [];
     if (!user) return links;
-    const isIndividual = !userType || userType === 'individual';
+    const isIndividual = getNormalizedUserType() === 'individual';
     
     // Show "Become Creator" if not already a creator
     if (isIndividual && !isCreator) {
