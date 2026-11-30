@@ -1,6 +1,5 @@
 // components/CityTicket.js - COMPLETE WITH 5 TIERS SUPPORT
 import { useRef, useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import toast from 'react-hot-toast';
 import { TIERS, getDrawScheduleText, getTierLabel } from './SeatSelector';
 import { supabase } from '../lib/supabase';
@@ -120,26 +119,6 @@ export default function CityTicket({
 
   const poolDisplay = getPoolDisplayInfo();
 
-  // QR Code data
-  const getQRCodeData = () => {
-    return JSON.stringify({
-      ticketNumber: ticketNumber,
-      participant: {
-        name: participantName,
-        email: participantEmail,
-        city: cityName
-      },
-      pool: {
-        type: poolType,
-        tier: tierId,
-        seats: seatNumbers,
-        amount: contributionAmount,
-        prize: prizeAmount
-      },
-      verified: type === 'verified' || participant?.payment_status === 'verified',
-      issuedAt: createdAt.toISOString()
-    });
-  };
 
   return (
     <div className="space-y-4">
@@ -226,15 +205,8 @@ export default function CityTicket({
           <p className="text-xs text-purple-500 mt-1">{language === 'am' ? 'እጣ:' : 'Draw:'} {poolDisplay.drawDate}</p>
         </div>
 
-        {/* QR Code Section */}
         <div className="flex justify-center py-4 border-t border-b border-dashed">
-          <div className="bg-white p-3 rounded-xl shadow-md">
-            <QRCodeSVG 
-              value={getQRCodeData()}
-              size={120}
-              level="H"
-            />
-          </div>
+          <p className="text-sm text-gray-500 text-center">{language === 'am' ? 'የQR ማረጋገጫ ኮድ በተረጋገጠ PNG ቲኬት ላይ ይካተታል' : 'The official QR verification code is included in your verified PNG ticket.'}</p>
         </div>
 
         {/* Verification Status Message */}
