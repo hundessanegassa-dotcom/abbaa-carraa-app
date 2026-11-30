@@ -119,7 +119,7 @@ begin
     get diagnostics v_updated=row_count;
   end if;
 
-  if cardinality(v_seats)>0 and v_updated<>cardinality(v_seats) then
+  if p_approved and cardinality(v_seats)>0 and v_updated<>cardinality(v_seats) then
     raise exception 'Seat reservation mismatch: expected %, updated %. No changes were committed',
       cardinality(v_seats),v_updated;
   end if;
