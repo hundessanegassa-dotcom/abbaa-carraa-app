@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import TicketImage from '../../components/TicketImage';
 
 export default function PaymentVerify() {
   const router = useRouter();
@@ -10,6 +11,7 @@ export default function PaymentVerify() {
   const [verifying, setVerifying] = useState(true);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+  const [shopTickets, setShopTickets] = useState([]);
 
   useEffect(() => {
     if (tx_ref) {
@@ -30,6 +32,7 @@ export default function PaymentVerify() {
       const result = await response.json();
 
       if (result.success) {
+        setShopTickets(result.tickets || []);
         setSuccess(true);
         toast.success('Payment successful! You are now entered in the pool.');
         
@@ -68,8 +71,14 @@ export default function PaymentVerify() {
             <div className="text-green-600 text-6xl mb-4">✓</div>
             <h1 className="text-2xl font-bold mb-2">Payment Successful!</h1>
             <p className="text-gray-600 mb-6">
-              Your contribution has been recorded. You are now entered in the prize pool.
+              Your payment has been verified and your participation records have been saved.
             </p>
+            {shopTickets.length > 0 && (
+              <div className="my-5 space-y-4 text-left">
+                <h2 className="font-bold text-gray-900">Your verified shop tickets</h2>
+                {shopTickets.map(ticket => <TicketImage key={ticket.id} participant={ticket} poolType="shop" isVerified={true} language="en" />)}
+              </div>
+            )}
             <Link href="/dashboard">
               <button className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700">
                 Go to Dashboard
