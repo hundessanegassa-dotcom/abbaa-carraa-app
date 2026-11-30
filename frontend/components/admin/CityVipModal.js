@@ -129,6 +129,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         total_seats: formData.total_seats,
         seats_per_row: formData.seats_per_row || 20,
         description: formData.description,
+        prize_description: formData.description,
         banner_url: formData.banner_url,
         is_active: formData.is_active,
         pool_type: formData.pool_type,
