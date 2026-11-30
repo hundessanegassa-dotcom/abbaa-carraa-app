@@ -153,14 +153,10 @@ export default function MerkatoVIP() {
 
   const fetchDbPools = async () => {
     try {
-      const [legacyResult, configuredResult] = await Promise.all([
-        supabase.from('pools').select('*').eq('category', 'merkato_vip').eq('status', 'active').order('created_at', { ascending: false }),
-        supabase.from('merkato_vip_pools').select('*').eq('status', 'active').order('created_at', { ascending: false })
-      ]);
-      if (legacyResult.error) console.warn('Legacy Merkato pool lookup:', legacyResult.error.message);
-      if (configuredResult.error) console.warn('Configured Merkato pool lookup:', configuredResult.error.message);
-
-      const legacy = (legacyResult.data || []).map(pool => ({
+      const response = await fetch('/api/merkato/pools');
+      if (!response.ok) throw new Error('Could not load Merkato VIP pools');
+      const result = await response.json();
+      const legacy = (result.legacy || []).map(pool => ({
         ...pool,
         title_en: pool.prize_name,
         title_am: pool.prize_name,
@@ -170,7 +166,7 @@ export default function MerkatoVIP() {
         seat_inventory_kind: 'regular',
         seat_inventory_id: pool.id
       }));
-      const configured = (configuredResult.data || []).map(pool => ({
+      const configured = (result.configured || []).map(pool => ({
         ...pool,
         prize_name: pool.name,
         title_en: pool.name,
