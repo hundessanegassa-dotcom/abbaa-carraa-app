@@ -137,35 +137,32 @@ export default function VerifyPayments() {
 
   const verifyPayment = async (tableName, participantId, approved) => {
     if (!confirm(approved ? 'Approve this payment?' : 'Reject this payment?')) return;
-    
     try {
-      const updateData = approved ? {
-        payment_status: 'verified',
-        verified_at: new Date().toISOString(),
-        verified_by: user?.id,
-        status: 'active'
-      } : {
-        payment_status: 'rejected',
-        status: 'cancelled'
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const kindMap = {
+        merkato_vip_participants: 'merkato',
+        city_vip_participants: 'city',
+        regular_pool_participants: 'regular'
       };
+      const response = await fetch('/api/admin/payments/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ tableName: kindMap[tableName], participantId, approved })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Payment verification failed');
 
-      const { error } = await supabase
-        .from(tableName)
-        .update(updateData)
-        .eq('id', participantId);
-      
-      if (error) throw error;
-      
       toast.success(`Payment ${approved ? 'approved' : 'rejected'} successfully`);
-      
-      // Reload the appropriate data
       if (tableName === 'merkato_vip_participants') await loadMerkatoParticipants();
       else if (tableName === 'city_vip_participants') await loadCityParticipants();
       else if (tableName === 'regular_pool_participants') await loadRegularParticipants();
-      
     } catch (error) {
       console.error('Verification error:', error);
-      toast.error('Failed to verify payment');
+      toast.error(error.message || 'Failed to verify payment');
     }
   };
 
