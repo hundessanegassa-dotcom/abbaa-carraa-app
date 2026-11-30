@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
 import toast from 'react-hot-toast';
 import { TIERS, getDrawScheduleText, getTierLabel } from './SeatSelector';
+import { supabase } from '../lib/supabase';
 
 export default function CityTicket({ 
   participant, 
@@ -23,37 +24,31 @@ export default function CityTicket({
   };
 
   const downloadTicket = async () => {
-    if (!ticketRef.current) return;
-    
     setIsDownloading(true);
-    
     try {
-      toast.loading(language === 'am' ? 'ምስል በማዘጋጀት ላይ...' : 'Preparing PNG image...', { id: 'png-gen' });
-      
-      const canvas = await html2canvas(ticketRef.current, {
-        scale: 2.5,
-        backgroundColor: '#ffffff',
-        logging: false,
-        useCORS: true,
-        windowWidth: ticketRef.current.scrollWidth,
-        windowHeight: ticketRef.current.scrollHeight
+      const { data: { session } } = await supabase.auth.getSession();
+      const contributionId = participant?.contribution_id || participant?.id;
+      if (!session?.access_token || !contributionId) {
+        throw new Error('A verified contribution record is required to download an official ticket');
+      }
+      const response = await fetch('/api/generate-ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ contributionId })
       });
-      
-      const imageUrl = canvas.toDataURL('image/png');
+      const result = await response.json();
+      if (!response.ok || !result.imageUrl) throw new Error(result.error || 'Ticket is not available yet');
       const link = document.createElement('a');
-      link.href = imageUrl;
-      link.download = `PrizeHub-City-Ticket-${participant.ticket_number || 'ticket'}.png`;
+      link.href = result.imageUrl;
+      link.download = `PrizeHub-City-Ticket-${result.ticketNumber}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
-
-      toast.success(language === 'am' ? 'ቲኬት ተወርዷል!' : 'Ticket PNG downloaded!', { id: 'png-gen' });
-
+      toast.success(language === 'am' ? 'ቲኬት ተወርዷል!' : 'Verified ticket PNG downloaded!');
       if (onDownload) onDownload();
-      
     } catch (error) {
-      console.error('Error downloading ticket:', error);
-      toast.error(language === 'am' ? 'ቲኬት ማውረድ አልተቻለም' : 'Failed to download ticket', { id: 'png-gen' });
+      console.error('Official ticket download failed:', error);
+      toast.error(error.message || (language === 'am' ? 'ቲኬት ማውረድ አልተቻለም' : 'Ticket is not available yet'));
     } finally {
       setIsDownloading(false);
     }
@@ -260,7 +255,7 @@ export default function CityTicket({
         {/* Charity Note */}
         <div className="text-center text-xs text-gray-400 mt-4 pt-4 border-t">
           <p>Abbaa Carraa • {cityName} {language === 'am' ? 'ቪአይፒ ፕሮግራም' : 'VIP Program'}</p>
-          <p className="mt-1">💚 {language === 'am' ? '2% በኢትዮጵያ ውስጥ የኩላሊት እና የልብ ህሙማንን ይደግፋል' : '2% supports kidney & heart disease patients in Ethiopia'}</p>
+          <p className="mt-1">💚 {language === 'am' ? 'የበጎ አድራጎት ድጋፍ ከኮሚሽኑ ይቆረጣል' : 'Charity is funded from commission, not from the winner's prize.'}</p>
           <p className="text-[10px] mt-1">{language === 'am' ? 'ውሎች እና ሁኔታዎች ይሠራሉ • ለሽልማት ይህን ቲኬት ያስቀምጡ' : 'Terms & Conditions Apply • Keep this ticket safe for prize claims'}</p>
         </div>
       </div>
