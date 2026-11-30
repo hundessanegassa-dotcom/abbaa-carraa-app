@@ -1576,3 +1576,9 @@ end;
 $$;
 revoke all on function public.execute_pool_draw(uuid) from public, anon, authenticated;
 grant execute on function public.execute_pool_draw(uuid) to service_role;
+
+
+alter table public.pool_winners
+  add column if not exists cash_equivalent_value numeric(14,2),
+  add column if not exists prize_description text,
+  add column if not exists fulfillment_date date;
