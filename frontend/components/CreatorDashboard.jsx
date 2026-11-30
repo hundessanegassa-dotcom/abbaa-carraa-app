@@ -69,16 +69,16 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                 const { data: pools, error: poolsError } = await supabase
                     .from('pools')
                     .select('*, contributions:contributions(amount, status)')
-                    .eq('creator_id', creatorData.id)
+                    .eq('created_by', userId)
                     .order('created_at', { ascending: false });
 
                 if (!poolsError) {
                     setMyPools(pools || []);
                     
                     // Calculate stats
-                    const totalCollected = pools?.reduce((sum, p) => sum + (p.total_collected || 0), 0) || 0;
-                    const activePools = pools?.filter(p => p.lifecycle_status === 'active').length || 0;
-                    const totalParticipants = pools?.reduce((sum, p) => sum + (p.current_participants || 0), 0) || 0;
+                    const totalCollected = pools?.reduce((sum, p) => sum + (p.current_amount || 0), 0) || 0;
+                    const activePools = pools?.filter(p => p.status === 'active').length || 0;
+                    const totalParticipants = pools?.reduce((sum, p) => sum + (p.contributions?.filter(c => c.status === 'completed').length || 0), 0) || 0;
                     
                     setStats({
                         totalPools: pools?.length || 0,
@@ -107,6 +107,24 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
             toast.error(language === 'am' ? 'ውሂብ መጫን አልተቻለም' : 'Failed to load data');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleToggleFeatured = async pool => {
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) throw new Error('Please sign in again');
+            const response = await fetch('/api/pools/feature', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+                body: JSON.stringify({ poolId: pool.id, featured: !pool.is_featured })
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.error || 'Could not update recommendation');
+            setMyPools(prev => prev.map(item => item.id === pool.id ? { ...item, is_featured: result.pool.is_featured } : item));
+            toast.success(result.pool.is_featured ? 'Pool featured in recommendations' : 'Pool removed from featured recommendations');
+        } catch (error) {
+            toast.error(error.message || 'Recommendation update failed');
         }
     };
 
@@ -393,13 +411,13 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                         <div className="flex flex-wrap gap-3 mt-1 text-sm text-gray-500">
                                             <span>💰 ETB {pool.target_amount?.toLocaleString()}</span>
                                             <span>🎫 ETB {pool.entry_fee?.toLocaleString()}</span>
-                                            <span>👥 {pool.current_participants || 0} {language === 'am' ? 'ተሳታፊዎች' : 'participants'}</span>
-                                            <span>📊 {Math.min(Math.round(((pool.total_collected || 0) / (pool.target_amount || 1)) * 100), 100)}%</span>
+                                            <span>👥 {pool.contributions?.filter(c => c.status === 'completed').length || 0} {language === 'am' ? 'ተሳታፊዎች' : 'participants'}</span>
+                                            <span>📊 {Math.min(Math.round(((pool.current_amount || 0) / ((pool.required_collection || (pool.target_amount || 0) * 1.2) || 1)) * 100), 100)}%</span>
                                         </div>
                                         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1 max-w-xs">
                                             <div 
                                                 className="bg-green-600 h-1.5 rounded-full transition-all duration-500"
-                                                style={{ width: `${Math.min(Math.round(((pool.total_collected || 0) / (pool.target_amount || 1)) * 100), 100)}%` }}
+                                                style={{ width: `${Math.min(Math.round(((pool.current_amount || 0) / ((pool.required_collection || (pool.target_amount || 0) * 1.2) || 1)) * 100), 100)}%` }}
                                             />
                                         </div>
                                         {pool.platform_fee_collected && (
@@ -412,6 +430,9 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                         <Link href={`/pools/${pool.id}`} className="text-blue-600 hover:text-blue-700 text-sm font-medium">
                                             {language === 'am' ? 'አሳይ' : 'View'}
                                         </Link>
+                                        <button onClick={() => handleToggleFeatured(pool)} className={`text-sm font-medium ${pool.is_featured ? 'text-amber-700' : 'text-gray-600'}`}>
+                                            {pool.is_featured ? '★ Unfeature' : '☆ Feature'}
+                                        </button>
                                         <Link href={`/creator/pools/${pool.id}/manage`} className="text-green-600 hover:text-green-700 text-sm font-medium">
                                             ⚙️ {language === 'am' ? 'አስተዳድር' : 'Manage'}
                                         </Link>
