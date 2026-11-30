@@ -1983,3 +1983,35 @@ alter table public.city_vip_config
   add column if not exists monthly_cash_equivalent numeric(14,2),
   add column if not exists monthly_fulfillment_date date,
   add column if not exists monthly_winner_count integer not null default 1;
+
+
+create table if not exists public.winner_fulfillments (
+  id uuid primary key default gen_random_uuid(),
+  program_type text not null check (program_type in ('regular','city','merkato')),
+  program_reference text not null,
+  winner_rank integer not null,
+  user_id uuid not null references auth.users(id) on delete restrict,
+  entry_id uuid not null,
+  seat_number integer not null,
+  prize_amount numeric(14,2) not null,
+  cash_equivalent_value numeric(14,2) not null,
+  prize_description text,
+  fulfillment_date date not null,
+  winner_choice text check (winner_choice in ('product','cash')),
+  status text not null default 'pending' check (status in ('pending','in_progress','fulfilled','delayed','cancelled')),
+  evidence_url text,
+  admin_note text,
+  selected_at timestamptz,
+  fulfilled_at timestamptz,
+  updated_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  unique(program_type,program_reference,winner_rank)
+);
+alter table public.winner_fulfillments enable row level security;
+drop policy if exists "Winners read their own fulfillment records" on public.winner_fulfillments;
+create policy "Winners read their own fulfillment records" on public.winner_fulfillments
+for select to authenticated using (user_id=auth.uid());
+revoke insert,update,delete on public.winner_fulfillments from anon,authenticated;
+grant all on public.winner_fulfillments to service_role;
+create index if not exists winner_fulfillments_user_status_idx
+  on public.winner_fulfillments(user_id,status);
