@@ -92,12 +92,14 @@ export default function ThreeDBannerUpload({
       // Compress image before upload
       const compressedFile = await compressImage(selectedFile);
       
-      // Generate unique filename
-      const fileName = `city-banners/${city}/${poolType || 'general'}/${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error('Sign in before uploading a banner');
+      // Store uploads inside the authenticated owner's folder.
+      const fileName = `${user.id}/${String(city || 'general').replace(/[^a-z0-9-]/gi, '-')}/${String(poolType || 'general').replace(/[^a-z0-9-]/gi, '-')}/${crypto.randomUUID()}.jpg`;
       
-      // Upload to Supabase Storage
+      // Upload to the owner-scoped program banner bucket.
       const { error: uploadError } = await supabase.storage
-        .from('city-banners')
+        .from('program-banners')
         .upload(fileName, compressedFile, {
           cacheControl: '3600',
           upsert: false,
@@ -108,7 +110,7 @@ export default function ThreeDBannerUpload({
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
-        .from('city-banners')
+        .from('program-banners')
         .getPublicUrl(fileName);
 
       // Update state
