@@ -1944,3 +1944,16 @@ end;
 $$;
 revoke all on function public.execute_merkato_vip_draw(uuid) from public, anon, authenticated;
 grant execute on function public.execute_merkato_vip_draw(uuid) to service_role;
+
+
+-- City VIP has one row per city, with separate settings for each recurring period.
+alter table public.city_vip_config
+  add column if not exists daily_cash_equivalent numeric(14,2),
+  add column if not exists daily_fulfillment_date date,
+  add column if not exists daily_winner_count integer not null default 1,
+  add column if not exists weekly_cash_equivalent numeric(14,2),
+  add column if not exists weekly_fulfillment_date date,
+  add column if not exists weekly_winner_count integer not null default 1,
+  add column if not exists monthly_cash_equivalent numeric(14,2),
+  add column if not exists monthly_fulfillment_date date,
+  add column if not exists monthly_winner_count integer not null default 1;
