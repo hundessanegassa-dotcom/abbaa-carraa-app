@@ -1,4 +1,5 @@
 -- PrizeHub reliability migration
+create extension if not exists pgcrypto;
 -- Review and apply only to a dedicated staging database first.
 -- Does not alter existing active pool configurations or issue payouts.
 
