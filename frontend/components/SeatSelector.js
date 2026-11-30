@@ -102,7 +102,6 @@ export default function SeatSelector({
   const [sessionLoading, setSessionLoading] = useState(true);
   const [bookedSeats, setBookedSeats] = useState([]);
   const [reservedSeats, setReservedSeats] = useState([]);
-  const [reservationTimer, setReservationTimer] = useState(null);
   const [currentPage, setCurrentPage] = useState(0);
   const [manualSeatInput, setManualSeatInput] = useState('');
   const [seatsPerPage] = useState(10000);
@@ -236,7 +235,6 @@ export default function SeatSelector({
   };
 
   const releaseUserReservations = async () => {
-    if (reservationTimer) clearTimeout(reservationTimer);
     setReservedSeats([]);
     setSelectedSeats([]);
   };
