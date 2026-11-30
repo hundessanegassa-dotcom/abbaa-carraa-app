@@ -58,6 +58,7 @@ export default function MerkatoPayment() {
         .from('merkato_vip_participants')
         .select('*')
         .eq('id', participant)
+        .eq('user_id', user?.id)
         .single();
       
       if (!error && data && isMounted.current) {
@@ -68,23 +69,32 @@ export default function MerkatoPayment() {
     }
   };
 
-  const handlePaymentSuccess = async (paymentProofUrl, reference) => {
+  const handlePaymentSuccess = async (paymentSubmission) => {
     try {
+      if (!user?.id || !participantData || participantData.user_id !== user.id) {
+        throw new Error('This payment record does not belong to your account');
+      }
+      if (!paymentSubmission?.paymentProofUrl) {
+        throw new Error('Payment screenshot is missing. Please submit it again.');
+      }
       const seatNumbersArray = getSeatNumbersArray();
-      const { error } = await supabase
+      const { data: updated, error } = await supabase
         .from('merkato_vip_participants')
         .update({
           payment_status: 'pending_verification',
           payment_submitted_at: new Date().toISOString(),
           seat_numbers: seatNumbersArray,
-          payment_proof_url: paymentProofUrl,
-          reference
+          payment_proof_url: paymentSubmission.paymentProofUrl,
+          reference: paymentSubmission.reference || null,
+          payment_method: paymentSubmission.paymentMethod || null
         })
         .eq('id', participant)
-        .eq('user_id', user?.id);
+        .eq('user_id', user.id)
+        .eq('payment_status', 'pending')
+        .select('id')
+        .single();
       if (error) throw error;
-
-      await supabase.from('vip_seat_reservations').delete().eq('user_id', user?.id);
+      if (!updated) throw new Error('Payment record was not updated. Please contact support.');
       if (isMounted.current) {
         setShowPayment(false);
         setTicketGenerated(true);
@@ -92,7 +102,7 @@ export default function MerkatoPayment() {
       toast.success('Payment submitted. Your official PNG ticket will be available after verification.');
     } catch (error) {
       console.error('Error updating participant:', error);
-      toast.error('Failed to submit payment status');
+      toast.error(error.message || 'Failed to submit payment status');
     }
   };
 
