@@ -62,21 +62,10 @@ export default function MyTicketsPage() {
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
-      if (!regError && regularData) {
-        setRegularTickets(regularData);
-      } else {
-        // Fallback demo tickets
-        setRegularTickets([
-          {
-            id: 'demo-reg-1',
-            ticket_number: 'POOL-REG-88219-DEMO',
-            pool_name: 'Luxury SUV Car Pool 🚗',
-            seat_numbers: [142, 143],
-            contribution_amount: 1000,
-            payment_status: 'verified',
-            created_at: new Date().toISOString()
-          }
-        ]);
+      setRegularTickets(regError ? [] : (regularData || []));
+      if (regError) {
+        console.error('Regular ticket lookup failed:', regError);
+        toast.error('Could not load regular tickets. Please refresh and try again.');
       }
 
       // 2. Fetch City VIP tickets
@@ -86,21 +75,10 @@ export default function MyTicketsPage() {
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
-      if (!cityError && cityData) {
-        setCityTickets(cityData);
-      } else {
-        setCityTickets([
-          {
-            id: 'demo-city-1',
-            ticket_number: 'CT-GOLD-99120-DEMO',
-            city: 'Adama',
-            tier: 'gold',
-            seat_numbers: [45],
-            contribution_amount: 500,
-            payment_status: 'pending_verification',
-            created_at: new Date().toISOString()
-          }
-        ]);
+      setCityTickets(cityError ? [] : (cityData || []));
+      if (cityError) {
+        console.error('City VIP ticket lookup failed:', cityError);
+        toast.error('Could not load City VIP tickets. Please refresh and try again.');
       }
 
       // 3. Fetch Merkato VIP tickets
@@ -110,23 +88,17 @@ export default function MyTicketsPage() {
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
-      if (!mrktError && merkatoData) {
-        setMerkatoTickets(merkatoData);
-      } else {
-        setMerkatoTickets([
-          {
-            id: 'demo-merk-1',
-            ticket_number: 'MT-ROYAL-55214-DEMO',
-            tier: 'royal',
-            seat_numbers: [8, 9, 10],
-            contribution_amount: 15000,
-            payment_status: 'verified',
-            created_at: new Date().toISOString()
-          }
-        ]);
+      setMerkatoTickets(mrktError ? [] : (merkatoData || []));
+      if (mrktError) {
+        console.error('Merkato VIP ticket lookup failed:', mrktError);
+        toast.error('Could not load Merkato VIP tickets. Please refresh and try again.');
       }
     } catch (err) {
-      console.warn('Database error while fetching tickets. Showing demomode fallbacks:', err);
+      console.error('Database error while fetching tickets:', err);
+      setRegularTickets([]);
+      setCityTickets([]);
+      setMerkatoTickets([]);
+      toast.error('Tickets could not be loaded. Please refresh and try again.');
     } finally {
       if (isMounted.current) setLoading(false);
     }
