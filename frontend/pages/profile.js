@@ -565,7 +565,7 @@ export default function Profile() {
                 {/* Additional Bio */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ስለ እርስዎ (አማርኛ)' : 'Bio (Amharic)'}
+                    {language === 'am' ? 'ስለ እርስዎ (አማርኛ)' : 'Additional Bio'}
                   </label>
                   <textarea
                     name="bio_am"
@@ -573,7 +573,7 @@ export default function Profile() {
                     onChange={handleChange}
                     rows="2"
                     placeholder="Enter additional bio"
-                    className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-amharic"
+                    className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -631,7 +631,7 @@ export default function Profile() {
                 {/* Additional Occupation */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ሙያ (አማርኛ)' : 'Occupation (Amharic)'}
+                    {language === 'am' ? 'ሙያ (አማርኛ)' : 'Additional Occupation'}
                   </label>
                   <input
                     type="text"
