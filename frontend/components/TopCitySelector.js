@@ -198,12 +198,12 @@ export default function TopCitySelector() {
               filteredCities.map(city => (
                 <a
                   key={city.id}
-                  href={`/cities/${city.id}`}
+                  href={`/cities/seat?city=${city.id}&type=daily`}
                   onClick={(e) => {
                     e.preventDefault();
                     setIsOpen(false);
                     setSearchTerm('');
-                    window.location.href = `/cities/${city.id}`;
+                    window.location.href = `/cities/seat?city=${city.id}&type=daily`;
                   }}
                   className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition border-b last:border-0 flex items-center gap-3 cursor-pointer group ${
                     currentCityId === city.id ? 'bg-green-50' : ''
