@@ -11,7 +11,7 @@ import NoSSR from '../../components/NoSSR';
 
 export default function CreatorPending() {
   const router = useRouter();
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,18 +19,12 @@ export default function CreatorPending() {
   const [checkingStatus, setCheckingStatus] = useState(false);
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
     checkUser();
   }, []);
 
-  const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
-  };
+  const toggleLanguage = () => setLanguage('en');
 
   const checkUser = async () => {
     setLoading(true);
