@@ -50,13 +50,7 @@ export default async function handler(req, res) {
     await bot.telegram.sendPhoto(telegramId, { source: imageBuffer }, {
       caption: `PrizeHub verified ticket #${ticketNumber}. Scan the QR code to verify it.`
     });
-    await admin.from('ticket_delivery_logs').insert({
-      ticket_number: ticketNumber,
-      delivery_type: 'telegram',
-      delivered_to: String(telegramId),
-      success: true,
-      metadata: { programType }
-    });
+
     return res.status(200).json({ success: true });
   } catch (error) {
     console.error('Verified Telegram ticket delivery failed:', error);
