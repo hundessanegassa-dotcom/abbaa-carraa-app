@@ -152,6 +152,7 @@ export default function DashboardLayout({
                     </Link>
                   )}
                   <Link href="/workspace" className="text-sm text-green-300 hover:text-white transition hidden sm:inline">Switch workspace</Link>
+                  <Link href="/winner/fulfillment" className="text-sm text-green-300 hover:text-white transition hidden sm:inline">Prize fulfillment</Link>
                   <Link href="/profile" className="text-sm text-gray-300 hover:text-white transition flex items-center gap-2">
                     <div className="w-7 h-7 rounded-full bg-gradient-to-r from-green-500 to-teal-500 flex items-center justify-center text-white text-xs font-bold">
                       {userInitial}
