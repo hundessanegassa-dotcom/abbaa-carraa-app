@@ -1234,3 +1234,68 @@ drop trigger if exists shop_ticket_fee_trigger on public.shop_tickets;
 create trigger shop_ticket_fee_trigger
 after insert or update of payment_status on public.shop_tickets
 for each row execute function public.apply_shop_platform_fee_trigger();
+
+
+alter table public.shop_tickets
+  add column if not exists ticket_token uuid,
+  add column if not exists verified_at timestamptz;
+create unique index if not exists shop_tickets_ticket_token_uidx
+  on public.shop_tickets(ticket_token) where ticket_token is not null;
+
+create or replace function public.get_ticket_verification(p_ticket_token uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_result jsonb;
+begin
+  select jsonb_build_object(
+    'valid',true,'program_type','regular','ticket_number',c.ticket_number,
+    'pool_name',coalesce(p.prize_name,p.name),'amount',c.amount,
+    'seat_numbers',c.seat_numbers,'verified_at',c.verified_at
+  ) into v_result
+  from public.contributions c join public.pools p on p.id=c.pool_id
+  where c.ticket_token=p_ticket_token and c.status='completed' limit 1;
+  if v_result is not null then return v_result; end if;
+
+  select jsonb_build_object(
+    'valid',true,'program_type','regular','ticket_number',r.ticket_number,
+    'pool_name',coalesce(r.pool_name,p.prize_name,p.name),'amount',r.contribution_amount,
+    'seat_numbers',r.seat_numbers,'verified_at',r.verified_at
+  ) into v_result
+  from public.regular_pool_participants r left join public.pools p on p.id=r.pool_id
+  where r.ticket_token=p_ticket_token and r.payment_status='verified' limit 1;
+  if v_result is not null then return v_result; end if;
+
+  select jsonb_build_object(
+    'valid',true,'program_type','city','ticket_number',c.ticket_number,
+    'pool_name',coalesce(c.city,'City') || ' City VIP ' || coalesce(c.pool_type,c.tier,''),
+    'amount',c.contribution_amount,'seat_numbers',c.seat_numbers,'verified_at',c.verified_at
+  ) into v_result
+  from public.city_vip_participants c
+  where c.ticket_token=p_ticket_token and c.payment_status='verified' limit 1;
+  if v_result is not null then return v_result; end if;
+
+  select jsonb_build_object(
+    'valid',true,'program_type','merkato','ticket_number',m.ticket_number,
+    'pool_name','Merkato VIP ' || coalesce(m.tier,''),
+    'amount',m.contribution_amount,'seat_numbers',m.seat_numbers,'verified_at',m.verified_at
+  ) into v_result
+  from public.merkato_vip_participants m
+  where m.ticket_token=p_ticket_token and m.payment_status='verified' limit 1;
+  if v_result is not null then return v_result; end if;
+
+  select jsonb_build_object(
+    'valid',true,'program_type','shop','ticket_number',t.ticket_number,
+    'pool_name',s.shop_name,'amount',t.contribution_amount,
+    'seat_numbers',array[t.seat_number],'verified_at',t.verified_at
+  ) into v_result
+  from public.shop_tickets t join public.shops s on s.id=t.shop_id
+  where t.ticket_token=p_ticket_token and t.payment_status='verified' limit 1;
+  return coalesce(v_result,jsonb_build_object('valid',false));
+end;
+$$;
+revoke all on function public.get_ticket_verification(uuid) from public, anon, authenticated;
+grant execute on function public.get_ticket_verification(uuid) to service_role;
