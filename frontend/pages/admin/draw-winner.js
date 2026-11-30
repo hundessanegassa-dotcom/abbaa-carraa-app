@@ -103,12 +103,16 @@ export default function DrawWinner() {
       configRows.forEach(config => {
         if (!cityMap.has(config.city_id)) cityMap.set(config.city_id, { city: config.city_id, cityName: config.city_name });
         if (!stats[config.city_id]) stats[config.city_id] = {};
-        stats[config.city_id][config.pool_type] = {
-          total_seats: config.total_seats || 0,
-          contribution: config.contribution_amount || 0,
-          prize: config.prize_amount || 0,
-          number_of_winners: config.number_of_winners || 1
-        };
+        ['daily','weekly','monthly'].forEach(type => {
+          if (config[type + '_pool_enabled']) {
+            stats[config.city_id][type] = {
+              total_seats: config.total_seats || 0,
+              contribution: config[type + '_entry'] || 0,
+              prize: config[type + '_prize'] || 0,
+              number_of_winners: config[type + '_winner_count'] || 1
+            };
+          }
+        });
       });
       setCities(Array.from(cityMap.values()));
       setCityStats(stats);
