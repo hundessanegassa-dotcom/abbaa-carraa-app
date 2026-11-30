@@ -194,7 +194,7 @@ begin
     raise exception 'Choose between 1 and 50 seats';
   end if;
   if cardinality(p_seat_numbers)<>(select count(distinct seat) from unnest(p_seat_numbers) as u(seat))
-     or exists(select 1 from unnest(p_seat_numbers) as x where x is null or x<1) then
+     or exists(select 1 from unnest(p_seat_numbers) as u(seat) where seat is null or seat<1) then
     raise exception 'Seat numbers must be unique positive integers';
   end if;
 
