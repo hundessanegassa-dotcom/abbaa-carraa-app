@@ -78,15 +78,8 @@ export default function AuthCallback() {
     }
     
     if (existingProfile) {
-      // A partner application must never overwrite the account's primary role.
-      if (role === 'individual' && !existingProfile.agreement_accepted) {
-        await supabase.from('profiles').update({
-          agreement_accepted: true,
-          agreement_accepted_at: new Date().toISOString(),
-          agreement_version: '1.0',
-          updated_at: new Date().toISOString()
-        }).eq('id', session.user.id);
-      }
+      // A workspace login never changes the account's primary role or bypasses
+      // the current versioned agreement acceptance flow.
       return existingProfile;
     }
 
@@ -99,9 +92,9 @@ export default function AuthCallback() {
         full_name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
         role: 'individual',
         user_type: 'individual',
-        agreement_accepted: isIndividual,
-        agreement_accepted_at: isIndividual ? new Date().toISOString() : null,
-        agreement_version: isIndividual ? '1.0' : null,
+        agreement_accepted: false,
+        agreement_accepted_at: null,
+        agreement_version: null,
         status: 'active',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -160,7 +153,7 @@ export default function AuthCallback() {
         return;
       }
       
-      router.push('/dashboard');
+      router.push('/workspace');
       
     } catch (error) {
       console.error('❌ Telegram login error:', error);
@@ -173,13 +166,15 @@ export default function AuthCallback() {
   }, [router]);
 
   // Process individual user
-  const processIndividualUser = useCallback(async (session, redirectUrl, isPoolVip) => {
+  const processIndividualUser = useCallback(async (session, redirectUrl) => {
     console.log('👤 Processing INDIVIDUAL user');
     await createOrUpdateProfile(session, 'individual');
-    toast.success('Welcome to Abbaa Carraa!');
-    await new Promise(resolve => setTimeout(resolve, 500));
-    await handleFinalRedirect(redirectUrl, isPoolVip);
-  }, [createOrUpdateProfile, handleFinalRedirect]);
+    if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+    localStorage.setItem('pendingRole', 'individual');
+    sessionStorage.setItem('pendingRole', 'individual');
+    setShowAgreement(true);
+    setLoading(false);
+  }, [createOrUpdateProfile]);
 
   // Process partner user
   const processPartnerUser = useCallback(async (session, role, redirectUrl) => {
@@ -223,8 +218,14 @@ export default function AuthCallback() {
       toast.success('Welcome to Abbaa Carraa!');
       await new Promise(resolve => setTimeout(resolve, 500));
       
+      const postAgreementRedirect = sessionStorage.getItem('postAgreementRedirect');
+      sessionStorage.removeItem('postAgreementRedirect');
       clearStoredData();
-      router.push(`/become-${pendingRole}`);
+      if (pendingRole === 'individual') {
+        router.push(postAgreementRedirect || '/workspace');
+      } else {
+        router.push(`/become-${pendingRole}`);
+      }
       
     } catch (err) {
       console.error('Accept agreement error:', err);
@@ -281,7 +282,7 @@ export default function AuthCallback() {
         
         const { data: existingProfile } = await supabase
           .from('profiles')
-          .select('role, agreement_accepted')
+          .select('role, agreement_accepted, agreement_version')
           .eq('id', session.user.id)
           .maybeSingle();
 
@@ -292,23 +293,28 @@ export default function AuthCallback() {
         }
 
         if (existingProfile?.agreement_accepted === true) {
-          console.log('✅ Existing user with agreement accepted');
-          
+          const currentVersion = '1.1-draft-2026-11-30';
+          const { data: currentAcceptance } = await supabase.from('legal_acceptances')
+            .select('id').eq('user_id', session.user.id).eq('agreement_type', 'individual')
+            .eq('version', currentVersion).eq('accepted', true).limit(1).maybeSingle();
+
+          if (pendingRole === 'individual' && !currentAcceptance) {
+            if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+            localStorage.setItem('pendingRole', 'individual');
+            sessionStorage.setItem('pendingRole', 'individual');
+            setShowAgreement(true);
+            setLoading(false);
+            return;
+          }
+
+          console.log('✅ Existing user with current agreement acceptance');
           if (redirectUrl) {
-            console.log('🎯 Existing user - Redirecting to pool/VIP:', redirectUrl);
             clearStoredData();
             window.location.href = redirectUrl;
             return;
           }
-          
           clearStoredData();
-          
-          if (existingProfile.role !== 'individual') {
-            router.push(`/${existingProfile.role}/dashboard`);
-            return;
-          }
-          
-          router.push('/listings');
+          router.push('/workspace');
           return;
         }
 
