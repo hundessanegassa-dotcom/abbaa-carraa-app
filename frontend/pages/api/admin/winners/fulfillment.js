@@ -8,12 +8,17 @@ async function isAdmin(admin,userId){
   return !!record;
 }
 export default async function handler(req,res){
-  if(req.method!=='POST')return res.status(405).json({error:'Method not allowed'});
+  if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Method not allowed'});
   try{
     const user=await getAuthenticatedUser(req);
     if(!user)return res.status(401).json({error:'Sign in required'});
     const admin=getSupabaseAdmin();
     if(!(await isAdmin(admin,user.id)))return res.status(403).json({error:'Platform Admin access required'});
+    if(req.method==='GET'){
+      const {data,error}=await admin.from('winner_fulfillments').select('*').order('created_at',{ascending:false});
+      if(error)throw error;
+      return res.status(200).json({fulfillments:data||[]});
+    }
     const id=String(req.body?.id||'');
     const status=String(req.body?.status||'');
     const evidenceUrl=String(req.body?.evidenceUrl||'').trim();
