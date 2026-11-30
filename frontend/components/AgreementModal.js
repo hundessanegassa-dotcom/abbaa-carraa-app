@@ -59,7 +59,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🤝 Agent Agreement',
           sections: [
-            { title: '1. Agent Commission Structure', content: 'You earn 10% commission on total pool collection when your pool successfully completes. Commission is added on top of the target amount (winner gets 100% of target).' },
+            { title: '1. Agent Commission Structure', content: 'You earn a 50% share of the net commission attributable to verified contributions made through your validated referral links. Gross pool commission is 20% of the advertised winner prize and is added on top; 2% of that gross commission is allocated to charity before the remaining commission is split. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
             { title: '2. Pool Creation Rules', content: 'You must accurately describe prizes. No misleading claims. All pools must have a valid end date and real prize.' },
             { title: '3. Prize Delivery Obligation', content: 'Within 14 days of winner selection, you must deliver the prize or cash equivalent. Failure results in account suspension.' },
             { title: '4. Agent Verification', content: 'You must provide valid Digital ID for verification. Your application is subject to admin approval.' },
