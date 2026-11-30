@@ -20,6 +20,7 @@ export default function MyTicketsPage() {
   const [regularTickets, setRegularTickets] = useState([]);
   const [cityTickets, setCityTickets] = useState([]);
   const [merkatoTickets, setMerkatoTickets] = useState([]);
+  const [shopTickets, setShopTickets] = useState([]);
 
   // Selected ticket for detailed interactive modal view
   const [selectedTicket, setSelectedTicket] = useState(null);
@@ -89,6 +90,16 @@ export default function MyTicketsPage() {
         .order('created_at', { ascending: false });
 
       setMerkatoTickets(mrktError ? [] : (merkatoData || []));
+      const { data: shopData, error: shopError } = await supabase
+        .from('shop_tickets')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      setShopTickets(shopError ? [] : (shopData || []));
+      if (shopError) {
+        console.error('Shop ticket lookup failed:', shopError);
+        toast.error('Could not load shop tickets. Please refresh and try again.');
+      }
       if (mrktError) {
         console.error('Merkato VIP ticket lookup failed:', mrktError);
         toast.error('Could not load Merkato VIP tickets. Please refresh and try again.');
@@ -287,7 +298,23 @@ export default function MyTicketsPage() {
             )}
           </div>
         )}
-      </main>
+                {shopTickets.length > 0 && (
+            <section className="mb-10">
+              <h2 className="text-2xl font-bold text-gray-800 mb-4">🏪 Independent Shop Tickets</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {shopTickets.map(ticket => (
+                  <div key={ticket.id} onClick={() => setSelectedTicket({ ...ticket, type: 'shop' })} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 cursor-pointer">
+                    <p className="font-mono text-xs text-gray-500">{ticket.ticket_number || 'Ticket pending'}</p>
+                    <p className="font-bold mt-2">Seat {ticket.seat_number}</p>
+                    <p className="text-sm text-gray-600">ETB {Number(ticket.contribution_amount || 0).toLocaleString()}</p>
+                    <span className={`inline-block mt-3 rounded-full px-2 py-1 text-xs font-semibold ${ticket.payment_status === 'verified' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>{ticket.payment_status}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+</main>
 
       {/* TICKET DETAILS INTERACTIVE MODAL SCREEN */}
       {selectedTicket && (
