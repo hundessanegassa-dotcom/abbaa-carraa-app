@@ -15,8 +15,8 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
   const translations = {
     en: {
       title: 'Abbaa Carraa User Agreement',
-      version: 'Version 1.0',
-      lastUpdated: 'Last Updated: May 25, 2026',
+      version: 'Version 1.1 — draft pending Ethiopian legal review',
+      lastUpdated: 'Last Updated: November 30, 2026',
       governingLaw: 'Governing Law: Federal Democratic Republic of Ethiopia',
       jurisdiction: 'Jurisdiction: Addis Ababa, Ethiopia',
       back: 'Back',
@@ -27,7 +27,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
     },
     am: {
       title: 'የአባ ካራ ተጠቃሚ ስምምነት',
-      version: 'ስሪት 1.0',
+      version: 'ስሪት 1.1 — የሕግ ግምገማ የሚጠብቅ ረቂቅ',
       lastUpdated: 'የመጨረሻ ማሻሻያ: ግንቦት 25, 2026',
       governingLaw: 'የሚተዳደርበት ህግ: የኢፌዴሪ ህግ',
       jurisdiction: 'የህግ ስልጣን: አዲስ አበባ, ኢትዮጵያ',
