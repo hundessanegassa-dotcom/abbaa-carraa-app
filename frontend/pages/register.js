@@ -59,8 +59,8 @@ export default function Register() {
       name: 'Become an Agent', 
       nameAm: 'ወኪል ይሁኑ',
       icon: '🤝', 
-      description: 'Earn 10% commission on every successful contribution',
-      descriptionAm: 'በእያንዳንዱ ስኬታማ ተሳትፎ 10% ኮሚሽን ያግኙ',
+      description: 'Earn a share of eligible, verified referral commission after charity allocation',
+      descriptionAm: 'በተረጋገጡ ሪፈራል ተሳትፎዎች ላይ ከበጎ አድራጎት ቅናሽ በኋላ የኮሚሽን ድርሻ ያግኙ',
       color: 'from-yellow-500 to-orange-500',
       programType: 'all',
       component: 'agent'
@@ -69,8 +69,8 @@ export default function Register() {
       name: 'Become a Vendor', 
       nameAm: 'ነጋዴ ይሁኑ',
       icon: '🏪', 
-      description: 'Create pools with your assets and earn 10% commission',
-      descriptionAm: 'በንብረቶችዎ ፑሎች ይፍጠሩ እና 10% ኮሚሽን ያግኙ',
+      description: 'List eligible products under the separately accepted vendor agreement',
+      descriptionAm: 'በተለየ የነጋዴ ስምምነት መሠረት ብቁ ምርቶችን ያቅርቡ',
       color: 'from-purple-500 to-pink-500',
       programType: 'vendor',
       component: 'vendor'
@@ -79,8 +79,8 @@ export default function Register() {
       name: 'Become an Organization', 
       nameAm: 'ድርጅት ይሁኑ',
       icon: '🏢', 
-      description: 'Create private pools for your members and earn 10% commission',
-      descriptionAm: 'ለአባላትዎ የግል ፑሎች ይፍጠሩ እና 10% ኮሚሽን ያግኙ',
+      description: 'Create private pools under the separately accepted organization agreement',
+      descriptionAm: 'በተለየ የድርጅት ስምምነት መሠረት ለአባላትዎ የግል ፑሎችን ይፍጠሩ',
       color: 'from-blue-500 to-cyan-500',
       programType: 'organization',
       component: 'organization'
