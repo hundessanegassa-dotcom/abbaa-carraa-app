@@ -204,7 +204,6 @@ export default function VerifyPayments() {
       subtitle="Approve or reject payment proofs"
       icon="🔍"
       user={user}
-      profile={profile}
       activeTab="verify-payments"
     >
       {/* Stats Cards */}
