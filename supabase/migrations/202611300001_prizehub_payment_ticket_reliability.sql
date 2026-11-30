@@ -707,3 +707,204 @@ end;
 $$;
 revoke all on function public.get_ticket_verification(uuid) from public, anon, authenticated;
 grant execute on function public.get_ticket_verification(uuid) to service_role;
+
+
+-- Independent shop offer configuration and the separately agreed 2% platform fee.
+alter table public.shops
+  add column if not exists offer_type text not null default 'regular',
+  add column if not exists contribution_amount numeric(14,2),
+  add column if not exists total_seats integer,
+  add column if not exists number_of_winners integer not null default 1,
+  add column if not exists banner_url text,
+  add column if not exists cash_equivalent_value numeric(14,2),
+  add column if not exists prize_fulfillment_date date,
+  add column if not exists merkato_area text,
+  add column if not exists platform_fee_target numeric(14,2),
+  add column if not exists platform_fee_trigger_amount numeric(14,2),
+  add column if not exists platform_fee_amount numeric(14,2),
+  add column if not exists platform_fee_status text not null default 'not_due',
+  add column if not exists platform_fee_due_at timestamptz,
+  add column if not exists offers_paused boolean not null default false;
+
+alter table public.shops
+  add constraint shops_offer_type_check
+  check (offer_type in ('regular','city_vip','merkato_vip'));
+alter table public.shops
+  add constraint shops_offer_seats_check
+  check (total_seats is null or total_seats > 0);
+alter table public.shops
+  add constraint shops_offer_winners_check
+  check (number_of_winners > 0);
+
+alter table public.legal_acceptances
+  add column if not exists shop_id uuid references public.shops(id) on delete set null;
+
+create table if not exists public.shop_fee_config (
+  id boolean primary key default true check (id),
+  trigger_rate numeric(5,2) not null default 2 check (trigger_rate > 0 and trigger_rate <= 100),
+  fee_rate numeric(5,2) not null default 2 check (fee_rate > 0 and fee_rate <= 100),
+  updated_by uuid references auth.users(id),
+  updated_at timestamptz not null default now()
+);
+insert into public.shop_fee_config (id, trigger_rate, fee_rate)
+values (true, 2, 2) on conflict (id) do nothing;
+alter table public.shop_fee_config enable row level security;
+revoke all on public.shop_fee_config from anon, authenticated;
+grant all on public.shop_fee_config to service_role;
+
+create table if not exists public.shop_fee_ledger (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id) on delete restrict,
+  offer_target numeric(14,2) not null,
+  trigger_amount numeric(14,2) not null,
+  fee_amount numeric(14,2) not null,
+  verified_collection_at_trigger numeric(14,2) not null,
+  status text not null default 'due' check (status in ('due','paid','waived')),
+  payment_reference text,
+  created_at timestamptz not null default now(),
+  paid_at timestamptz,
+  verified_by uuid references auth.users(id),
+  unique (shop_id)
+);
+alter table public.shop_fee_ledger enable row level security;
+revoke all on public.shop_fee_ledger from anon, authenticated;
+grant all on public.shop_fee_ledger to service_role;
+
+create or replace function public.apply_shop_platform_fee_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_shop public.shops%rowtype;
+  v_config public.shop_fee_config%rowtype;
+  v_collected numeric(14,2);
+  v_target numeric(14,2);
+  v_trigger numeric(14,2);
+  v_fee numeric(14,2);
+begin
+  if new.payment_status <> 'verified' or old.payment_status = 'verified' then return new; end if;
+  select * into v_shop from public.shops where id = new.shop_id for update;
+  if not found or v_shop.total_seats is null or v_shop.contribution_amount is null then return new; end if;
+  select * into v_config from public.shop_fee_config where id = true;
+  v_target := v_shop.contribution_amount * v_shop.total_seats;
+  v_trigger := v_target * coalesce(v_config.trigger_rate, 2) / 100;
+  v_fee := v_target * coalesce(v_config.fee_rate, 2) / 100;
+
+  select coalesce(sum(contribution_amount), 0) into v_collected
+  from public.shop_tickets where shop_id = new.shop_id and payment_status = 'verified';
+
+  update public.shops
+    set platform_fee_target = v_target,
+        platform_fee_trigger_amount = v_trigger,
+        platform_fee_amount = v_fee
+    where id = new.shop_id;
+
+  if v_collected >= v_trigger and not exists (
+    select 1 from public.shop_fee_ledger where shop_id = new.shop_id
+  ) then
+    insert into public.shop_fee_ledger (
+      shop_id, offer_target, trigger_amount, fee_amount, verified_collection_at_trigger
+    ) values (new.shop_id, v_target, v_trigger, v_fee, v_collected);
+    update public.shops
+      set platform_fee_status = 'due',
+          platform_fee_due_at = now(),
+          offers_paused = true
+      where id = new.shop_id;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists shop_ticket_fee_trigger on public.shop_tickets;
+create trigger shop_ticket_fee_trigger
+after update of payment_status on public.shop_tickets
+for each row execute function public.apply_shop_platform_fee_trigger();
+
+create or replace function public.create_shop_with_agreement(
+  p_user_id uuid,
+  p_shop_name text,
+  p_shop_username text,
+  p_description text,
+  p_prize_type text,
+  p_prize_value numeric,
+  p_prize_description text,
+  p_city text,
+  p_category text,
+  p_shop_image_url text,
+  p_offer_type text,
+  p_contribution_amount numeric,
+  p_total_seats integer,
+  p_number_of_winners integer,
+  p_banner_url text,
+  p_cash_equivalent_value numeric,
+  p_prize_fulfillment_date date,
+  p_merkato_area text,
+  p_agreement_version text,
+  p_user_agent text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_shop public.shops%rowtype;
+begin
+  if p_offer_type not in ('regular','city_vip','merkato_vip') then raise exception 'Invalid shop offer type'; end if;
+  if p_prize_value is null or p_prize_value <= 0 or p_contribution_amount is null or p_contribution_amount <= 0 then
+    raise exception 'Prize and contribution values must be positive';
+  end if;
+  if p_total_seats is null or p_total_seats < 1 or p_number_of_winners is null or p_number_of_winners < 1 or p_number_of_winners > p_total_seats then
+    raise exception 'Invalid seat or winner count';
+  end if;
+  if p_cash_equivalent_value is null or p_cash_equivalent_value <= 0 or p_prize_fulfillment_date is null or p_prize_fulfillment_date < current_date then
+    raise exception 'Cash equivalent and fulfillment date are required';
+  end if;
+  if p_offer_type = 'city_vip' and coalesce(trim(p_city), '') = '' then raise exception 'City is required for City VIP offers'; end if;
+  if p_offer_type = 'merkato_vip' and coalesce(trim(p_merkato_area), '') = '' then raise exception 'Merkato area is required'; end if;
+  if exists (select 1 from public.shops where shop_username = lower(p_shop_username)) then raise exception 'Shop username is already taken'; end if;
+
+  insert into public.shops (
+    owner_id, shop_name, shop_username, description, prize_type, prize_value,
+    prize_description, city, category, shop_image_url, status, offer_type,
+    contribution_amount, total_seats, number_of_winners, banner_url,
+    cash_equivalent_value, prize_fulfillment_date, merkato_area,
+    platform_fee_target, platform_fee_trigger_amount, platform_fee_amount
+  ) values (
+    p_user_id, p_shop_name, lower(p_shop_username), p_description, p_prize_type, p_prize_value,
+    p_prize_description, p_city, p_category, p_shop_image_url, 'active', p_offer_type,
+    p_contribution_amount, p_total_seats, p_number_of_winners, p_banner_url,
+    p_cash_equivalent_value, p_prize_fulfillment_date, p_merkato_area,
+    p_contribution_amount * p_total_seats,
+    (p_contribution_amount * p_total_seats) * 0.02,
+    (p_contribution_amount * p_total_seats) * 0.02
+  ) returning * into v_shop;
+
+  insert into public.legal_acceptances (
+    user_id, shop_id, agreement_type, version, accepted, accepted_at, signature_type, user_agent
+  ) values (
+    p_user_id, v_shop.id, 'shop_owner', p_agreement_version, true, now(), 'checkbox', p_user_agent
+  );
+
+  return jsonb_build_object('success', true, 'shop', to_jsonb(v_shop));
+end;
+$$;
+revoke all on function public.create_shop_with_agreement(uuid,text,text,text,text,numeric,text,text,text,text,text,numeric,integer,integer,text,numeric,date,text,text,text) from public, anon, authenticated;
+grant execute on function public.create_shop_with_agreement(uuid,text,text,text,text,numeric,text,text,text,text,text,numeric,integer,integer,text,numeric,date,text,text,text) to service_role;
+
+-- Private upload bucket: users may upload only under their own auth UID folder.
+insert into storage.buckets (id, name, public)
+values ('shop-banners', 'shop-banners', true)
+on conflict (id) do nothing;
+drop policy if exists "Shop banner public read" on storage.objects;
+create policy "Shop banner public read" on storage.objects for select using (bucket_id = 'shop-banners');
+drop policy if exists "Shop banner owner upload" on storage.objects;
+create policy "Shop banner owner upload" on storage.objects for insert to authenticated
+with check (bucket_id = 'shop-banners' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Shop banner owner update" on storage.objects;
+create policy "Shop banner owner update" on storage.objects for update to authenticated
+using (bucket_id = 'shop-banners' and (storage.foldername(name))[1] = auth.uid()::text)
+with check (bucket_id = 'shop-banners' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Shop banner owner delete" on storage.objects;
+create policy "Shop banner owner delete" on storage.objects for delete to authenticated
+using (bucket_id = 'shop-banners' and (storage.foldername(name))[1] = auth.uid()::text);
