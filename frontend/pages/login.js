@@ -131,6 +131,23 @@ export default function Login() {
         localStorage.removeItem('pendingIndividualAgreement');
       }
 
+      if (typeof window !== 'undefined' && sessionStorage.getItem('referral_code') && data.session?.access_token) {
+        const referralResponse = await fetch('/api/referrals/attach', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token },
+          body: JSON.stringify({
+            referralCode: sessionStorage.getItem('referral_code'),
+            programType: sessionStorage.getItem('referral_program') || 'all',
+            cityCode: sessionStorage.getItem('referral_city') || null
+          })
+        });
+        if (referralResponse.ok) {
+          sessionStorage.removeItem('referral_code');
+          sessionStorage.removeItem('referral_program');
+          sessionStorage.removeItem('referral_city');
+        }
+      }
+
       toast.success('Welcome back!');
       const redirectPath = redirect || '/workspace';
       router.push(redirectPath);
