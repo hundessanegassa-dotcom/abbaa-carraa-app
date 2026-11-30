@@ -1716,3 +1716,13 @@ end;
 $$;
 revoke all on function public.secure_draw_selection(uuid[],uuid[],integer[],integer) from public, anon, authenticated;
 grant execute on function public.secure_draw_selection(uuid[],uuid[],integer[],integer) to service_role;
+
+
+alter table public.city_vip_config
+  add column if not exists cash_equivalent_value numeric(14,2),
+  add column if not exists prize_fulfillment_date date,
+  add column if not exists prize_description text;
+alter table public.merkato_vip_pools
+  add column if not exists cash_equivalent_value numeric(14,2),
+  add column if not exists prize_fulfillment_date date,
+  add column if not exists prize_description text;
