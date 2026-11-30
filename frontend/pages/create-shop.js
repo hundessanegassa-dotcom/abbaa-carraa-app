@@ -10,6 +10,7 @@ export default function CreateShop() {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [availableCities, setAvailableCities] = useState([]);
   const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [formData, setFormData] = useState({
     shopName: '',
@@ -32,7 +33,11 @@ export default function CreateShop() {
     bannerUrl: ''
   });
 
-  useEffect(() => { getUser(); }, []);
+  useEffect(() => {
+    getUser();
+    fetch('/api/cities/config').then(response => response.ok ? response.json() : Promise.reject(new Error('City list unavailable')))
+      .then(result => setAvailableCities(result.configs || [])).catch(error => console.warn('City list unavailable:', error));
+  }, []);
 
   const getUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -141,7 +146,11 @@ export default function CreateShop() {
             {formData.offerType === 'city_vip' && (
               <div>
                 <label className={labelClass}>City *</label>
-                <input name="city" value={formData.city} onChange={handleChange} required className={inputClass} placeholder="Choose or enter city" />
+                <select name="city" value={formData.city} onChange={handleChange} required className={inputClass}>
+                  <option value="">Select an admin-approved city</option>
+                  {availableCities.map(city => <option key={city.city_id} value={city.city_name}>{city.city_name}</option>)}
+                </select>
+                {availableCities.length === 0 && <p className="text-xs text-amber-700 mt-1">No active cities are configured yet. Ask the Platform Admin to add a city first.</p>}
               </div>
             )}
             {formData.offerType === 'merkato_vip' && (
