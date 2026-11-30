@@ -10,7 +10,6 @@ import AdminLayout from '../../components/admin/AdminLayout';
 export default function VerifyPayments() {
   const router = useRouter();
   const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState('merkato'); // merkato, city, regular
@@ -41,33 +40,21 @@ export default function VerifyPayments() {
 
   const checkAdmin = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.user) {
         router.push('/login');
         return;
       }
-      setUser(user);
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-      setProfile(profile);
-
-      const { data: adminRecord } = await supabase
-        .from('admins')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .maybeSingle();
-
-      if (profile?.role !== 'admin' && !adminRecord) {
+      setUser(session.user);
+      const response = await fetch('/api/admin/payments/list?type=merkato', {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      if (response.status === 403) {
         toast.error('Admin access required');
         router.push('/dashboard');
         return;
       }
-
+      if (!response.ok) throw new Error('Could not verify admin access');
       setIsAdmin(true);
       await loadAllData();
     } catch (error) {
@@ -87,52 +74,51 @@ export default function VerifyPayments() {
     ]);
   };
 
+  const loadPaymentList = async type => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) throw new Error('Session expired');
+    const response = await fetch('/api/admin/payments/list?type=' + type, {
+      headers: { Authorization: 'Bearer ' + session.access_token }
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Failed to load payment records');
+    return result.data || [];
+  };
+
   const loadMerkatoParticipants = async () => {
-    const { data, error } = await supabase
-      .from('merkato_vip_participants')
-      .select('*')
-      .order('created_at', { ascending: false });
-    
-    if (!error && data) {
+    try {
+      const data = await loadPaymentList('merkato');
       setMerkatoParticipants(data);
       setStats(prev => ({
         ...prev,
         merkatoPending: data.filter(p => p.payment_status === 'pending_verification').length,
         merkatoVerified: data.filter(p => p.payment_status === 'verified').length
       }));
-    }
+    } catch (error) { console.error('Merkato payment list failed:', error); }
   };
 
   const loadCityParticipants = async () => {
-    const { data, error } = await supabase
-      .from('city_vip_participants')
-      .select('*')
-      .order('created_at', { ascending: false });
-    
-    if (!error && data) {
+    try {
+      const data = await loadPaymentList('city');
       setCityParticipants(data);
       setStats(prev => ({
         ...prev,
         cityPending: data.filter(p => p.payment_status === 'pending_verification').length,
         cityVerified: data.filter(p => p.payment_status === 'verified').length
       }));
-    }
+    } catch (error) { console.error('City payment list failed:', error); }
   };
 
   const loadRegularParticipants = async () => {
-    const { data, error } = await supabase
-      .from('regular_pool_participants')
-      .select('*, pools!pool_id(prize_name, target_amount)')
-      .order('created_at', { ascending: false });
-    
-    if (!error && data) {
+    try {
+      const data = await loadPaymentList('regular');
       setRegularParticipants(data);
       setStats(prev => ({
         ...prev,
         regularPending: data.filter(p => p.payment_status === 'pending_verification').length,
         regularVerified: data.filter(p => p.payment_status === 'verified').length
       }));
-    }
+    } catch (error) { console.error('Regular payment list failed:', error); }
   };
 
   const verifyPayment = async (tableName, participantId, approved) => {
