@@ -1,6 +1,5 @@
 // components/TicketImage.js - COMPLETE PRODUCTION CODE
 import { useState, useRef, useEffect } from 'react';
-import html2canvas from 'html2canvas';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 
