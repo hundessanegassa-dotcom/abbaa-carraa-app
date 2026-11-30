@@ -5,7 +5,6 @@ import { supabase } from '../lib/supabase';
 import Head from 'next/head';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import TicketImage from '../components/TicketImage';
 import SeatSelector from '../components/SeatSelector';
 
 export default function MerkatoSeat() {
