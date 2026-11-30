@@ -406,7 +406,11 @@ export default function Dashboard() {
       setProfile(profile || {});
       
       if (profile && profile.agreement_accepted !== true) {
-        router.push('/login');
+        // Keep the existing Supabase session and resume the agreement flow.
+        // Sending an authenticated user back to /login can trigger a needless
+        // second Google account-selection round trip.
+        sessionStorage.setItem('postAgreementRedirect', '/dashboard');
+        router.replace('/auth/callback');
         return;
       }
       
