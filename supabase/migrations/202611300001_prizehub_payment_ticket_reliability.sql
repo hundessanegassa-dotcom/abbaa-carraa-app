@@ -1326,4 +1326,7 @@ alter table public.pools
   add column if not exists cash_equivalent_value numeric(14,2),
   add column if not exists prize_fulfillment_date date,
   add column if not exists prize_description text,
-  add column if not exists city text;
+  add column if not exists city text,
+  add column if not exists gross_commission_amount numeric(14,2),
+  add column if not exists charity_amount numeric(14,2),
+  add column if not exists net_commission_amount numeric(14,2);
