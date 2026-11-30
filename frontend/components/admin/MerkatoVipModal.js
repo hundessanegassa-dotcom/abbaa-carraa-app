@@ -17,6 +17,9 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
     name: 'Daily Millionaire',
     contribution_amount: 500,
     prize_amount: 1000000,
+    cash_equivalent_value: 1000000,
+    prize_fulfillment_date: '',
+    winner_count: 1,
     total_seats: 2400,    // ✅ ADDED: Flexible total seats
     seats_per_row: 20,    // ✅ ADDED: Flexible seats per row
     draw_time: '',
@@ -34,6 +37,9 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
         name: poolData.name || tierConfig[poolData.tier]?.name || 'Daily Millionaire',
         contribution_amount: poolData.contribution_amount || 500,
         prize_amount: poolData.prize_amount || 1000000,
+        cash_equivalent_value: poolData.cash_equivalent_value || poolData.prize_amount || 1000000,
+        prize_fulfillment_date: poolData.prize_fulfillment_date || '',
+        winner_count: poolData.winner_count || 1,
         total_seats: poolData.total_seats || tierConfig[poolData.tier]?.defaultSeats || 2400,
         seats_per_row: poolData.seats_per_row || 20,
         draw_time: drawDate.toISOString().slice(0, 16),
@@ -49,6 +55,9 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
         name: defaultConfig.name,
         contribution_amount: defaultConfig.contribution,
         prize_amount: defaultConfig.prize,
+        cash_equivalent_value: defaultConfig.prize,
+        prize_fulfillment_date: '',
+        winner_count: 1,
         total_seats: defaultConfig.defaultSeats,
         seats_per_row: 20,
         draw_time: now.toISOString().slice(0, 16),
@@ -61,7 +70,7 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: name === 'total_seats' || name === 'seats_per_row' || name === 'contribution_amount' || name === 'prize_amount' ? parseInt(value) || 0 : value }));
+    setFormData(prev => ({ ...prev, [name]: name === 'total_seats' || name === 'seats_per_row' || name === 'contribution_amount' || name === 'prize_amount' || name === 'cash_equivalent_value' || name === 'winner_count' ? parseInt(value) || 0 : value }));
   };
 
   const handleTierChange = (tier) => {
@@ -72,6 +81,7 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
       name: config.name,
       contribution_amount: config.contribution,
       prize_amount: config.prize,
+      cash_equivalent_value: config.prize,
       total_seats: config.defaultSeats
     }));
   };
@@ -110,6 +120,10 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
       return;
     }
 
+    if (!formData.cash_equivalent_value || !formData.prize_fulfillment_date || new Date(formData.prize_fulfillment_date) < new Date(new Date().toDateString())) {
+      toast.error('Set the cash-equivalent value and a future prize fulfillment date');
+      return;
+    }
     setLoading(true);
     try {
       const drawDate = new Date(formData.draw_time);
@@ -120,6 +134,9 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
         name: formData.name,
         contribution_amount: formData.contribution_amount,
         prize_amount: formData.prize_amount,
+        cash_equivalent_value: formData.cash_equivalent_value,
+        prize_fulfillment_date: formData.prize_fulfillment_date,
+        winner_count: formData.winner_count,
         total_seats: formData.total_seats,
         seats_per_row: formData.seats_per_row || 20,
         draw_time: drawDate.toISOString(),
