@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 
-export default function ChapaPayment({ amount, poolId, poolName, onSuccess }) {
+export default function ChapaPayment({ amount, poolId, poolName, seatNumbers = [], onSuccess }) {
   const [loading, setLoading] = useState(false);
 
   const handlePayment = async () => {
@@ -36,7 +36,8 @@ export default function ChapaPayment({ amount, poolId, poolName, onSuccess }) {
           poolId,
           first_name: nameParts[0] || 'Participant',
           last_name: nameParts.slice(1).join(' '),
-          phone_number: profile.phone
+          phone_number: profile.phone,
+          seatNumbers
         })
       });
       const result = await response.json();
