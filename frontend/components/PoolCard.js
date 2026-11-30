@@ -37,6 +37,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
     required_collection,
     cash_equivalent_value,
     prize_fulfillment_date,
+    number_of_winners,
     status,
     end_date
   } = pool;
@@ -255,6 +256,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
               💰 {language === 'am' ? 'የገንዘብ አማራጭ ዋስትና' : 'Cash equivalent guaranteed'}
               {cash_equivalent_value ? ` • ETB ${formatCurrency(Number(cash_equivalent_value))}` : ''}
               {prize_fulfillment_date ? ` • ${new Date(prize_fulfillment_date).toLocaleDateString()}` : ''}
+              {number_of_winners ? ` • ${number_of_winners} winner(s)` : ''}
             </p>
           )}
         </div>
