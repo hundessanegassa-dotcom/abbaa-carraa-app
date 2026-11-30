@@ -18,7 +18,7 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   const [activeTab, setActiveTab] = useState('general');
   const [is3D, setIs3D] = useState(true);
   const [rotation, setRotation] = useState(0);
@@ -33,7 +33,7 @@ export default function SettingsPage() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [settings, setSettings] = useState({
-    language: 'am',
+    language: 'en',
     timezone: 'Africa/Addis_Ababa',
     date_format: 'DD/MM/YYYY',
     email_notifications: true,
@@ -76,10 +76,8 @@ export default function SettingsPage() {
 
   // Load language preference
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
   }, []);
 
   useEffect(() => {
@@ -122,7 +120,7 @@ export default function SettingsPage() {
       
       if (data) {
         setSettings({
-          language: data.language || 'am',
+          language: 'en',
           timezone: data.timezone || 'Africa/Addis_Ababa',
           date_format: data.date_format || 'DD/MM/YYYY',
           email_notifications: data.email_notifications ?? true,
