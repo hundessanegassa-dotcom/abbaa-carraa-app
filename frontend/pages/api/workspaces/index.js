@@ -15,10 +15,13 @@ export default async function handler(req, res) {
     for (const role of ['agent','vendor','organization']) {
       const table = role === 'organization' ? 'organizations' : role === 'agent' ? 'agents' : 'vendors';
       const { data: record } = await admin.from(table).select('*').eq('user_id', user.id).maybeSingle();
-      if (!record) continue;
+      if (!record) {
+        applications.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/become-' + role, status: 'not applied' });
+        continue;
+      }
       const approved = record.is_approved === true || record.status === 'approved' || record.status === 'active';
       const { data: acceptance } = await admin.from('legal_acceptances').select('id')
-        .eq('user_id', user.id).eq('agreement_type', role).eq('accepted', true)
+        .eq('user_id', user.id).eq('agreement_type', role).eq('version', '1.1-draft-2026-11-30').eq('accepted', true)
         .order('accepted_at', { ascending: false }).limit(1).maybeSingle();
       if (approved && acceptance) roles.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/' + role + '/dashboard', active: true });
       else applications.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/become-' + role, status: record.status || 'pending' });
