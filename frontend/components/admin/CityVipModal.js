@@ -78,7 +78,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : (name === 'total_seats' || name === 'seats_per_row' || name === 'contribution_amount' || name === 'prize_amount' ? parseInt(value) || 0 : value)
+      [name]: type === 'checkbox' ? checked : (name === 'total_seats' || name === 'seats_per_row' || name === 'contribution_amount' || name === 'prize_amount' || name === 'number_of_winners' ? parseInt(value) || 0 : name === 'cash_equivalent_value' ? parseFloat(value) || 0 : value)
     }));
   };
 
