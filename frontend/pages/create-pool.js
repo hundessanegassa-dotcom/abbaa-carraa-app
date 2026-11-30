@@ -370,8 +370,9 @@ export default function CreatePool() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Guaranteed cash equivalent (ETB) *</label>
-                <input type="number" min="0.01" step="0.01" name="cash_equivalent_value" value={formData.cash_equivalent_value} onChange={handleChange} placeholder="Cash amount payable instead of the product" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Total guaranteed cash-equivalent amount across all winners (ETB) *</label>
+                <input type="number" min="0.01" step="0.01" name="cash_equivalent_value" value={formData.cash_equivalent_value} onChange={handleChange} placeholder="Total cash alternative for all listed prizes" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required />
+                <p className="text-xs text-gray-500 mt-1">This total must equal the sum of the per-winner cash alternatives above. For one winner, enter that winner's full cash equivalent.</p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Guaranteed fulfillment date *</label>
