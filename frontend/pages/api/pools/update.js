@@ -34,7 +34,9 @@ export default async function handler(req,res){
       for(const key of sensitive){
         if(body[key]!==undefined){
           const current=key==='entry_fee'?pool.entry_fee:pool[key];
-          if(JSON.stringify(body[key])!==JSON.stringify(current))return res.status(409).json({error:'Prize, winner, seat and financial terms are locked after participation begins. You may update the description, banner or end date.'});
+          const numericKeys=['target_amount','contribution_amount','entry_fee','total_seats','number_of_winners','cash_equivalent_value'];
+          const same=numericKeys.includes(key)?Number(body[key])===Number(current):JSON.stringify(body[key])===JSON.stringify(current);
+          if(!same)return res.status(409).json({error:'Prize, winner, seat and financial terms are locked after participation begins. You may update the description, banner or end date.'});
         }
       }
     }
