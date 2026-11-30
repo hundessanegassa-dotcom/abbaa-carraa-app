@@ -76,7 +76,7 @@ export default async function handler(req, res) {
     });
     if (error) {
       const message = String(error.message || '');
-      if (/not found for this account|only a pending|seat reservation mismatch|no reserved seats|choose TeleBirr/i.test(message)) {
+      if (/not found for this account|only a pending|seat reservation mismatch|seat reservation could not be matched|no reserved seats|choose TeleBirr/i.test(message)) {
         return res.status(409).json({ error: message });
       }
       throw error;
