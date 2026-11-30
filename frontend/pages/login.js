@@ -114,19 +114,8 @@ export default function Login() {
 
       if (error) throw error;
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', data.user.id)
-        .single();
 
-      if (!profile || !['agent', 'vendor', 'organization'].includes(profile.role)) {
-        toast.error('This account is not registered as a partner. Please login as individual.');
-        await supabase.auth.signOut();
-        return;
-      }
-
-      toast.success('Welcome back partner! 🎉');
+      toast.success('Welcome back!');
       const redirectPath = redirect || '/dashboard';
       router.push(redirectPath);
 
@@ -156,7 +145,7 @@ export default function Login() {
             </h1>
             <p className="text-gray-500">
               {showPartnerLogin 
-                ? 'Sign in to your partner account' 
+                ? 'Sign in to your PrizeHub account' 
                 : 'Sign in to continue to your pool'}
             </p>
           </div>
