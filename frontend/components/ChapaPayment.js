@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 
-export default function ChapaPayment({ amount, poolId, shopId, poolName, seatNumbers = [], onSuccess }) {
+export default function ChapaPayment({ amount, poolId, shopId, seatNumbers = [] }) {
   const [loading, setLoading] = useState(false);
 
   const handlePayment = async () => {
