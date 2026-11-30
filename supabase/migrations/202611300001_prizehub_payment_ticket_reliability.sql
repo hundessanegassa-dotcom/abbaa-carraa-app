@@ -2240,3 +2240,8 @@ end;
 $$;
 revoke all on function public.finalize_chapa_payment(text,text,numeric,text,text,jsonb) from public,anon,authenticated;
 grant execute on function public.finalize_chapa_payment(text,text,numeric,text,text,jsonb) to service_role;
+
+
+alter table public.agents
+  add column if not exists program_type text not null default 'all',
+  add column if not exists city_code text;
