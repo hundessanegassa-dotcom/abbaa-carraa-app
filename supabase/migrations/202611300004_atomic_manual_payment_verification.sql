@@ -218,3 +218,104 @@ end;
 $$;
 revoke all on function public.reserve_regular_pool_seats(uuid,uuid,integer[]) from public,anon,authenticated;
 grant execute on function public.reserve_regular_pool_seats(uuid,uuid,integer[]) to service_role;
+
+-- Submit a manual payment proof and extend only the submitter's reserved seats atomically.
+create or replace function public.submit_manual_pool_payment_proof(
+  p_program_type text,
+  p_participant_id uuid,
+  p_user_id uuid,
+  p_payment_method text,
+  p_reference text,
+  p_proof_url text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_owner uuid;
+  v_status text;
+  v_seats integer[];
+  v_pool_id uuid;
+  v_city text;
+  v_pool_type text;
+  v_tier text;
+  v_seat_pool_id text;
+  v_updated integer;
+  v_existing_url text;
+begin
+  if p_program_type not in ('regular','city','merkato') then
+    raise exception 'Unsupported payment program';
+  end if;
+  if p_payment_method not in ('telebirr','bank_transfer') then
+    raise exception 'Choose TeleBirr or CBE bank transfer';
+  end if;
+  if p_proof_url is null or length(trim(p_proof_url))=0 then
+    raise exception 'Payment screenshot is required';
+  end if;
+  if p_reference is not null and length(p_reference)>120 then
+    raise exception 'Transaction reference is too long';
+  end if;
+
+  if p_program_type='regular' then
+    select user_id,payment_status,coalesce(seat_numbers,'{}'::integer[]),pool_id,payment_proof_url
+      into v_owner,v_status,v_seats,v_pool_id,v_existing_url
+      from public.regular_pool_participants where id=p_participant_id for update;
+  elsif p_program_type='city' then
+    select user_id,payment_status,coalesce(seat_numbers,'{}'::integer[]),city,pool_type,payment_proof_url
+      into v_owner,v_status,v_seats,v_city,v_pool_type,v_existing_url
+      from public.city_vip_participants where id=p_participant_id for update;
+  else
+    select user_id,payment_status,coalesce(seat_numbers,'{}'::integer[]),tier,pool_type,payment_proof_url
+      into v_owner,v_status,v_seats,v_tier,v_pool_type,v_existing_url
+      from public.merkato_vip_participants where id=p_participant_id for update;
+  end if;
+
+  if not found or v_owner is distinct from p_user_id then
+    raise exception 'Payment record not found for this account';
+  end if;
+  if v_status='pending_verification' and v_existing_url=p_proof_url then
+    return jsonb_build_object('success',true,'already_submitted',true);
+  end if;
+  if v_status<>'pending' then
+    raise exception 'Only a pending payment record can receive proof';
+  end if;
+  if cardinality(v_seats)<1 then raise exception 'No reserved seats are linked to this payment'; end if;
+
+  if p_program_type='regular' then
+    update public.regular_pool_participants
+      set payment_status='pending_verification',payment_proof_url=p_proof_url,
+          payment_method=p_payment_method,reference=nullif(trim(coalesce(p_reference,'')),''),
+          payment_submitted_at=now()
+      where id=p_participant_id and user_id=p_user_id;
+    update public.pool_seats set reserved_until=now()+interval '24 hours',updated_at=now()
+      where pool_id=v_pool_id and seat_number=any(v_seats) and reserved_by=p_user_id and status='reserved';
+  elsif p_program_type='city' then
+    update public.city_vip_participants
+      set payment_status='pending_verification',payment_proof_url=p_proof_url,
+          payment_method=p_payment_method,reference=nullif(trim(coalesce(p_reference,'')),''),
+          payment_submitted_at=now()
+      where id=p_participant_id and user_id=p_user_id;
+    v_seat_pool_id:='city_'||v_city||'_'||coalesce(v_pool_type,'daily');
+    update public.city_vip_seats set reserved_until=now()+interval '24 hours'
+      where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=p_user_id and status='reserved';
+  else
+    update public.merkato_vip_participants
+      set payment_status='pending_verification',payment_proof_url=p_proof_url,
+          payment_method=p_payment_method,reference=nullif(trim(coalesce(p_reference,'')),''),
+          payment_submitted_at=now()
+      where id=p_participant_id and user_id=p_user_id;
+    v_seat_pool_id:='merkato_'||coalesce(v_pool_type,v_tier,'daily');
+    update public.merkato_vip_seats set reserved_until=now()+interval '24 hours'
+      where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=p_user_id and status='reserved';
+  end if;
+  get diagnostics v_updated=row_count;
+  if v_updated<>cardinality(v_seats) then
+    raise exception 'Seat reservation mismatch: expected %, updated %. No payment proof was submitted',
+      cardinality(v_seats),v_updated;
+  end if;
+  return jsonb_build_object('success',true,'payment_status','pending_verification');
+end;
+$$;
+revoke all on function public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text) from public,anon,authenticated;
+grant execute on function public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text) to service_role;
