@@ -1318,3 +1318,12 @@ with check (bucket_id = 'program-banners' and (storage.foldername(name))[1] = au
 drop policy if exists "Program banner owner delete" on storage.objects;
 create policy "Program banner owner delete" on storage.objects for delete to authenticated
 using (bucket_id = 'program-banners' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+alter table public.pools
+  add column if not exists required_collection numeric(14,2),
+  add column if not exists number_of_winners integer not null default 1,
+  add column if not exists cash_equivalent_value numeric(14,2),
+  add column if not exists prize_fulfillment_date date,
+  add column if not exists prize_description text,
+  add column if not exists city text;
