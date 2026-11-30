@@ -22,92 +22,50 @@ export default function PaymentSuccess() {
 
   async function verifyTransaction() {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
-
-      // Get contribution details
-      let contributionData = null;
-      
-      if (contribution_id) {
-        const { data } = await supabase
-          .from('contributions')
-          .select('*')
-          .eq('id', contribution_id)
-          .single();
-        contributionData = data;
-      } else if (tx_ref) {
-        const { data } = await supabase
-          .from('contributions')
-          .select('*')
-          .eq('tx_ref', tx_ref)
-          .single();
-        contributionData = data;
-      }
-
-      if (contributionData) {
-        setContribution(contributionData);
-        
-        // Parse seat numbers from contribution or query
-        let seatNumbers = [];
-        if (contributionData.seat_numbers) {
-          seatNumbers = contributionData.seat_numbers;
-        } else if (seats) {
-          seatNumbers = seats.split(',').map(Number);
-        }
-        setSelectedSeats(seatNumbers);
-
-        // Get pool details
-        const { data: poolData } = await supabase
-          .from('pools')
-          .select('*')
-          .eq('id', contributionData.pool_id)
-          .single();
-        setPool(poolData);
-
-        // If payment is confirmed, mark seats as taken
-        if (contributionData.status !== 'completed') {
-          // Mark seats as taken
-          if (seatNumbers.length > 0) {
-            const { error: seatError } = await supabase
-              .from('pool_seats')
-              .update({
-                status: 'taken',
-                user_id: user.id,
-                contribution_id: contributionData.id,
-                updated_at: new Date().toISOString()
-              })
-              .in('seat_number', seatNumbers)
-              .eq('pool_id', poolData.id);
-
-            if (seatError) {
-              console.error('Error marking seats:', seatError);
-            }
-          }
-
-          // Update contribution status
-          await supabase
-            .from('contributions')
-            .update({ 
-              status: 'completed',
-              completed_at: new Date().toISOString()
-            })
-            .eq('id', contributionData.id);
-
-          // Update pool current amount
-          await supabase
-            .from('pools')
-            .update({ 
-              current_amount: (poolData.current_amount || 0) + contributionData.amount
-            })
-            .eq('id', poolData.id);
-        }
-
-        setStatus('success');
-      } else {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.user) {
         setStatus('error');
+        return;
       }
+      setUser(session.user);
+
+      if (tx_ref) {
+        const response = await fetch('/api/chapa/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + session.access_token
+          },
+          body: JSON.stringify({ tx_ref })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.contribution || !result.pool) {
+          throw new Error(result.message || result.error || 'Payment has not been verified yet');
+        }
+        setContribution(result.contribution);
+        setPool(result.pool);
+        setStatus('success');
+        return;
+      }
+
+      // Legacy contribution links are display-only: never change payment status here.
+      if (contribution_id) {
+        const { data, error } = await supabase.from('contributions')
+          .select('id,user_id,pool_id,amount,status,ticket_number,verified_at')
+          .eq('id', contribution_id).eq('user_id', session.user.id).single();
+        if (error || !data || data.status !== 'completed') throw new Error('Verified contribution not found');
+        const { data: poolData, error: poolError } = await supabase.from('pools')
+          .select('id,name,prize_name,target_amount,contribution_amount,total_seats')
+          .eq('id', data.pool_id).single();
+        if (poolError) throw poolError;
+        setContribution(data);
+        setPool(poolData);
+        setStatus('success');
+        return;
+      }
+      throw new Error('Missing payment reference');
     } catch (error) {
-      console.error('Verification error:', error);
+      console.error('Payment confirmation failed:', error);
       setStatus('error');
     }
   }
@@ -198,10 +156,8 @@ export default function PaymentSuccess() {
           )}
 
           <div className="bg-green-50 rounded-xl p-4 mb-6">
-            <p className="text-sm text-green-800 flex items-center justify-center gap-2">
-              <span>💚</span>
-              <span>2% of your contribution supports kidney and heart disease treatment</span>
-            </p>
+            <p className="text-sm text-green-800">Your payment has been confirmed by Chapa and recorded by PrizeHub.</p>
+            {contribution?.ticket_number && <p className="text-sm font-semibold text-green-900 mt-2">Ticket: {contribution.ticket_number}</p>}
           </div>
 
           <div className="flex flex-col gap-3">
