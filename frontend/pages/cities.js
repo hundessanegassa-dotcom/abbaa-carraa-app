@@ -46,7 +46,7 @@ export default function CitiesPage() {
             slogan: c.description || meta.slogan || 'Join City VIP and win big!',
             prize: `ETB ${(c.prize_amount || 1000000).toLocaleString()}`,
             bannerUrl: c.banner_url || null,
-            seatInventoryId: 'city_' + cityId + '_' + (c.pool_type || 'daily'),
+            seatInventoryId: 'city_' + cityId + '_' + (c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')),
             contribution: c.contribution_amount || 500,
             color: meta.color || 'from-gray-700 to-gray-900',
             icon: meta.icon || '🏙️',
