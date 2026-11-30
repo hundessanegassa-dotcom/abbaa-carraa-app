@@ -51,7 +51,7 @@ export default function Dashboard() {
   const [myWins, setMyWins] = useState([]);
   const [recentActivities, setRecentActivities] = useState([]);
   const [badges, setBadges] = useState([]);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   
   const [regularTickets, setRegularTickets] = useState([]);
   const [merkatoTickets, setMerkatoTickets] = useState([]);
@@ -64,10 +64,8 @@ export default function Dashboard() {
 
   // Load language preference
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
   }, []);
 
   // Auto-rotation for 3D effect
