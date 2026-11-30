@@ -5,7 +5,6 @@ import Link from 'next/link';
 export default function PoolRecommendations() {
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
 
   useEffect(() => {
     getUserAndRecommendations();
@@ -13,7 +12,6 @@ export default function PoolRecommendations() {
 
   async function getUserAndRecommendations() {
     const { data: { user } } = await supabase.auth.getUser();
-    setUser(user);
 
     if (user) {
       await getPersonalizedRecommendations(user.id);
@@ -27,15 +25,15 @@ export default function PoolRecommendations() {
     // Get user's past contributions
     const { data: userContributions } = await supabase
       .from('contributions')
-      .select('pools(category, city)')
+      .select('pools(category)')
       .eq('user_id', userId)
       .eq('status', 'completed');
 
     // Extract preferred categories
     const categories = [...new Set(userContributions?.map(c => c.pools?.category).filter(Boolean) || [])];
-    const cities = [...new Set(userContributions?.map(c => c.pools?.city).filter(Boolean) || [])];
 
-    if (categories.length === 0 && cities.length === 0) {
+
+    if (categories.length === 0) {
       await getPopularPools();
       return;
     }
@@ -45,9 +43,6 @@ export default function PoolRecommendations() {
 
     if (categories.length > 0) {
       query = query.in('category', categories);
-    }
-    if (cities.length > 0) {
-      query = query.in('city', cities);
     }
 
     const { data: similarPools } = await query.limit(6);
@@ -64,7 +59,8 @@ export default function PoolRecommendations() {
       .from('pools')
       .select('*')
       .eq('status', 'active')
-      .order('current_participants', { ascending: false })
+      .order('is_featured', { ascending: false })
+      .order('created_at', { ascending: false })
       .limit(6);
 
     setRecommendations(popular || []);
@@ -75,19 +71,18 @@ export default function PoolRecommendations() {
   return (
     <div className="mb-8">
       <div className="flex items-center mb-4">
-        <span className="text-2xl mr-2">🤖</span>
-        <h2 className="text-xl font-bold text-gray-800">Recommended for You</h2>
-        <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">AI Powered</span>
+        <span className="text-2xl mr-2">✨</span>
+        <h2 className="text-xl font-bold text-gray-800">{user ? 'Based on your interests' : 'Featured and recent pools'}</h2>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {recommendations.map(pool => (
           <Link key={pool.id} href={`/pools/${pool.id}`}>
             <div className="bg-white rounded-lg shadow p-4 hover:shadow-md transition cursor-pointer border-l-4 border-green-500">
               <h3 className="font-bold text-green-600">{pool.prize_name}</h3>
-              <p className="text-sm text-gray-500 mt-1">{pool.city || 'Addis Ababa'}</p>
+              <p className="text-sm text-gray-500 mt-1">{pool.is_featured ? 'Featured pool' : 'Recently added'}</p>
               <div className="mt-2 flex justify-between text-sm">
                 <span>ETB {pool.contribution_amount?.toLocaleString()}</span>
-                <span className="text-green-600">{pool.current_participants || 0} joined</span>
+                <span className="text-green-600">{pool.total_seats ? `${pool.total_seats.toLocaleString()} seats` : 'View details'}</span>
               </div>
             </div>
           </Link>
