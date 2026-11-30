@@ -279,11 +279,7 @@ export default function AuthCallback() {
 
         if (existingProfile?.agreement_accepted === true) {
           const currentVersion = '1.1-draft-2026-11-30';
-          const { data: currentAcceptance } = await supabase.from('legal_acceptances')
-            .select('id').eq('user_id', session.user.id).eq('agreement_type', 'individual')
-            .eq('version', currentVersion).eq('accepted', true).limit(1).maybeSingle();
-
-          if (pendingRole === 'individual' && !currentAcceptance) {
+          if (pendingRole === 'individual' && existingProfile.agreement_version !== currentVersion) {
             if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
             localStorage.setItem('pendingRole', 'individual');
             sessionStorage.setItem('pendingRole', 'individual');
