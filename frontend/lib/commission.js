@@ -32,9 +32,10 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
   const grossCommission = prize * 0.20;
   const charityContribution = grossCommission * 0.02;
   const netCommission = grossCommission - charityContribution;
-  const hasPartnerShare = !isAdmin && ['agent', 'vendor', 'organization'].includes(partnerRole);
-  const creatorCommission = hasPartnerShare ? netCommission * 0.50 : 0;
-  const platformCommission = netCommission - creatorCommission;
+  // Pool-level estimates never pre-credit a creator. Referral shares are
+  // calculated only for each server-validated, completed, attributed payment.
+  const creatorCommission = 0;
+  const platformCommission = netCommission;
 
   return {
     targetAmount: prize,
@@ -46,7 +47,8 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     creatorCommission,
     platformCommission,
     totalCollection: prize + grossCommission,
-    creatorRate: prize ? (creatorCommission / prize) * 100 : 0,
+    creatorRate: 0,
+    potentialReferralShare: netCommission * 0.50,
     platformRate: prize ? (platformCommission / prize) * 100 : 0,
     totalCommissionRate: 20,
     charityRateOfCommission: 2,
@@ -97,9 +99,7 @@ export function formatCommission(targetAmount, isAdmin = false, programType = 'r
     charityGets: 'ETB ' + calc.charityContribution.toLocaleString(),
     totalCollection: 'ETB ' + calc.totalCollection.toLocaleString(),
     summary: '20% gross commission added on top; 2% of commission goes to charity.',
-    shortSummary: isAdmin
-      ? 'Platform receives the post-charity commission, subject to eligible referral allocations.'
-      : 'Eligible partner receives 50% of post-charity commission.'
+    shortSummary: 'Referral shares are paid only on completed, server-validated attributed contributions.'
   };
 }
 
