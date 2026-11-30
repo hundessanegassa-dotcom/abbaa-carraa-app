@@ -12,7 +12,6 @@ import { useInView } from 'react-intersection-observer';
 import TopCitySelector from '../components/TopCitySelector';
 import PoolCard from '../components/PoolCard';
 import toast from 'react-hot-toast';
-import { useUIMode } from '../hooks/useUIMode';
 import BankingStyleView from '../components/BankingStyleView';
 import { getAllCities, getCityData } from '../lib/cityData';
 import { useTelegram } from '../hooks/useTelegram';
@@ -32,7 +31,6 @@ export async function getServerSideProps() {
 
 export default function Home() {
   const router = useRouter();
-  const { mode, toggleMode } = useUIMode();
   const { isInTelegram, user: telegramUser } = useTelegram();
   
   const [language, setLanguage] = useState('en');
@@ -60,7 +58,7 @@ export default function Home() {
   const [registerForm, setRegisterForm] = useState({
     fullName: '', email: '', phone: '', password: '', confirmPassword: '', city: '', agreeTerms: false
   });
-  const [activeView, setActiveView] = useState('classic');
+  const activeView = 'classic';
   const [selectedCityForTiers, setSelectedCityForTiers] = useState(null);
   const [showCityTiersModal, setShowCityTiersModal] = useState(false);
 
@@ -283,11 +281,6 @@ export default function Home() {
       setDataLoaded(true);
       setIsInitialLoad(false);
     }
-  };
-
-  const toggleLanguage = () => {
-    setLanguage('en');
-    localStorage.setItem('appLanguage', 'en');
   };
 
   const handleRegister = async (e) => {
@@ -783,9 +776,6 @@ export default function Home() {
 
       <div className="min-h-screen bg-white w-full">
 
-        <div className="fixed top-4 right-4 z-50">
-          <ModeDrawer />
-        </div>
 
         {/* Navbar */}
         <nav className="sticky top-0 z-40 bg-gray-100 shadow-md border-b border-gray-200">
