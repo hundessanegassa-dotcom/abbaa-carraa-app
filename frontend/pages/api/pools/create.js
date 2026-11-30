@@ -43,6 +43,9 @@ export default async function handler(req, res) {
     const contribution = Number(body.contribution_amount);
     const cashEquivalent = Number(body.cash_equivalent_value);
     const winners = Number(body.number_of_winners || 1);
+    const winnerPrizes = Array.isArray(body.winner_prizes)
+      ? body.winner_prizes.map(Number)
+      : (winners === 1 ? [prize] : []);
     const fulfillmentDate = String(body.prize_fulfillment_date || '');
     const endDate = body.end_date ? String(body.end_date) : null;
     const bannerUrl = String(body.banner_url || '');
@@ -58,6 +61,10 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'A valid cash-equivalent value and future fulfillment date are required' });
     }
     if (!Number.isInteger(winners) || winners < 1 || winners > 100) return res.status(400).json({ error: 'Number of winners must be between 1 and 100' });
+    if (winnerPrizes.length !== winners || winnerPrizes.some(value => !Number.isFinite(value) || value <= 0)
+      || Math.abs(winnerPrizes.reduce((sum, value) => sum + value, 0) - prize) > 0.01) {
+      return res.status(400).json({ error: 'Enter one positive prize amount per winner; all winner prizes must add up to the advertised prize total' });
+    }
 
     const grossCommission = prize * 0.20;
     const charity = grossCommission * 0.02;
