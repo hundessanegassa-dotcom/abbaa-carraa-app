@@ -15,7 +15,7 @@ export default function DashboardLayout({
   bgGradient = 'from-green-600 to-teal-500', 
   user, 
   profile,
-  language = 'am',
+  language = 'en',
   toggleLanguage,
   show3D = true,
   hideNavbar = false,
@@ -129,16 +129,6 @@ export default function DashboardLayout({
                     autoHide={true}
                     autoHideDuration={5000}
                   />
-                )}
-
-                {/* Language Toggle */}
-                {toggleLanguage && (
-                  <button
-                    onClick={toggleLanguage}
-                    className="bg-gray-700/50 hover:bg-gray-700 text-white px-2 py-1.5 rounded-lg text-xs font-medium transition"
-                  >
-                    {language === 'am' ? '🇬🇧 EN' : '🇪🇹 አማ'}
-                  </button>
                 )}
 
                 {/* City Selector */}
