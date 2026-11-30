@@ -1301,3 +1301,20 @@ end;
 $$;
 revoke all on function public.get_ticket_verification(uuid) from public, anon, authenticated;
 grant execute on function public.get_ticket_verification(uuid) to service_role;
+
+
+insert into storage.buckets (id, name, public)
+values ('program-banners', 'program-banners', true)
+on conflict (id) do nothing;
+drop policy if exists "Program banner public read" on storage.objects;
+create policy "Program banner public read" on storage.objects for select using (bucket_id = 'program-banners');
+drop policy if exists "Program banner owner upload" on storage.objects;
+create policy "Program banner owner upload" on storage.objects for insert to authenticated
+with check (bucket_id = 'program-banners' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Program banner owner update" on storage.objects;
+create policy "Program banner owner update" on storage.objects for update to authenticated
+using (bucket_id = 'program-banners' and (storage.foldername(name))[1] = auth.uid()::text)
+with check (bucket_id = 'program-banners' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Program banner owner delete" on storage.objects;
+create policy "Program banner owner delete" on storage.objects for delete to authenticated
+using (bucket_id = 'program-banners' and (storage.foldername(name))[1] = auth.uid()::text);
