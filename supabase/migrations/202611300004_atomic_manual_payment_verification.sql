@@ -95,7 +95,14 @@ begin
           verified_by=case when p_approved then p_admin_id else verified_by end,
           ticket_token=case when p_approved then coalesce(ticket_token,gen_random_uuid()) else ticket_token end
       where id=p_participant_id;
-    v_seat_pool_id:='city_'||v_city||'_'||coalesce(v_pool_type,'daily');
+    select pool_id into v_seat_pool_id
+      from public.city_vip_seats
+      where seat_number=any(v_seats) and reserved_by=v_user_id and status='reserved'
+      group by pool_id
+      having count(distinct seat_number)=cardinality(v_seats)
+      order by max(reserved_at) desc
+      limit 1;
+    if v_seat_pool_id is null then raise exception 'City seat reservation could not be matched to this payment'; end if;
     update public.city_vip_seats
       set status=case when p_approved then 'taken' else 'available' end,
           user_id=case when p_approved then v_user_id else null end,
@@ -110,7 +117,14 @@ begin
           verified_by=case when p_approved then p_admin_id else verified_by end,
           ticket_token=case when p_approved then coalesce(ticket_token,gen_random_uuid()) else ticket_token end
       where id=p_participant_id;
-    v_seat_pool_id:='merkato_'||coalesce(v_pool_type,v_tier,'daily');
+    select pool_id into v_seat_pool_id
+      from public.merkato_vip_seats
+      where seat_number=any(v_seats) and reserved_by=v_user_id and status='reserved'
+      group by pool_id
+      having count(distinct seat_number)=cardinality(v_seats)
+      order by max(reserved_at) desc
+      limit 1;
+    if v_seat_pool_id is null then raise exception 'Merkato seat reservation could not be matched to this payment'; end if;
     update public.merkato_vip_seats
       set status=case when p_approved then 'taken' else 'available' end,
           user_id=case when p_approved then v_user_id else null end,
@@ -296,7 +310,14 @@ begin
           payment_method=p_payment_method,reference=nullif(trim(coalesce(p_reference,'')),''),
           payment_submitted_at=now()
       where id=p_participant_id and user_id=p_user_id;
-    v_seat_pool_id:='city_'||v_city||'_'||coalesce(v_pool_type,'daily');
+    select pool_id into v_seat_pool_id
+      from public.city_vip_seats
+      where seat_number=any(v_seats) and reserved_by=p_user_id and status='reserved'
+      group by pool_id
+      having count(distinct seat_number)=cardinality(v_seats)
+      order by max(reserved_at) desc
+      limit 1;
+    if v_seat_pool_id is null then raise exception 'City seat reservation could not be matched to this payment'; end if;
     update public.city_vip_seats set reserved_until=now()+interval '24 hours'
       where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=p_user_id and status='reserved';
   else
@@ -305,7 +326,14 @@ begin
           payment_method=p_payment_method,reference=nullif(trim(coalesce(p_reference,'')),''),
           payment_submitted_at=now()
       where id=p_participant_id and user_id=p_user_id;
-    v_seat_pool_id:='merkato_'||coalesce(v_pool_type,v_tier,'daily');
+    select pool_id into v_seat_pool_id
+      from public.merkato_vip_seats
+      where seat_number=any(v_seats) and reserved_by=p_user_id and status='reserved'
+      group by pool_id
+      having count(distinct seat_number)=cardinality(v_seats)
+      order by max(reserved_at) desc
+      limit 1;
+    if v_seat_pool_id is null then raise exception 'Merkato seat reservation could not be matched to this payment'; end if;
     update public.merkato_vip_seats set reserved_until=now()+interval '24 hours'
       where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=p_user_id and status='reserved';
   end if;
