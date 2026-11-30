@@ -1475,6 +1475,8 @@ declare
   v_selected_index integer;
   v_index integer;
   v_winner_prize numeric;
+  v_winner_cash numeric;
+  v_winner_description text;
   v_hash text;
   i integer;
   j integer;
@@ -1488,8 +1490,9 @@ begin
   end if;
 
   v_winner_count := greatest(1,coalesce(v_pool.number_of_winners,1));
-  if jsonb_typeof(v_pool.prize_structure) <> 'array'
-     or jsonb_array_length(v_pool.prize_structure) <> v_winner_count then
+  if not (v_winner_count = 1 and coalesce(jsonb_array_length(v_pool.prize_structure),0) = 0)
+     and (jsonb_typeof(v_pool.prize_structure) <> 'array'
+       or jsonb_array_length(v_pool.prize_structure) <> v_winner_count) then
     raise exception 'Published prize structure does not match the number of winners';
   end if;
 
@@ -1547,10 +1550,20 @@ begin
     v_winner_seat_numbers := array_append(v_winner_seat_numbers,v_seat_numbers[v_selected_index]);
     v_winner_user_ids := array_append(v_winner_user_ids,v_user_ids[v_selected_index]);
 
-    v_winner_prize := (v_pool.prize_structure -> (i-1) ->> 'prize_amount')::numeric;
-    if v_winner_prize is null or v_winner_prize <= 0 then raise exception 'Invalid published prize amount for winner %',i; end if;
-    insert into public.pool_winners(pool_id,winner_rank,entry_id,user_id,seat_number,prize_amount)
-      values(p_pool_id,i,v_entry_ids[v_selected_index],v_user_ids[v_selected_index],v_seat_numbers[v_selected_index],v_winner_prize);
+    if coalesce(jsonb_array_length(v_pool.prize_structure),0) = 0 and v_winner_count = 1 then
+      v_winner_prize := v_pool.target_amount;
+      v_winner_cash := coalesce(v_pool.cash_equivalent_value,v_pool.target_amount);
+      v_winner_description := coalesce(v_pool.prize_description,v_pool.prize_name);
+    else
+      v_winner_prize := (v_pool.prize_structure -> (i-1) ->> 'prize_amount')::numeric;
+      v_winner_cash := (v_pool.prize_structure -> (i-1) ->> 'cash_equivalent_value')::numeric;
+      v_winner_description := v_pool.prize_structure -> (i-1) ->> 'prize_description';
+    end if;
+    if v_winner_prize is null or v_winner_prize <= 0 or v_winner_cash is null or v_winner_cash <= 0 then
+      raise exception 'Invalid published prize or cash-equivalent value for winner %',i;
+    end if;
+    insert into public.pool_winners(pool_id,winner_rank,entry_id,user_id,seat_number,prize_amount,cash_equivalent_value,prize_description,fulfillment_date)
+      values(p_pool_id,i,v_entry_ids[v_selected_index],v_user_ids[v_selected_index],v_seat_numbers[v_selected_index],v_winner_prize,v_winner_cash,v_winner_description,v_pool.prize_fulfillment_date);
   end loop;
 
   insert into public.pool_draw_audits (
