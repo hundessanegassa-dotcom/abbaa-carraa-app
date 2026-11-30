@@ -2245,3 +2245,127 @@ grant execute on function public.finalize_chapa_payment(text,text,numeric,text,t
 alter table public.agents
   add column if not exists program_type text not null default 'all',
   add column if not exists city_code text;
+
+
+alter table public.shops
+  add column if not exists prize_structure jsonb not null default '[]'::jsonb,
+  add column if not exists winner_id uuid references auth.users(id),
+  add column if not exists drawn_at timestamptz;
+alter table public.shop_tickets
+  add column if not exists ticket_token uuid,
+  add column if not exists is_winner boolean not null default false;
+alter table public.winner_fulfillments drop constraint if exists winner_fulfillments_program_type_check;
+alter table public.winner_fulfillments add constraint winner_fulfillments_program_type_check
+  check (program_type in ('regular','city','merkato','shop'));
+
+create table if not exists public.shop_draws (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null unique references public.shops(id) on delete restrict,
+  drawn_at timestamptz not null default now(),
+  eligible_ticket_count integer not null,
+  eligible_ticket_ids uuid[] not null,
+  eligible_seat_numbers integer[] not null,
+  eligible_user_ids uuid[] not null,
+  eligible_set_sha256 text not null,
+  entropy_hex text not null,
+  selection_indices integer[] not null,
+  winners jsonb not null,
+  algorithm text not null
+);
+alter table public.shop_draws enable row level security;
+revoke all on public.shop_draws from anon,authenticated;
+grant all on public.shop_draws to service_role;
+
+create table if not exists public.shop_winners (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id) on delete restrict,
+  winner_rank integer not null,
+  ticket_id uuid not null references public.shop_tickets(id) on delete restrict,
+  user_id uuid not null references auth.users(id),
+  seat_number integer not null,
+  prize_amount numeric(14,2) not null,
+  cash_equivalent_value numeric(14,2) not null,
+  prize_description text,
+  fulfillment_date date not null,
+  created_at timestamptz not null default now(),
+  unique(shop_id,winner_rank)
+);
+alter table public.shop_winners enable row level security;
+revoke all on public.shop_winners from anon,authenticated;
+grant all on public.shop_winners to service_role;
+
+create or replace function public.execute_shop_draw(p_shop_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_shop public.shops%rowtype;
+  v_ticket_ids uuid[];
+  v_user_ids uuid[];
+  v_seat_numbers integer[];
+  v_selection jsonb;
+  v_winners jsonb := '[]'::jsonb;
+  v_item jsonb;
+  v_rank integer;
+  v_prize numeric(14,2);
+  v_cash numeric(14,2);
+  v_description text;
+  v_count integer;
+  v_target numeric(14,2);
+  v_collected numeric(14,2);
+begin
+  select * into v_shop from public.shops where id=p_shop_id for update;
+  if not found or v_shop.status<>'active' then raise exception 'Active shop offer not found'; end if;
+  if coalesce(v_shop.offers_paused,false) or v_shop.platform_fee_status='due' then
+    raise exception 'Shop offer is paused until its platform fee is verified';
+  end if;
+  if exists(select 1 from public.shop_draws where shop_id=p_shop_id) then raise exception 'This shop offer has already been drawn'; end if;
+  v_target := v_shop.contribution_amount * v_shop.total_seats;
+  select coalesce(sum(contribution_amount),0) into v_collected from public.shop_tickets
+    where shop_id=p_shop_id and payment_status='verified';
+  if v_collected < v_target then raise exception 'Shop offer has not reached its full target'; end if;
+
+  select array_agg(id order by seat_number),array_agg(user_id order by seat_number),array_agg(seat_number order by seat_number)
+    into v_ticket_ids,v_user_ids,v_seat_numbers
+    from public.shop_tickets
+    where shop_id=p_shop_id and payment_status='verified' and ticket_token is not null;
+  v_count:=coalesce(array_length(v_ticket_ids,1),0);
+  if v_count<coalesce(v_shop.number_of_winners,1) then raise exception 'Not enough verified seats for all published winners'; end if;
+
+  v_selection:=public.secure_draw_selection(v_ticket_ids,v_user_ids,v_seat_numbers,greatest(1,coalesce(v_shop.number_of_winners,1)));
+  for v_item in select value from jsonb_array_elements(v_selection->'winners') loop
+    v_rank:=(v_item->>'rank')::integer;
+    if jsonb_array_length(v_shop.prize_structure)=coalesce(v_shop.number_of_winners,1) then
+      v_prize:=(v_shop.prize_structure->(v_rank-1)->>'prize_amount')::numeric;
+      v_cash:=(v_shop.prize_structure->(v_rank-1)->>'cash_equivalent_value')::numeric;
+      v_description:=v_shop.prize_structure->(v_rank-1)->>'prize_description';
+    else
+      v_prize:=v_shop.prize_value/greatest(1,v_shop.number_of_winners);
+      v_cash:=coalesce(v_shop.cash_equivalent_value,v_shop.prize_value)/greatest(1,v_shop.number_of_winners);
+      v_description:=coalesce(v_shop.prize_description,v_shop.shop_name);
+    end if;
+    v_winners:=v_winners||jsonb_build_array(v_item||jsonb_build_object(
+      'prize_amount',v_prize,'cash_equivalent_value',v_cash,'prize_description',v_description,
+      'fulfillment_date',v_shop.prize_fulfillment_date
+    ));
+    update public.shop_tickets set is_winner=true where id=(v_item->>'entry_id')::uuid;
+    insert into public.shop_winners(shop_id,winner_rank,ticket_id,user_id,seat_number,prize_amount,cash_equivalent_value,prize_description,fulfillment_date)
+      values(p_shop_id,v_rank,(v_item->>'entry_id')::uuid,(v_item->>'user_id')::uuid,(v_item->>'seat_number')::integer,v_prize,v_cash,v_description,v_shop.prize_fulfillment_date);
+    insert into public.winner_fulfillments(program_type,program_reference,winner_rank,user_id,entry_id,seat_number,prize_amount,cash_equivalent_value,prize_description,fulfillment_date)
+      values('shop',p_shop_id::text,v_rank,(v_item->>'user_id')::uuid,(v_item->>'entry_id')::uuid,(v_item->>'seat_number')::integer,v_prize,v_cash,v_description,v_shop.prize_fulfillment_date);
+  end loop;
+
+  insert into public.shop_draws(shop_id,eligible_ticket_count,eligible_ticket_ids,eligible_seat_numbers,eligible_user_ids,eligible_set_sha256,entropy_hex,selection_indices,winners,algorithm)
+    values(p_shop_id,v_count,v_ticket_ids,v_seat_numbers,v_user_ids,v_selection->>'eligible_set_sha256',
+      v_selection->>'entropy_hex',array(select jsonb_array_elements_text(v_selection->'selection_indices')::integer),
+      v_winners,v_selection->>'algorithm');
+  update public.shops set status='completed',winner_id=(v_winners->0->>'user_id')::uuid,drawn_at=now() where id=p_shop_id;
+  return jsonb_build_object('success',true,'shop_id',p_shop_id,'winners',v_winners,
+    'eligible_ticket_count',v_count,'eligible_set_sha256',v_selection->>'eligible_set_sha256',
+    'entropy_hex',v_selection->>'entropy_hex','algorithm',v_selection->>'algorithm');
+end;
+$$;
+revoke all on function public.execute_shop_draw(uuid) from public,anon,authenticated;
+grant execute on function public.execute_shop_draw(uuid) to service_role;
