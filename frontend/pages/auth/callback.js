@@ -49,22 +49,7 @@ export default function AuthCallback() {
     sessionStorage.removeItem('pendingCity');
   };
 
-  const handleFinalRedirect = useCallback(async (redirectUrl, isPoolVip) => {
-    console.log('🔴 Final redirect - URL:', redirectUrl, 'IsPoolVip:', isPoolVip);
-    
-    clearStoredData();
-    
-    if (redirectUrl) {
-      console.log('🎯 Redirecting to pool/VIP:', redirectUrl);
-      window.location.href = redirectUrl;
-      return;
-    }
-    
-    // ✅ Default redirect to dashboard
-    router.push('/dashboard');
-  }, [router]);
-
-  const createOrUpdateProfile = useCallback(async (session, role) => {
+  const createOrUpdateProfile = useCallback(async (session) => {
     let existingProfile = null;
     try {
       const { data } = await supabase
@@ -83,7 +68,6 @@ export default function AuthCallback() {
       return existingProfile;
     }
 
-    const isIndividual = role === 'individual';
     const { data: newProfile, error } = await supabase
       .from('profiles')
       .insert({
@@ -168,7 +152,7 @@ export default function AuthCallback() {
   // Process individual user
   const processIndividualUser = useCallback(async (session, redirectUrl) => {
     console.log('👤 Processing INDIVIDUAL user');
-    await createOrUpdateProfile(session, 'individual');
+    await createOrUpdateProfile(session);
     if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
     localStorage.setItem('pendingRole', 'individual');
     sessionStorage.setItem('pendingRole', 'individual');
@@ -179,7 +163,7 @@ export default function AuthCallback() {
   // Process partner user
   const processPartnerUser = useCallback(async (session, role, redirectUrl) => {
     console.log('🤝 Processing PARTNER user - Role:', role);
-    await createOrUpdateProfile(session, role);
+    await createOrUpdateProfile(session);
     setShowAgreement(true);
     setLoading(false);
   }, [createOrUpdateProfile]);
@@ -238,6 +222,7 @@ export default function AuthCallback() {
 
   const handleCloseAgreement = useCallback(() => {
     clearStoredData();
+    sessionStorage.removeItem('postAgreementRedirect');
     supabase.auth.signOut();
     router.push('/login');
   }, [router]);
@@ -320,7 +305,7 @@ export default function AuthCallback() {
 
         if (isMounted) {
           if (pendingRole === 'individual') {
-            await processIndividualUser(session, redirectUrl, isPoolVip);
+            await processIndividualUser(session, redirectUrl);
           } else {
             await processPartnerUser(session, pendingRole, redirectUrl);
           }
