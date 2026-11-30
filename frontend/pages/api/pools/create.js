@@ -81,12 +81,6 @@ export default async function handler(req, res) {
     const netCommission = grossCommission - charity;
     const requiredCollection = prize + grossCommission;
     const totalSeats = Math.ceil(requiredCollection / contribution);
-    const prizeStructure = Array.from({ length: winners }, (_, index) => ({
-      rank: index + 1,
-      prize_amount: prize / winners,
-      cash_equivalent_value: cashEquivalent / winners,
-      prize_description: prizeDescription + (winners > 1 ? ' (Winner ' + (index + 1) + ')' : '')
-    }));
     if (totalSeats < winners) return res.status(400).json({ error: 'There must be at least one seat per winner' });
 
     const pool = {
