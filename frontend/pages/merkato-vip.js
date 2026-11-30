@@ -112,6 +112,8 @@ export default function MerkatoVIP() {
   const [participantData, setParticipantData] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState('telebirr');
+  const [paymentReference, setPaymentReference] = useState('');
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingUser, setCheckingUser] = useState(true);
@@ -362,9 +364,15 @@ export default function MerkatoVIP() {
         .update({
           payment_status: 'pending_verification',
           payment_proof_url: publicUrl,
+          payment_method: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          reference: paymentReference.trim() || null,
           payment_submitted_at: new Date().toISOString()
         })
-        .eq('id', participantId);
+        .eq('id', participantId)
+        .eq('user_id', user.id)
+        .eq('payment_status', 'pending')
+        .select('id')
+        .single();
       
       if (updateError) throw updateError;
       
@@ -606,6 +614,13 @@ export default function MerkatoVIP() {
                     <p className="font-semibold mt-2">🏦 CBE Bank: 1000601091686</p>
                     <p className="text-sm text-gray-600 mt-2">{language === 'am' ? 'የሂሳብ ባለቤት:' : 'Account:'} Negassa Hundessa</p>
                   </div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Payment method</label>
+                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
+                    <option value="telebirr">TeleBirr</option>
+                    <option value="cbe">CBE Bank Transfer</option>
+                  </select>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Transaction reference</label>
+                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} maxLength={120} placeholder="Enter transaction ID if available" className="w-full border rounded-lg px-3 py-2 mb-3" />
                   
                   <div className="border-2 border-dashed rounded-lg p-4 text-center mb-4 hover:border-green-500 transition">
                     <input 
@@ -671,32 +686,41 @@ export default function MerkatoVIP() {
                   <button onClick={handleCloseTicket} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
                 </div>
                 <div className="p-6">
-                  <TicketImage
-                    participant={participantData}
-                    pool={{
-                      prize_name: selectedTier ? 
-                        `${selectedTier.icon} ${language === 'am' ? selectedTier.labelAm : selectedTier.labelEn}` : 
-                        'Merkato VIP',
-                      target_amount: selectedTier?.prize || 0,
-                      prize: selectedTier?.prize || 0
-                    }}
-                    isVerified={ticketVerified || participantData.payment_status === 'verified'}
-                    seatNumbers={selectedSeats}
-                    ticketNumber={participantData.ticket_number}
-                    amount={participantData.contribution_amount}
-                    createdAt={participantData.created_at}
-                    poolType="merkato"
-                    show3D={is3D}
-                    language={language}
-                    onDownload={() => {
-                      toast.success(
-                        language === 'am' 
-                          ? '📥 ቲኬት እየተወረደ ነው...' 
-                          : '📥 Downloading ticket...'
-                      );
-                    }}
-                    onClose={handleCloseTicket}
-                  />
+                  {ticketVerified ? (
+                    <TicketImage
+                      participant={participantData}
+                      pool={{
+                        prize_name: selectedTier ? 
+                          `${selectedTier.icon} ${language === 'am' ? selectedTier.labelAm : selectedTier.labelEn}` : 
+                          'Merkato VIP',
+                        target_amount: selectedTier?.prize || 0,
+                        prize: selectedTier?.prize || 0
+                      }}
+                      isVerified={ticketVerified || participantData.payment_status === 'verified'}
+                      seatNumbers={selectedSeats}
+                      ticketNumber={participantData.ticket_number}
+                      amount={participantData.contribution_amount}
+                      createdAt={participantData.created_at}
+                      poolType="merkato"
+                      show3D={is3D}
+                      language={language}
+                      onDownload={() => {
+                        toast.success(
+                          language === 'am' 
+                            ? '📥 ቲኬት እየተወረደ ነው...' 
+                            : '📥 Downloading ticket...'
+                        );
+                      }}
+                      onClose={handleCloseTicket}
+                    />
+                    
+  
+                  ) : (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-center">
+                      <p className="font-semibold text-amber-900">Payment proof submitted — awaiting admin verification</p>
+                      <p className="text-sm text-amber-800 mt-1">Your official downloadable PNG ticket will become available only after payment is verified.</p>
+                    </div>
+                  )}
                   
                   {!ticketVerified && paymentSubmitted && (
                     <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
