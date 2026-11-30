@@ -38,7 +38,9 @@ export default function CitiesIndex() {
             icon: meta.icon || '🏙️',
             population: meta.population || 'N/A',
             description: c.description || meta.description || 'Join City VIP and win big!',
-            prize: `ETB ${(c.prize_amount || 1000000).toLocaleString()}`,
+            prize: `ETB ${((c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_prize']) || c.prize_amount || 1000000).toLocaleString()}`,
+            cashEquivalent: c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_cash_equivalent'] || c.cash_equivalent_value || c.daily_prize || 0,
+            fulfillmentDate: c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_fulfillment_date'] || c.prize_fulfillment_date || null,
             bannerUrl: c.banner_url || null,
             seatInventoryId: 'city_' + cityId + '_' + (c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')),
             color: meta.color || 'from-gray-700 to-gray-900'
