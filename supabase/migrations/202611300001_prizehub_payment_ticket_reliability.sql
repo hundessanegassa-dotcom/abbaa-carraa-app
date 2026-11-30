@@ -1754,6 +1754,10 @@ declare
   v_count integer;
   v_winner_count integer;
   v_collection numeric(14,2);
+  v_config_prize numeric(14,2);
+  v_config_cash numeric(14,2);
+  v_config_fulfillment date;
+  v_config_description text;
   v_prize numeric;
   v_cash numeric;
   v_description text;
@@ -1763,8 +1767,33 @@ declare
   v_first_ticket text;
 begin
   select * into v_config from public.city_vip_config
-    where city_id=p_city_id and pool_type=p_pool_type and is_active=true for update;
+    where city_id=p_city_id and is_active=true for update;
   if not found then raise exception 'Active City VIP configuration not found'; end if;
+  if p_pool_type='daily' then
+    if not coalesce(v_config.daily_pool_enabled,false) then raise exception 'Daily City VIP is disabled for this city'; end if;
+    v_config_prize := v_config.daily_prize;
+    v_config_cash := v_config.daily_cash_equivalent;
+    v_config_fulfillment := v_config.daily_fulfillment_date;
+    v_winner_count := greatest(1,coalesce(v_config.daily_winner_count,1));
+  elsif p_pool_type='weekly' then
+    if not coalesce(v_config.weekly_pool_enabled,false) then raise exception 'Weekly City VIP is disabled for this city'; end if;
+    v_config_prize := v_config.weekly_prize;
+    v_config_cash := v_config.weekly_cash_equivalent;
+    v_config_fulfillment := v_config.weekly_fulfillment_date;
+    v_winner_count := greatest(1,coalesce(v_config.weekly_winner_count,1));
+  elsif p_pool_type='monthly' then
+    if not coalesce(v_config.monthly_pool_enabled,false) then raise exception 'Monthly City VIP is disabled for this city'; end if;
+    v_config_prize := v_config.monthly_prize;
+    v_config_cash := v_config.monthly_cash_equivalent;
+    v_config_fulfillment := v_config.monthly_fulfillment_date;
+    v_winner_count := greatest(1,coalesce(v_config.monthly_winner_count,1));
+  else
+    raise exception 'Unsupported City VIP draw period';
+  end if;
+  if v_config_prize is null or v_config_prize <= 0 or v_config_cash is null or v_config_cash <= 0
+     or v_config_fulfillment is null or v_config_fulfillment < current_date then
+    raise exception 'City VIP prize, cash equivalent and future fulfillment date must be configured before drawing';
+  end if;
 
   if p_pool_type='daily' then
     v_period_start := p_period_start;
@@ -1799,27 +1828,20 @@ begin
     where city=p_city_id and pool_type=p_pool_type and payment_status='verified'
       and created_at >= v_period_start::timestamptz and created_at < v_period_end::timestamptz;
   if v_count=0 then raise exception 'No verified City VIP seats are eligible'; end if;
-  if coalesce(v_collection,0) < coalesce(v_config.prize_amount,0)*1.2 then
+  if coalesce(v_collection,0) < coalesce(v_config_prize,0)*1.2 then
     raise exception 'City VIP period has not reached the required collection';
   end if;
-  v_winner_count := greatest(1,coalesce(v_config.number_of_winners,1));
-  if v_count < v_winner_count then raise exception 'Not enough eligible seats for all winners'; end if;
+    if v_count < v_winner_count then raise exception 'Not enough eligible seats for all winners'; end if;
 
   v_selection := public.secure_draw_selection(v_entries,v_users,v_seats,v_winner_count);
   for v_winner in select value from jsonb_array_elements(v_selection->'winners') loop
     v_rank := (v_winner->>'rank')::integer;
-    if jsonb_array_length(v_config.prize_structure)=v_winner_count then
-      v_prize := (v_config.prize_structure->(v_rank-1)->>'prize_amount')::numeric;
-      v_cash := (v_config.prize_structure->(v_rank-1)->>'cash_equivalent_value')::numeric;
-      v_description := v_config.prize_structure->(v_rank-1)->>'prize_description';
-    else
-      v_prize := v_config.prize_amount / v_winner_count;
-      v_cash := coalesce(v_config.cash_equivalent_value,v_config.prize_amount) / v_winner_count;
-      v_description := coalesce(v_config.prize_description,'City VIP prize');
-    end if;
+    v_prize := v_config_prize / v_winner_count;
+    v_cash := v_config_cash / v_winner_count;
+    v_description := coalesce(v_config.prize_description,'City VIP prize');
     v_winners := v_winners || jsonb_build_array(v_winner || jsonb_build_object(
       'prize_amount',v_prize,'cash_equivalent_value',v_cash,'prize_description',v_description,
-      'fulfillment_date',v_config.prize_fulfillment_date
+      'fulfillment_date',v_config_fulfillment
     ));
     update public.city_vip_participants set is_winner=true where id=(v_winner->>'entry_id')::uuid;
   end loop;
@@ -1835,7 +1857,7 @@ begin
     eligible_set_sha256,entropy_hex,selection_indices,winners,algorithm
   ) values (
     p_city_id,p_pool_type,v_period_start,v_period_end,v_first_user,v_first_email,v_first_name,
-    v_config.prize_amount,v_first_ticket,v_selection->>'entropy_hex',v_selection->>'eligible_set_sha256',
+    v_config_prize,v_first_ticket,v_selection->>'entropy_hex',v_selection->>'eligible_set_sha256',
     v_entries,v_seats,v_count,v_selection->>'eligible_set_sha256',
     v_selection->>'entropy_hex',array(select jsonb_array_elements_text(v_selection->'selection_indices')::integer),
     v_winners,v_selection->>'algorithm'
