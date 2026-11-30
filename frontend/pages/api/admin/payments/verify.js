@@ -36,6 +36,7 @@ export default async function handler(req, res) {
     if (!participant) return res.status(404).json({ error: 'Participant record not found' });
 
     const wasVerified = participant.payment_status === 'verified';
+    if (wasVerified && !approved) return res.status(409).json({ error: 'A verified payment cannot be rejected through this action; use the audited refund/reversal process' });
     const updateData = approved
       ? {
           payment_status: 'verified',
