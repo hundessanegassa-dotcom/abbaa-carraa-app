@@ -150,20 +150,24 @@ export default function Register() {
       
       if (error) throw error;
       
+      if (typeof window !== 'undefined') localStorage.setItem('pendingIndividualAgreement', 'true');
       toast.success('Account created! Please check your email to verify.');
       
       if (data.user) {
-        await supabase
-          .from('profiles')
-          .upsert({
+        // Never overwrite an existing account's role when registering another workspace.
+        const { data: existingProfile } = await supabase.from('profiles').select('id').eq('id', data.user.id).maybeSingle();
+        if (!existingProfile) {
+          await supabase.from('profiles').insert({
             id: data.user.id,
             full_name: individualForm.fullName,
             email: individualForm.email,
             phone: individualForm.phone,
             role: 'individual',
+            user_type: 'individual',
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
           });
+        }
       }
       
       setTimeout(() => router.push('/login'), 2000);
