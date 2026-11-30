@@ -370,6 +370,7 @@ declare
   v_price numeric(14,2);
   v_prize numeric(14,2);
   v_enabled boolean;
+  v_total integer;
   v_count integer;
   v_participant_id uuid;
   v_ticket_number text;
@@ -391,19 +392,26 @@ begin
 
   if p_pool_type='daily' then
     v_enabled:=v_config.daily_pool_enabled;
+    v_total:=v_config.daily_total_seats;
     v_price:=v_config.daily_entry;
     v_prize:=v_config.daily_prize;
   elsif p_pool_type='weekly' then
     v_enabled:=v_config.weekly_pool_enabled;
+    v_total:=v_config.weekly_total_seats;
     v_price:=v_config.weekly_entry;
     v_prize:=v_config.weekly_prize;
   else
     v_enabled:=v_config.monthly_pool_enabled;
+    v_total:=v_config.monthly_total_seats;
     v_price:=v_config.monthly_entry;
     v_prize:=v_config.monthly_prize;
   end if;
-  if not coalesce(v_enabled,false) or coalesce(v_price,0)<=0 or coalesce(v_prize,0)<=0 then
+  if not coalesce(v_enabled,false) or coalesce(v_price,0)<=0 or coalesce(v_prize,0)<=0
+     or coalesce(v_total,0)<1 or v_total>50000 then
     raise exception 'This City VIP pool period is not available';
+  end if;
+  if exists(select 1 from unnest(p_seat_numbers) as u(seat) where seat>v_total) then
+    raise exception 'A selected seat is outside the configured City VIP inventory';
   end if;
 
   v_pool_id:='city_'||p_city_id||'_'||p_pool_type;
