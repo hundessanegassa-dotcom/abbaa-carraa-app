@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     }
 
     const { data: participant, error: lookupError } = await admin.from(kind.participant)
-      .select('id,user_id,pool_id,seat_numbers,city,pool_type,tier')
+      .select('*')
       .eq('id', participantId).maybeSingle();
     if (lookupError) throw lookupError;
     if (!participant) return res.status(404).json({ error: 'Participant record not found' });
