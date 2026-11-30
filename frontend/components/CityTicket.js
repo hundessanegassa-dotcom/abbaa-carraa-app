@@ -2,7 +2,6 @@
 import { useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import toast from 'react-hot-toast';
 import { TIERS, getDrawScheduleText, getTierLabel } from './SeatSelector';
 
@@ -29,7 +28,7 @@ export default function CityTicket({
     setIsDownloading(true);
     
     try {
-      toast.loading(language === 'am' ? 'PDF በማዘጋጀት ላይ...' : 'Generating PDF...', { id: 'pdf-gen' });
+      toast.loading(language === 'am' ? 'ምስል በማዘጋጀት ላይ...' : 'Preparing PNG image...', { id: 'png-gen' });
       
       const canvas = await html2canvas(ticketRef.current, {
         scale: 2.5,
@@ -40,27 +39,21 @@ export default function CityTicket({
         windowHeight: ticketRef.current.scrollHeight
       });
       
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'mm',
-        format: 'a4'
-      });
-      
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const imgWidth = pdfWidth - 20;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      
-      pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
-      pdf.save(`ticket-${participant.ticket_number || 'unknown'}.pdf`);
-      
-      toast.success(language === 'am' ? 'ቲኬት ተወርዷል!' : 'Ticket downloaded!', { id: 'pdf-gen' });
-      
+      const imageUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = imageUrl;
+      link.download = `PrizeHub-City-Ticket-${participant.ticket_number || 'ticket'}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      toast.success(language === 'am' ? 'ቲኬት ተወርዷል!' : 'Ticket PNG downloaded!', { id: 'png-gen' });
+
       if (onDownload) onDownload();
       
     } catch (error) {
       console.error('Error downloading ticket:', error);
-      toast.error(language === 'am' ? 'ቲኬት ማውረድ አልተቻለም' : 'Failed to download ticket');
+      toast.error(language === 'am' ? 'ቲኬት ማውረድ አልተቻለም' : 'Failed to download ticket', { id: 'png-gen' });
     } finally {
       setIsDownloading(false);
     }
