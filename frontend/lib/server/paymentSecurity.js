@@ -38,7 +38,8 @@ export async function verifyChapaTransaction(txRef) {
 }
 
 export async function finalizeVerifiedPayment(admin, txRef, providerData) {
-  const { data, error } = await admin.rpc('finalize_chapa_payment', {
+  const rpcName = txRef.startsWith('PHS-') ? 'finalize_shop_chapa_payment' : 'finalize_chapa_payment';
+  const { data, error } = await admin.rpc(rpcName, {
     p_tx_ref: txRef,
     p_provider_status: providerData.status,
     p_provider_amount: Number(providerData.amount),
