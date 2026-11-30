@@ -90,113 +90,30 @@ export default function PoolDetails() {
   }
 
   const checkVerificationStatus = async () => {
-    if (!participantId || checkingVerification) return;
-    
+    if (!participantId || !user?.id || checkingVerification) return;
     setCheckingVerification(true);
     try {
-      const { data: participant, error } = await supabase
-        .from('regular_pool_participants')
-        .select('payment_status')
-        .eq('id', participantId)
-        .eq('user_id', user?.id)
-        .single();
-
-      if (error) throw error;
-
-      if (participant?.payment_status === 'verified') {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch(`/api/payments/manual/submit?programType=regular&participantId=${encodeURIComponent(participantId)}`, {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const result = await response.json();
+      if (!response.ok || !result.participant) throw new Error(result.error || 'Could not refresh payment status');
+      const participant = result.participant;
+      if (isMounted.current) setParticipantData(participant);
+      if (participant.payment_status === 'verified' && isMounted.current) {
         setTicketVerified(true);
-        toast.success(
-          language === 'am' 
-            ? '✅ ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ያውርዱ' 
-            : '✅ Your ticket is verified! Download your verified ticket'
-        );
-        const { data: updatedParticipant } = await supabase
-          .from('regular_pool_participants')
-          .select('*')
-          .eq('id', participantId)
-          .single();
-        if (updatedParticipant) {
-          setParticipantData(updatedParticipant);
-        }
+        toast.success(language === 'am'
+          ? 'ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ያውርዱ'
+          : 'Your payment is verified. Your PNG ticket is ready');
       }
     } catch (error) {
       console.error('Error checking verification:', error);
     } finally {
-      setCheckingVerification(false);
+      if (isMounted.current) setCheckingVerification(false);
     }
   };
-
-
-  async function fetchPool() {
-    if (!id) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-
-    if (!isUuid) {
-      console.warn('Invalid pool ID format; refusing to display demo pool data.');
-      if (isMounted.current) {
-        setPool(null);
-        setLoading(false);
-      }
-      return;
-    }
-
-    try {
-      const { data, error } = await supabase
-        .from('pools')
-        .select('*')
-        .eq('id', id)
-        .maybeSingle();
-      
-      if (error) {
-        console.error('Pool fetch failed:', error);
-        if (isMounted.current) setPool(null);
-        return;
-      }
-      
-      if (!data) {
-        if (isMounted.current) setPool(null);
-        return;
-      }
-      
-      if (isMounted.current) setPool(data);
-      // Get available seats count
-      await fetchAvailableSeats(data.id);
-      
-    } catch (err) {
-      console.error('Unexpected pool fetch error:', err);
-      if (isMounted.current) setPool(null);
-    } finally {
-      if (isMounted.current) setLoading(false);
-    }
-  }
-
-  async function fetchAvailableSeats(poolId) {
-    try {
-      const { data, error } = await supabase
-        .from('pool_seats')
-        .select('seat_number, status')
-        .eq('pool_id', poolId);
-      
-      if (error) {
-        console.error('Error fetching seats:', error);
-        setAvailableSeatsCount(0);
-        return;
-      }
-      
-      const taken = data?.filter(s => s.status === 'taken').length || 0;
-      const reserved = data?.filter(s => s.status === 'reserved').length || 0;
-      const available = Math.max(0, totalSeats - taken - reserved);
-      setAvailableSeatsCount(available);
-    } catch (error) {
-      console.error('Error fetching seats:', error);
-      setAvailableSeatsCount(0);
-    }
-  }
 
   const handleJoinNow = () => {
     if (!user) {
@@ -303,46 +220,31 @@ export default function PoolDetails() {
       
       if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
       
-      const { data: { publicUrl } } = supabase.storage
-        .from('payment-proofs')
-        .getPublicUrl(fileName);
-      
-      const { data: updatedParticipantProof, error: updateError } = await supabase
-        .from('regular_pool_participants')
-        .update({
-          payment_status: 'pending_verification',
-          payment_proof_url: publicUrl,
-          payment_method: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
-          reference: paymentReference.trim() || null,
-          payment_submitted_at: new Date().toISOString()
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/payments/manual/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          programType: 'regular',
+          participantId,
+          paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          reference: paymentReference.trim(),
+          proofPath: fileName
         })
-        .eq('id', participantId)
-        .eq('user_id', user.id)
-        .eq('payment_status', 'pending')
-        .select('id')
-        .single();
-      
-      if (updateError || !updatedParticipantProof) throw new Error(`Update failed: ${updateError?.message || 'Payment record is no longer pending or does not belong to you'}`);
-
-      // Keep the selected seats reserved while the uploaded payment proof is reviewed.
-      const { error: reservationError } = await supabase.from('pool_seats')
-        .update({ reserved_until: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() })
-        .eq('pool_id', pool.id)
-        .in('seat_number', selectedSeats)
-        .eq('reserved_by', user.id);
-      if (reservationError) throw new Error(`Seat reservation update failed: ${reservationError.message}`);
-
-      
-      const { data: updatedParticipant, error: fetchError } = await supabase
-        .from('regular_pool_participants')
-        .select('*')
-        .eq('id', participantId)
-        .eq('user_id', user.id)
-        .single();
-      
-      if (fetchError) throw new Error(`Fetch failed: ${fetchError.message}`);
-      
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.participant) {
+        throw new Error(result.error || 'Payment proof could not be submitted');
+      }
+      const updatedParticipant = result.participant;
       setParticipantData(updatedParticipant);
+      setShowPayment(false);
+      setShowTicket(true);
+
       setPaymentSubmitted(true);
       setShowPayment(false);
       setShowTicket(true);
