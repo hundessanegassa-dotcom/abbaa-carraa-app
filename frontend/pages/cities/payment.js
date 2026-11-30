@@ -187,17 +187,14 @@ export default function CityPayment() {
 
   const fetchParticipant = async () => {
     try {
-      const { data: { user: authenticatedUser }, error: authError } = await supabase.auth.getUser();
-      if (authError || !authenticatedUser) throw new Error('Please sign in to view this payment');
-      const { data, error } = await supabase
-        .from('city_vip_participants')
-        .select('*')
-        .eq('id', participant)
-        .eq('user_id', authenticatedUser.id)
-        .single();
-      
-      if (error) throw error;
-      setParticipantData(data);
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in to view this payment');
+      const response = await fetch(`/api/payments/manual/submit?programType=city&participantId=${encodeURIComponent(participant)}`, {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const result = await response.json();
+      if (!response.ok || !result.participant) throw new Error(result.error || 'Participant record not found');
+      setParticipantData(result.participant);
     } catch (error) {
       console.error('Error fetching participant:', error);
       toast.error('Participant record not found');
