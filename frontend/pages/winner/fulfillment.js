@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/router';
 import Head from 'next/head';
-import {supabase} from '../lib/supabase';
+import {supabase} from '../../lib/supabase';
 
 export default function WinnerFulfillment(){
   const router=useRouter();
