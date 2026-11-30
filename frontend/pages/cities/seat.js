@@ -15,7 +15,7 @@ export default function CitySeat() {
   const [selectedType, setSelectedType] = useState(type || 'daily');
   const [poolInfo, setPoolInfo] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
-  const [showSeatSelector, setShowSeatSelector] = useState(true);
+  const [showSeatSelector, setShowSeatSelector] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const [participantId, setParticipantId] = useState(null);
   const [reservedAmount, setReservedAmount] = useState(0);
@@ -80,6 +80,33 @@ export default function CitySeat() {
       }
     }
   }, [selectedType, city]);
+
+  useEffect(() => {
+    if (!user?.id || !city || !selectedType) return;
+    let cancelled = false;
+    const ensureInventory = async () => {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+        const response = await fetch('/api/pools/ensure-city-seats', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + session.access_token
+          },
+          body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'City seat inventory is unavailable');
+        if (!cancelled) setShowSeatSelector(true);
+      } catch (error) {
+        console.error('City seat inventory load failed:', error);
+        if (!cancelled) toast.error(error.message || 'Could not load City VIP seats');
+      }
+    };
+    ensureInventory();
+    return () => { cancelled = true; };
+  }, [user?.id, city, selectedType]);
 
   const toggleLanguage = () => {
     const newLang = language === 'am' ? 'en' : 'am';
