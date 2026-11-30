@@ -26,7 +26,7 @@ export default function CitySeat() {
   const [uploading, setUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
 
   // VIP Pools configuration
   const vipPools = {
@@ -65,10 +65,8 @@ export default function CitySeat() {
   };
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
     if (city) checkUser();
   }, [city]);
 
@@ -111,11 +109,7 @@ export default function CitySeat() {
     return () => { cancelled = true; };
   }, [user?.id, city, selectedType]);
 
-  const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
-  };
+  const toggleLanguage = () => setLanguage('en');
 
   const checkUser = async () => {
     try {
