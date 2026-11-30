@@ -24,6 +24,8 @@ export default function PoolDetails() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('telebirr');
+  const [paymentReference, setPaymentReference] = useState('');
   const [availableSeatsCount, setAvailableSeatsCount] = useState(0);
   const [language, setLanguage] = useState('am');
   
@@ -376,16 +378,22 @@ export default function PoolDetails() {
         .from('payment-proofs')
         .getPublicUrl(fileName);
       
-      const { error: updateError } = await supabase
+      const { data: updatedParticipantProof, error: updateError } = await supabase
         .from('regular_pool_participants')
         .update({
           payment_status: 'pending_verification',
           payment_proof_url: publicUrl,
+          payment_method: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          reference: paymentReference.trim() || null,
           payment_submitted_at: new Date().toISOString()
         })
-        .eq('id', participantId);
+        .eq('id', participantId)
+        .eq('user_id', user.id)
+        .eq('payment_status', 'pending')
+        .select('id')
+        .single();
       
-      if (updateError) throw new Error(`Update failed: ${updateError.message}`);
+      if (updateError || !updatedParticipantProof) throw new Error(`Update failed: ${updateError?.message || 'Payment record is no longer pending or does not belong to you'}`);
 
       // Keep the selected seats reserved while the uploaded payment proof is reviewed.
       const { error: reservationError } = await supabase.from('pool_seats')
@@ -541,6 +549,13 @@ export default function PoolDetails() {
                     <p className="font-semibold mt-2">🏦 CBE Bank: 1000601091686</p>
                     <p className="text-sm text-gray-600 mt-2">Account Name: NEGASSA HUNDESSA DUGA</p>
                   </div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Payment method</label>
+                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
+                    <option value="telebirr">TeleBirr</option>
+                    <option value="cbe">CBE Bank Transfer</option>
+                  </select>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Transaction reference (if available)</label>
+                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} maxLength={120} placeholder="Enter TeleBirr or CBE transaction ID" className="w-full border rounded-lg px-3 py-2 mb-3" />
                   
                   <div className="border-2 border-dashed rounded-lg p-4 text-center mb-4 hover:border-green-500 transition">
                     <input 
