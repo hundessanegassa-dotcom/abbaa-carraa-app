@@ -25,7 +25,13 @@ export default async function handler(req, res) {
       }
       throw error;
     }
-    return res.status(200).json({ success: true, seats_created: Number(data || 0) });
+    const { data: config, error: configError } = await admin.from('city_vip_config')
+      .select('daily_total_seats,weekly_total_seats,monthly_total_seats')
+      .eq('city_id', cityId).single();
+    if (configError) throw configError;
+    const totalSeats = poolType === 'daily' ? config.daily_total_seats
+      : poolType === 'weekly' ? config.weekly_total_seats : config.monthly_total_seats;
+    return res.status(200).json({ success: true, seats_created: Number(data || 0), total_seats: totalSeats });
   } catch (error) {
     console.error('City VIP inventory provisioning failed:', error);
     return res.status(503).json({ error: 'City VIP seat inventory is unavailable' });
