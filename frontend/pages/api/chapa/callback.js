@@ -18,7 +18,8 @@ export default async function handler(req, res) {
     if (String(providerData.status).toLowerCase() !== 'success') {
       return res.status(200).json({ status: 'awaiting_provider_confirmation' });
     }
-    await finalizeVerifiedPayment(admin, txRef, providerData);
+    const finalized = await finalizeVerifiedPayment(admin, txRef, providerData);
+    if (!finalized?.success) return res.status(400).json({ status: 'payment_mismatch' });
     return res.status(200).json({ status: 'success' });
   } catch (error) {
     console.error('Chapa callback verification failed:', error);
