@@ -1,46 +1,31 @@
-import axios from 'axios';
+import { getSupabaseAdmin, getAuthenticatedUser, verifyChapaTransaction, finalizeVerifiedPayment } from '../../../lib/server/paymentSecurity';
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  const { tx_ref } = req.body;
-
-  if (!tx_ref) {
-    return res.status(400).json({ error: 'Transaction reference required' });
-  }
-
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   try {
-    const response = await axios.get(
-      `https://api.chapa.co/v1/transaction/verify/${tx_ref}`,
-      {
-        headers: {
-          Authorization: `Bearer ${process.env.CHAPA_SECRET_KEY}`
-        }
-      }
-    );
+    const user = await getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ error: 'Please sign in to verify your payment' });
+    const txRef = String(req.body?.tx_ref || '');
+    if (!/^PH-[0-9a-f-]{36}$/i.test(txRef)) return res.status(400).json({ error: 'Invalid transaction reference' });
 
-    if (response.data.data.status === 'success') {
-      // Here you would update your database
-      // Mark contribution as completed, update pool progress, etc.
-      
-      return res.status(200).json({
-        success: true,
-        message: 'Payment verified successfully',
-        data: response.data.data
-      });
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: 'Payment not successful'
-      });
+    const admin = getSupabaseAdmin();
+    const { data: transaction, error } = await admin.from('payment_transactions')
+      .select('tx_ref,user_id,status,amount,currency,contribution_id')
+      .eq('tx_ref', txRef).maybeSingle();
+    if (error) throw error;
+    if (!transaction || transaction.user_id !== user.id) return res.status(404).json({ error: 'Payment transaction not found' });
+    if (transaction.status === 'completed') {
+      return res.status(200).json({ success: true, already_finalized: true, contribution_id: transaction.contribution_id });
     }
+
+    const providerData = await verifyChapaTransaction(txRef);
+    if (String(providerData.status).toLowerCase() !== 'success') {
+      return res.status(409).json({ success: false, message: 'Chapa has not confirmed this payment yet' });
+    }
+    const result = await finalizeVerifiedPayment(admin, txRef, providerData);
+    return res.status(200).json({ success: true, message: 'Payment verified', ...result });
   } catch (error) {
-    console.error('Verification error:', error);
-    return res.status(500).json({
-      success: false,
-      error: 'Verification failed'
-    });
+    console.error('Chapa verification failed:', error);
+    return res.status(error.status || 500).json({ success: false, error: error.message || 'Payment verification failed' });
   }
 }
