@@ -375,7 +375,7 @@ declare
   v_ticket_number text;
   v_pool_id text;
 begin
-  if p_city_id is null or p_pool_type not in ('daily','weekly','monthly')
+  if p_city_id is null or p_pool_type is null or p_pool_type not in ('daily','weekly','monthly')
      or p_user_id is null or p_seat_numbers is null
      or cardinality(p_seat_numbers)<1 or cardinality(p_seat_numbers)>50 then
     raise exception 'Invalid City VIP seat reservation';
