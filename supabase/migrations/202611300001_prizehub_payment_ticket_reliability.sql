@@ -143,3 +143,50 @@ as $$
 $$;
 revoke all on function public.get_ticket_verification(uuid) from public, anon, authenticated;
 grant execute on function public.get_ticket_verification(uuid) to service_role;
+
+
+-- Atomically reserve one seat's worth of capacity before sending the user to Chapa.
+create or replace function public.create_pending_chapa_payment(
+  p_tx_ref text,
+  p_user_id uuid,
+  p_pool_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.pools%rowtype;
+  v_amount numeric(14,2);
+  v_used_seats bigint;
+begin
+  select * into v_pool from public.pools where id = p_pool_id for update;
+  if not found or v_pool.status <> 'active' then
+    raise exception 'Pool is not open for payment';
+  end if;
+
+  v_amount := coalesce(v_pool.contribution_amount, v_pool.entry_fee);
+  if v_amount is null or v_amount <= 0 then
+    raise exception 'Pool contribution amount is not configured';
+  end if;
+
+  select
+    (select count(*) from public.contributions c
+      where c.pool_id = p_pool_id and c.status = 'completed')
+    +
+    (select count(*) from public.payment_transactions t
+      where t.pool_id = p_pool_id and t.status = 'pending')
+  into v_used_seats;
+
+  if v_pool.total_seats is not null and v_used_seats >= v_pool.total_seats then
+    raise exception 'No seats remain in this pool';
+  end if;
+
+  insert into public.payment_transactions (tx_ref, user_id, pool_id, amount)
+  values (p_tx_ref, p_user_id, p_pool_id, v_amount);
+
+  return jsonb_build_object('amount', v_amount, 'pool_name', coalesce(v_pool.prize_name, v_pool.name));
+end;
+$$;
+revoke all on function public.create_pending_chapa_payment(text,uuid,uuid) from public, anon, authenticated;
+grant execute on function public.create_pending_chapa_payment(text,uuid,uuid) to service_role;
