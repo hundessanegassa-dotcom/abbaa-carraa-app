@@ -168,7 +168,8 @@ export default function CreateShop() {
                     totalSeats: selected ? String(selected.total_seats) : prev.totalSeats,
                     numberOfWinners: selected ? String(selected.winner_count || 1) : prev.numberOfWinners,
                     prizeValue: selected ? String(selected.prize_amount) : prev.prizeValue,
-                    cashEquivalentValue: selected ? String(selected.prize_amount) : prev.cashEquivalentValue
+                    cashEquivalentValue: selected ? String(selected.cash_equivalent_value || selected.prize_amount) : prev.cashEquivalentValue,
+                    prizeFulfillmentDate: selected ? (selected.prize_fulfillment_date || prev.prizeFulfillmentDate) : prev.prizeFulfillmentDate
                   }));
                 }} required className={inputClass}>
                   <option value="">Select an active admin-configured Merkato offer</option>
