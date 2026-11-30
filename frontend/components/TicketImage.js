@@ -129,7 +129,7 @@ export default function TicketImage({
       const response = await fetch('/api/generate-ticket', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-        body: JSON.stringify({ participantId: contributionId, programType: 'city' })
+        body: JSON.stringify({ participantId: contributionId, programType: poolType })
       });
       const result = await response.json();
       if (!response.ok || !result.imageUrl) throw new Error(result.error || 'Ticket is not available yet');
