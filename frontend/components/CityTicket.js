@@ -16,6 +16,7 @@ export default function CityTicket({
 }) {
   const ticketRef = useRef();
   const [isDownloading, setIsDownloading] = useState(false);
+  const isVerified = type === 'verified' || participant?.payment_status === 'verified';
 
   const formatNumber = (num) => {
     if (!num) return '0';
@@ -23,6 +24,10 @@ export default function CityTicket({
   };
 
   const downloadTicket = async () => {
+    if (!isVerified) {
+      toast.error(language === 'am' ? 'ክፍያው እስኪረጋገጥ ይጠብቁ' : 'Ticket is available after payment verification');
+      return;
+    }
     setIsDownloading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -263,7 +268,7 @@ export default function CityTicket({
       <div className="text-center">
         <button
           onClick={downloadTicket}
-          disabled={isDownloading}
+          disabled={isDownloading || !isVerified}
           className={`${type === 'verified' ? 'bg-gray-700 hover:bg-gray-800' : 'bg-gray-600 hover:bg-gray-700'} text-white px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2 mx-auto disabled:opacity-50 shadow-md`}
         >
           {isDownloading ? (
