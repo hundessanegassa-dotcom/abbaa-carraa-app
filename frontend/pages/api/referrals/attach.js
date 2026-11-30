@@ -12,7 +12,7 @@ export default async function handler(req,res){
     const admin=getSupabaseAdmin();
     const {data:agent,error:agentError}=await admin.from('agents').select('id,user_id,is_approved,verified,status,referral_code').eq('referral_code',code).maybeSingle();
     if(agentError)throw agentError;
-    if(!agent||agent.user_id===user.id||agent.is_approved!==true||agent.verified!==true)return res.status(404).json({error:'Referral code is not active'});
+    if(!agent||agent.user_id===user.id||agent.is_approved!==true)return res.status(404).json({error:'Referral code is not active'});
     const {data:existing,error:existingError}=await admin.from('agent_referrals').select('id,agent_id,referral_code')
       .eq('customer_id',user.id).eq('program_type',programType).eq('is_active',true).limit(1).maybeSingle();
     if(existingError)throw existingError;
