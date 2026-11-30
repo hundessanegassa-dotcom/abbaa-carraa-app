@@ -79,6 +79,14 @@ export default function AuthCallback() {
     
     if (existingProfile) {
       // A partner application must never overwrite the account's primary role.
+      if (role === 'individual' && !existingProfile.agreement_accepted) {
+        await supabase.from('profiles').update({
+          agreement_accepted: true,
+          agreement_accepted_at: new Date().toISOString(),
+          agreement_version: '1.0',
+          updated_at: new Date().toISOString()
+        }).eq('id', session.user.id);
+      }
       return existingProfile;
     }
 
