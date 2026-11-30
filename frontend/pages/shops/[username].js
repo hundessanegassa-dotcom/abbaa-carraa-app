@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
+import ChapaPayment from '../../components/ChapaPayment';
 import Head from 'next/head';
 import Link from 'next/link';
 import { getShopByUsername, joinShop } from '../../lib/shop';
@@ -17,6 +18,7 @@ export default function ShopPage() {
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showDrawModal, setShowDrawModal] = useState(false);
   const [seats, setSeats] = useState([]);
+  const [selectedSeats, setSelectedSeats] = useState([]);
   const [feePaymentReference, setFeePaymentReference] = useState('');
   const [submittingFee, setSubmittingFee] = useState(false);
 
@@ -97,6 +99,12 @@ export default function ShopPage() {
     } finally {
       setSubmittingFee(false);
     }
+  };
+
+  const toggleSeat = seatNumber => {
+    setSelectedSeats(prev => prev.includes(seatNumber)
+      ? prev.filter(number => number !== seatNumber)
+      : [...prev, seatNumber].sort((a, b) => a - b));
   };
 
   const handleBuyTicket = () => {
@@ -247,10 +255,11 @@ export default function ShopPage() {
                 {seats.map(seat => {
                   const taken = seat.status === 'taken';
                   const pending = seat.status === 'reserved' || seat.status === 'pending_payment';
+                  const selected = selectedSeats.includes(seat.seat_number);
                   return (
-                    <div key={seat.seat_number} title={'Seat ' + seat.seat_number + ': ' + seat.status} className={`rounded-md border px-1 py-2 text-center text-xs font-semibold ${taken ? 'bg-gray-800 text-white border-gray-800' : pending ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-green-50 text-green-800 border-green-200'}`}>
+                    <button type="button" key={seat.seat_number} onClick={() => !taken && !pending && toggleSeat(seat.seat_number)} disabled={taken || pending || shop.offers_paused} title={'Seat ' + seat.seat_number + ': ' + seat.status} className={`rounded-md border px-1 py-2 text-center text-xs font-semibold ${selected ? 'bg-blue-700 text-white border-blue-700' : taken ? 'bg-gray-800 text-white border-gray-800' : pending ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-green-50 text-green-800 border-green-200'} disabled:cursor-not-allowed`}>
                       {seat.seat_number}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -260,8 +269,7 @@ export default function ShopPage() {
           </div>
 
           {/* Actions */}
-          {isJoined && (
-            <div className="mt-6 grid grid-cols-2 gap-4">
+          <div className="mt-6 grid grid-cols-2 gap-4">
               <button
                 onClick={handleBuyTicket}
                 disabled={shop.offers_paused}
@@ -275,6 +283,31 @@ export default function ShopPage() {
               >
                 📤 Share Shop
               </button>
+            </div>
+          {showDrawModal && (
+            <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-xl font-bold">Select your seats</h2>
+                  <button type="button" onClick={() => setShowDrawModal(false)} className="text-gray-500 text-2xl">×</button>
+                </div>
+                <p className="text-sm text-gray-600 mb-3">Choose available seat numbers. Reserved and paid seats cannot be selected.</p>
+                <div className="flex flex-wrap gap-3 text-xs mb-3"><span>🟩 Available</span><span>🟦 Selected</span><span>🟨 Reserved</span><span>⬛ Paid</span></div>
+                <div className="grid gap-2 max-h-64 overflow-y-auto" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(38px, 1fr))' }}>
+                  {seats.map(seat => {
+                    const taken = seat.status === 'taken';
+                    const pending = seat.status === 'reserved' || seat.status === 'pending_payment';
+                    const selected = selectedSeats.includes(seat.seat_number);
+                    return <button key={seat.seat_number} type="button" disabled={taken || pending || shop.offers_paused} onClick={() => toggleSeat(seat.seat_number)} className={`rounded border py-2 text-xs font-semibold ${selected ? 'bg-blue-700 text-white' : taken ? 'bg-gray-800 text-white' : pending ? 'bg-amber-100 text-amber-900' : 'bg-green-50 text-green-800'}`}>{seat.seat_number}</button>;
+                  })}
+                </div>
+                <div className="mt-4 border-t pt-4">
+                  <p className="font-semibold">{selectedSeats.length} seat(s) selected • ETB {(selectedSeats.length * Number(shop.contribution_amount || 0)).toLocaleString()}</p>
+                  <div className="mt-3">
+                    {selectedSeats.length > 0 && <ChapaPayment shopId={shop.id} amount={selectedSeats.length * Number(shop.contribution_amount || 0)} seatNumbers={selectedSeats} />}
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>
