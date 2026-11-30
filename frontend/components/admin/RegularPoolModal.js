@@ -297,7 +297,6 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
                     <select name="status" value={formData.status} onChange={handleChange} className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500">
                       <option value="active">🟢 Active</option>
                       <option value="paused">🟡 Paused</option>
-                      <option value="completed">🔴 Completed</option>
                     </select>
                   </div>
                 )}
