@@ -2046,6 +2046,7 @@ for each row execute function public.assign_agent_referral_code();
 update public.agents set referral_code='AG' || upper(substr(encode(gen_random_bytes(6),'hex'),1,8))
 where is_approved=true and (referral_code is null or btrim(referral_code)='');
 
+alter table public.agent_referrals add column if not exists referral_record_id uuid references public.referrals(id);
 create index if not exists agent_referrals_customer_program_idx
   on public.agent_referrals(customer_id,program_type,is_active,assigned_at desc);
 
@@ -2134,13 +2135,24 @@ begin
   );
 
   insert into public.charity_transactions(payment_id,amount,source,user_id,contribution_id,status)
-    values(p_payment_id,v_charity,p_program_type || '_pool_commission',p_user_id,p_payment_id,'pending')
+    values(p_payment_id,v_charity,'contribution_2_percent',p_user_id,p_payment_id,'pending')
     on conflict (payment_id) where payment_id is not null do nothing;
 
   if v_referrer_id is not null and v_referrer_share > 0 then
-    insert into public.referral_earnings(payment_id,user_id,referral_id,type,amount,description)
-      values(p_payment_id,v_referrer_id,v_referral_id,'pool_contribution',v_referrer_share,
-        '50% of post-charity commission on verified ' || p_program_type || ' contribution');
+    if v_referral.referral_record_id is null then
+      select id into v_referral_id from public.referrals
+        where referrer_id=v_referrer_id and referred_user_id=p_user_id
+        order by created_at desc limit 1;
+    else
+      v_referral_id := v_referral.referral_record_id;
+    end if;
+    if v_referral_id is not null then
+      insert into public.referral_earnings(payment_id,user_id,referral_id,type,amount,description)
+        values(p_payment_id,v_referrer_id,v_referral_id,'pool_contribution',v_referrer_share,
+          '50% of post-charity commission on verified ' || p_program_type || ' contribution');
+      update public.referrals set status='confirmed',amount=coalesce(amount,0)+p_amount,confirmed_at=now()
+        where id=v_referral_id;
+    end if;
     insert into public.commissions(payment_id,user_id,pool_id,commission_amount,role,status)
       values(p_payment_id,v_referrer_id,p_pool_id,v_referrer_share,'agent','pending');
     update public.agent_referrals set
