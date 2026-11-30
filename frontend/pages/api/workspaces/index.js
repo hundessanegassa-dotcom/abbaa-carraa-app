@@ -1,0 +1,38 @@
+import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  try {
+    const user = await getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ error: 'Sign in required' });
+    const admin = getSupabaseAdmin();
+    const { data: profile } = await admin.from('profiles').select('role,user_type,full_name').eq('id', user.id).maybeSingle();
+    const { data: adminRecord } = await admin.from('admins').select('user_id').eq('user_id', user.id).eq('is_active', true).maybeSingle();
+    const isAdmin = profile?.role === 'admin' || profile?.user_type === 'admin' || !!adminRecord;
+
+    const roles = [{ role: 'individual', label: 'Individual', href: '/dashboard', active: true }];
+    const applications = [];
+    for (const role of ['agent','vendor','organization']) {
+      const table = role === 'organization' ? 'organizations' : role === 'agent' ? 'agents' : 'vendors';
+      const { data: record } = await admin.from(table).select('*').eq('user_id', user.id).maybeSingle();
+      if (!record) continue;
+      const approved = record.is_approved === true || record.status === 'approved' || record.status === 'active';
+      const { data: acceptance } = await admin.from('legal_acceptances').select('id')
+        .eq('user_id', user.id).eq('agreement_type', role).eq('accepted', true)
+        .order('accepted_at', { ascending: false }).limit(1).maybeSingle();
+      if (approved && acceptance) roles.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/' + role + '/dashboard', active: true });
+      else applications.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/become-' + role, status: record.status || 'pending' });
+    }
+
+    const { data: shops } = await admin.from('shops')
+      .select('id,shop_name,shop_username,status,offers_paused,platform_fee_status')
+      .eq('owner_id', user.id).order('created_at', { ascending: false });
+    if (shops?.length) roles.push({ role: 'shop', label: 'Independent Shops', href: '/shop/dashboard', active: true, count: shops.length });
+    if (isAdmin) roles.push({ role: 'admin', label: 'Platform Admin', href: '/admin/dashboard', active: true });
+
+    return res.status(200).json({ user: { id: user.id, name: profile?.full_name || user.user_metadata?.full_name || user.email }, roles, applications, shops: shops || [] });
+  } catch (error) {
+    console.error('Workspace list failed:', error);
+    return res.status(503).json({ error: 'Workspace information is unavailable' });
+  }
+}
