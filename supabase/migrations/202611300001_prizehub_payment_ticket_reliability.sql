@@ -1055,3 +1055,182 @@ drop policy if exists "Platform admins manage Merkato VIP pools" on public.merka
 create policy "Platform admins manage Merkato VIP pools" on public.merkato_vip_pools
 for all to authenticated using (public.is_current_user_platform_admin())
 with check (public.is_current_user_platform_admin());
+
+
+-- Chapa payments for independent shop seats are isolated from prize-pool payments.
+create table if not exists public.shop_payment_transactions (
+  id uuid primary key default gen_random_uuid(),
+  tx_ref text not null unique,
+  user_id uuid not null references auth.users(id) on delete restrict,
+  shop_id uuid not null references public.shops(id) on delete restrict,
+  amount numeric(14,2) not null check (amount > 0),
+  seat_numbers integer[] not null,
+  status text not null default 'pending' check (status in ('pending','completed','failed')),
+  checkout_url text,
+  provider_reference text,
+  provider_payload jsonb,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '2 hours'),
+  verified_at timestamptz
+);
+alter table public.shop_payment_transactions enable row level security;
+revoke all on public.shop_payment_transactions from anon, authenticated;
+grant all on public.shop_payment_transactions to service_role;
+alter table public.shop_tickets add column if not exists tx_ref text;
+create unique index if not exists shop_tickets_tx_ref_seat_uidx
+  on public.shop_tickets(tx_ref, seat_number) where tx_ref is not null;
+
+create or replace function public.create_pending_shop_payment(
+  p_tx_ref text,
+  p_user_id uuid,
+  p_shop_id uuid,
+  p_seat_numbers integer[]
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_shop public.shops%rowtype;
+  v_selected integer[];
+  v_count integer;
+  v_amount numeric(14,2);
+begin
+  select * into v_shop from public.shops where id = p_shop_id for update;
+  if not found or v_shop.status <> 'active' or coalesce(v_shop.offers_paused, false) then
+    raise exception 'This shop offer is not accepting new payments';
+  end if;
+  if p_seat_numbers is null or cardinality(p_seat_numbers) < 1 then
+    raise exception 'Select at least one seat';
+  end if;
+  if cardinality(p_seat_numbers) <> (select count(distinct x) from unnest(p_seat_numbers) x) then
+    raise exception 'Duplicate seat numbers were supplied';
+  end if;
+
+  update public.shop_seats set status = 'available', reserved_by = null, reserved_until = null
+    where shop_id = p_shop_id and status = 'reserved' and reserved_until <= now();
+
+  select array_agg(seat_number order by seat_number) into v_selected
+    from public.shop_seats
+    where shop_id = p_shop_id and seat_number = any(p_seat_numbers) and status = 'available'
+    for update;
+  if coalesce(cardinality(v_selected), 0) <> cardinality(p_seat_numbers) then
+    raise exception 'One or more selected seats are no longer available';
+  end if;
+
+  v_count := cardinality(v_selected);
+  if v_shop.contribution_amount is null or v_shop.contribution_amount <= 0 then
+    raise exception 'Shop contribution amount is not configured';
+  end if;
+  v_amount := v_shop.contribution_amount * v_count;
+
+  update public.shop_seats set status = 'reserved', reserved_by = p_user_id,
+    reserved_until = now() + interval '2 hours', updated_at = now()
+    where shop_id = p_shop_id and seat_number = any(v_selected);
+
+  insert into public.shop_payment_transactions (tx_ref,user_id,shop_id,amount,seat_numbers)
+    values (p_tx_ref,p_user_id,p_shop_id,v_amount,v_selected);
+  return jsonb_build_object('amount',v_amount,'shop_name',v_shop.shop_name,'seat_numbers',v_selected);
+end;
+$$;
+revoke all on function public.create_pending_shop_payment(text,uuid,uuid,integer[]) from public, anon, authenticated;
+grant execute on function public.create_pending_shop_payment(text,uuid,uuid,integer[]) to service_role;
+
+create or replace function public.finalize_shop_chapa_payment(
+  p_tx_ref text,
+  p_provider_status text,
+  p_provider_amount numeric,
+  p_provider_currency text,
+  p_provider_reference text,
+  p_provider_payload jsonb
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_tx public.shop_payment_transactions%rowtype;
+  v_seat integer;
+  v_ticket_id uuid;
+  v_ticket_number text;
+  v_created integer := 0;
+begin
+  select * into v_tx from public.shop_payment_transactions where tx_ref = p_tx_ref for update;
+  if not found then raise exception 'Unknown shop payment transaction'; end if;
+  if v_tx.status = 'completed' then
+    return jsonb_build_object('success',true,'already_finalized',true,'shop_id',v_tx.shop_id);
+  end if;
+  if p_provider_status <> 'success' or upper(coalesce(p_provider_currency,'')) <> 'ETB'
+     or round(coalesce(p_provider_amount,0),2) <> round(v_tx.amount,2) then
+    update public.shop_payment_transactions set status='failed',
+      provider_reference=p_provider_reference,provider_payload=p_provider_payload where id=v_tx.id;
+    update public.shop_seats set status='available',reserved_by=null,reserved_until=null,updated_at=now()
+      where shop_id=v_tx.shop_id and seat_number=any(v_tx.seat_numbers)
+        and status='reserved' and reserved_by=v_tx.user_id;
+    return jsonb_build_object('success',false,'error','Provider payment status, currency, or amount mismatch');
+  end if;
+
+  for v_seat in select unnest(v_tx.seat_numbers) loop
+    v_ticket_number := 'SHOP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+    insert into public.shop_tickets (
+      shop_id,user_id,seat_number,contribution_amount,payment_status,ticket_number,tx_ref
+    ) values (
+      v_tx.shop_id,v_tx.user_id,v_seat,
+      v_tx.amount / cardinality(v_tx.seat_numbers),'verified',v_ticket_number,v_tx.tx_ref
+    ) returning id into v_ticket_id;
+
+    update public.shop_seats set status='taken',reserved_by=null,reserved_until=null,
+      ticket_id=v_ticket_id,updated_at=now()
+      where shop_id=v_tx.shop_id and seat_number=v_seat
+        and status='reserved' and reserved_by=v_tx.user_id;
+    if not found then raise exception 'Seat reservation changed before payment finalization'; end if;
+    v_created := v_created + 1;
+  end loop;
+
+  update public.shop_payment_transactions set status='completed',
+    provider_reference=p_provider_reference,provider_payload=p_provider_payload,verified_at=now()
+    where id=v_tx.id;
+  return jsonb_build_object('success',true,'shop_id',v_tx.shop_id,'ticket_count',v_created,'seat_numbers',v_tx.seat_numbers);
+end;
+$$;
+revoke all on function public.finalize_shop_chapa_payment(text,text,numeric,text,text,jsonb) from public, anon, authenticated;
+grant execute on function public.finalize_shop_chapa_payment(text,text,numeric,text,text,jsonb) to service_role;
+
+-- Fire the shop platform-fee trigger for both newly verified inserts and later status updates.
+create or replace function public.apply_shop_platform_fee_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_shop public.shops%rowtype;
+  v_config public.shop_fee_config%rowtype;
+  v_collected numeric(14,2);
+  v_target numeric(14,2);
+  v_trigger numeric(14,2);
+  v_fee numeric(14,2);
+begin
+  if new.payment_status <> 'verified' then return new; end if;
+  if tg_op = 'UPDATE' and old.payment_status = 'verified' then return new; end if;
+  select * into v_shop from public.shops where id = new.shop_id for update;
+  if not found or v_shop.total_seats is null or v_shop.contribution_amount is null then return new; end if;
+  select * into v_config from public.shop_fee_config where id = true;
+  v_target := v_shop.contribution_amount * v_shop.total_seats;
+  v_trigger := v_target * coalesce(v_config.trigger_rate, 2) / 100;
+  v_fee := v_target * coalesce(v_config.fee_rate, 2) / 100;
+  select coalesce(sum(contribution_amount), 0) into v_collected
+    from public.shop_tickets where shop_id = new.shop_id and payment_status = 'verified';
+  update public.shops set platform_fee_target=v_target,platform_fee_trigger_amount=v_trigger,platform_fee_amount=v_fee where id=new.shop_id;
+  if v_collected >= v_trigger and not exists (select 1 from public.shop_fee_ledger where shop_id=new.shop_id) then
+    insert into public.shop_fee_ledger (shop_id,offer_target,trigger_amount,fee_amount,verified_collection_at_trigger)
+      values (new.shop_id,v_target,v_trigger,v_fee,v_collected);
+    update public.shops set platform_fee_status='due',platform_fee_due_at=now(),offers_paused=true where id=new.shop_id;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists shop_ticket_fee_trigger on public.shop_tickets;
+create trigger shop_ticket_fee_trigger
+after insert or update of payment_status on public.shop_tickets
+for each row execute function public.apply_shop_platform_fee_trigger();
