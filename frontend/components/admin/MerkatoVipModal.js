@@ -272,6 +272,21 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
                   />
                 </div>
               </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Cash equivalent (ETB)</label>
+                  <input type="number" min="0.01" name="cash_equivalent_value" value={formData.cash_equivalent_value} onChange={handleChange} required className="w-full border rounded-lg px-4 py-2" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Prize fulfillment date</label>
+                  <input type="date" name="prize_fulfillment_date" value={formData.prize_fulfillment_date} onChange={handleChange} required min={new Date().toISOString().slice(0,10)} className="w-full border rounded-lg px-4 py-2" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Number of winners</label>
+                  <input type="number" min="1" max="100" name="winner_count" value={formData.winner_count} onChange={handleChange} required className="w-full border rounded-lg px-4 py-2" />
+                </div>
+              </div>
+              <p className="text-xs text-gray-500 mt-2">The total prize and cash-equivalent values are split equally among the selected winners. The fulfillment date is a published commitment.</p>
 
               {/* ✅ NEW: Flexible Seat Configuration */}
               <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
