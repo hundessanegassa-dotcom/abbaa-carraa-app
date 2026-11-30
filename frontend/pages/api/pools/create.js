@@ -14,7 +14,7 @@ async function getPoolCreatorRoles(admin, userId) {
     if (error) throw error;
     if (data?.is_approved === true || data?.status === 'approved' || data?.status === 'active') {
       const { data: agreement, error: agreementError } = await admin.from('legal_acceptances')
-        .select('id').eq('user_id', userId).eq('agreement_type', role).eq('accepted', true)
+        .select('id').eq('user_id', userId).eq('agreement_type', role).eq('version', '1.1-draft-2026-11-30').eq('accepted', true)
         .order('accepted_at', { ascending: false }).limit(1).maybeSingle();
       if (agreementError) throw agreementError;
       if (agreement) roles.push(role);
