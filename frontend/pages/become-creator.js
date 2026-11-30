@@ -10,24 +10,17 @@ import TopCitySelector from '../components/TopCitySelector';
 
 export default function BecomeCreator() {
   const router = useRouter();
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [checkingStatus, setCheckingStatus] = useState(false);
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+    setLanguage('en');
     checkUser();
   }, []);
 
-  const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
-  };
 
   const checkUser = async () => {
     setLoading(true);
@@ -79,9 +72,6 @@ export default function BecomeCreator() {
                 <span className="font-bold text-white text-lg">Abbaa Carraa</span>
               </Link>
               <div className="flex items-center gap-3">
-                <button onClick={toggleLanguage} className="bg-gray-700 text-white px-3 py-1 rounded-lg text-xs">
-                  {language === 'am' ? '🇬🇧 English' : '🇪🇹 አማርኛ'}
-                </button>
                 <TopCitySelector />
                 {user ? (
                   <Link href="/dashboard" className="text-white hover:text-green-400 text-sm">Dashboard</Link>
