@@ -724,7 +724,8 @@ alter table public.shops
   add column if not exists platform_fee_amount numeric(14,2),
   add column if not exists platform_fee_status text not null default 'not_due',
   add column if not exists platform_fee_due_at timestamptz,
-  add column if not exists offers_paused boolean not null default false;
+  add column if not exists offers_paused boolean not null default false,
+  add column if not exists customer_commission_rate numeric(5,2) not null default 0;
 
 alter table public.shops
   add constraint shops_offer_type_check
