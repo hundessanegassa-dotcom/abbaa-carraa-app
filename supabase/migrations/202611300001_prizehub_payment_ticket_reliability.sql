@@ -868,14 +868,17 @@ begin
   insert into public.shops (
     owner_id, shop_name, shop_username, description, prize_type, prize_value,
     prize_description, city, category, shop_image_url, status, offer_type,
-    contribution_amount, total_seats, number_of_winners, banner_url,
+    contribution_amount, total_seats, number_of_winners, prize_structure, banner_url,
     cash_equivalent_value, prize_fulfillment_date, merkato_area,
     platform_fee_target, platform_fee_trigger_amount, platform_fee_amount
   ) values (
     p_user_id, p_shop_name, lower(p_shop_username), p_description, p_prize_type, p_prize_value,
     p_prize_description, p_city, p_category, p_shop_image_url, 'active', p_offer_type,
-    p_contribution_amount, p_total_seats, p_number_of_winners, p_banner_url,
-    p_cash_equivalent_value, p_prize_fulfillment_date, p_merkato_area,
+    p_contribution_amount, p_total_seats, p_number_of_winners,
+    (select jsonb_agg(jsonb_build_object('rank',n,'prize_amount',p_prize_value/p_number_of_winners,
+      'cash_equivalent_value',p_cash_equivalent_value/p_number_of_winners,
+      'prize_description',p_prize_description) order by n) from generate_series(1,p_number_of_winners) n),
+    p_banner_url,p_cash_equivalent_value, p_prize_fulfillment_date, p_merkato_area,
     p_contribution_amount * p_total_seats,
     (p_contribution_amount * p_total_seats) * 0.02,
     (p_contribution_amount * p_total_seats) * 0.02
@@ -1175,10 +1178,10 @@ begin
   for v_seat in select unnest(v_tx.seat_numbers) loop
     v_ticket_number := 'SHOP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
     insert into public.shop_tickets (
-      shop_id,user_id,seat_number,contribution_amount,payment_status,ticket_number,tx_ref
+      shop_id,user_id,seat_number,contribution_amount,payment_status,ticket_number,ticket_token,tx_ref,verified_at
     ) values (
       v_tx.shop_id,v_tx.user_id,v_seat,
-      v_tx.amount / cardinality(v_tx.seat_numbers),'verified',v_ticket_number,v_tx.tx_ref
+      v_tx.amount / cardinality(v_tx.seat_numbers),'verified',v_ticket_number,gen_random_uuid(),v_tx.tx_ref,now()
     ) returning id into v_ticket_id;
 
     update public.shop_seats set status='taken',reserved_by=null,reserved_until=null,
