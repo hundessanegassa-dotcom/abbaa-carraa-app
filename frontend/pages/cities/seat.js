@@ -131,14 +131,15 @@ export default function CitySeat() {
       
       if (error) throw error;
       
-      // Mark seats as taken in city_vip_seats
+      // Reserve seats until the uploaded payment proof is reviewed
       await supabase
         .from('city_vip_seats')
         .update({
-          status: 'taken',
-          user_id: user.id,
-          reserved_by: null,
-          reserved_until: null
+          status: 'reserved',
+          user_id: null,
+          reserved_by: user.id,
+          reserved_at: new Date().toISOString(),
+          reserved_until: new Date(Date.now() + 15 * 60 * 1000).toISOString()
         })
         .in('seat_number', seats)
         .eq('pool_id', `city_${city}_${selectedType}`);
@@ -223,6 +224,12 @@ export default function CitySeat() {
         .eq('id', participantId);
       
       if (updateError) throw updateError;
+      const { error: reservationError } = await supabase.from('city_vip_seats')
+        .update({ reserved_until: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() })
+        .eq('pool_id', `city_${city}_${selectedType}`)
+        .in('seat_number', selectedSeats)
+        .eq('reserved_by', user.id);
+      if (reservationError) throw reservationError;
       
       const { data: updatedParticipant } = await supabase
         .from('city_vip_participants')
@@ -234,7 +241,7 @@ export default function CitySeat() {
       setShowPayment(false);
       setShowTicket(true);
       
-      toast.success('Payment submitted! Your unverified ticket is ready', { id: loadingToast });
+      toast.success('Payment submitted! Your ticket will be issued after payment verification', { id: loadingToast });
       
     } catch (error) {
       console.error('Payment error:', error);
