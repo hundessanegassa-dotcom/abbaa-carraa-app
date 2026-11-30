@@ -178,56 +178,25 @@ export default function SeatSelector({
 
   const fetchBookedSeats = async () => {
     try {
-      let data = [];
-      
-      if (programType === 'merkato' && tierId) {
-        const { data: d, error } = await supabase
-          .from('merkato_vip_participants')
-          .select('seat_numbers')
-          .eq('tier', tierId)
-          .in('payment_status', ['verified', 'pending_verification']);
-        
-        if (!error && d) data = d;
-      } else if (programType === 'city' && city && tierId) {
-        const { data: d, error } = await supabase
-          .from('city_vip_participants')
-          .select('seat_numbers')
-          .eq('city', city)
-          .eq('tier', tierId)
-          .in('payment_status', ['verified', 'pending_verification']);
-        
-        if (!error && d) data = d;
-      } else if (poolId) {
-        const { data: d, error } = await supabase
-          .from('pool_seats')
-          .select('seat_number, status, reserved_by')
-          .eq('pool_id', poolId);
-        
-        if (!error && d) {
-          const takenSeats = (d || [])
-            .filter(seat => seat.status === 'taken')
-            .map(seat => seat.seat_number);
-          const reservedByOthers = (d || [])
-            .filter(seat => seat.status === 'reserved' && seat.reserved_by !== currentUser?.id)
-            .map(seat => seat.seat_number);
-          const allBooked = [...new Set([...takenSeats, ...reservedByOthers])];
-          
-          setBookedSeats(allBooked);
-          setLoading(false);
-          return;
-        }
-      }
-      
-      const allBookedSeats = [];
-      if (data) {
-        data.forEach(p => {
-          if (p.seat_numbers && Array.isArray(p.seat_numbers)) {
-            allBookedSeats.push(...p.seat_numbers);
-          }
-        });
-      }
-      
-      setBookedSeats([...new Set(allBookedSeats)]);
+      const seatPoolId = poolId || (
+        programType === 'city' ? `city_${city}_${tierId}` :
+        programType === 'merkato' ? `merkato_${tierId}` : null
+      );
+      if (!seatPoolId) throw new Error('Seat inventory is not configured');
+      const viewName = programType === 'city' ? 'city_vip_seat_availability'
+        : programType === 'merkato' ? 'merkato_vip_seat_availability'
+        : 'pool_seat_availability';
+      const { data, error } = await supabase
+        .from(viewName)
+        .select('seat_number,status,reserved_until')
+        .eq('pool_id', seatPoolId);
+      if (error) throw error;
+      const now = Date.now();
+      const booked = (data || [])
+        .filter(seat => seat.status === 'taken' ||
+          (seat.status === 'reserved' && seat.reserved_until && new Date(seat.reserved_until).getTime() > now))
+        .map(seat => seat.seat_number);
+      setBookedSeats([...new Set(booked)]);
       setLoading(false);
     } catch (err) {
       console.error('Fetch booked seats error:', err);
