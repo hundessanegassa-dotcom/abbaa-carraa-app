@@ -48,6 +48,7 @@ export default function CitiesIndex() {
             description: c.description || meta.description || 'Join City VIP and win big!',
             prize: `ETB ${(c.prize_amount || 1000000).toLocaleString()}`,
             bannerUrl: c.banner_url || null,
+            seatInventoryId: 'city_' + cityId + '_' + (c.pool_type || 'daily'),
             color: meta.color || 'from-gray-700 to-gray-900'
           });
         });
@@ -93,7 +94,14 @@ export default function CitiesIndex() {
         });
       }
 
-      setCityPools(Array.from(combinedMap.values()));
+      const cities = await Promise.all(Array.from(combinedMap.values()).map(async city => {
+        try {
+          const response = await fetch('/api/pools/seats?kind=city&id=' + encodeURIComponent(city.seatInventoryId || ('city_' + city.id + '_daily')));
+          const result = response.ok ? await response.json() : { seats: [] };
+          return { ...city, seatInventory: result.seats || [] };
+        } catch { return { ...city, seatInventory: [] }; }
+      }));
+      setCityPools(cities);
     } catch (e) {
       console.error('Error loading city pools:', e);
     } finally {
@@ -202,6 +210,7 @@ export default function CitiesIndex() {
                       <h3 className="font-bold text-xl">{city.name}</h3>
                       <p className="text-sm opacity-90 mb-1">{city.nameEn}</p>
                       <p className="text-xs opacity-80 mt-2 line-clamp-2">{city.description}</p>
+                      <div className="mt-2 max-h-16 overflow-y-auto rounded bg-black/10 p-2 text-[9px] leading-4 font-mono break-words">{city.seatInventory?.length ? city.seatInventory.map(seat => `${seat.seat_number}${seat.status === 'taken' ? '●' : seat.status === 'reserved' ? '◐' : '○'}`).join(' · ') : 'Seat inventory pending initialization'}</div>
                     </div>
                     <div className="mt-4 flex justify-between items-center">
                       <span className="text-[10px] bg-white/20 rounded-full px-2 py-0.5">{city.prize}</span>
