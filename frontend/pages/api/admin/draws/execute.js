@@ -10,12 +10,13 @@ async function isAdmin(admin, userId) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!['GET','POST'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed' });
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
     if (!(await isAdmin(admin, user.id))) return res.status(403).json({ error: 'Platform Admin access required' });
+    if (req.method === 'GET') return res.status(200).json({ isAdmin: true });
 
     const { programType, poolId, cityId, poolType, periodStart } = req.body || {};
     let rpcName;
@@ -39,7 +40,16 @@ export default async function handler(req, res) {
     const { data, error } = await admin.rpc(rpcName, rpcArgs);
     if (error) throw error;
     if (!data?.success) return res.status(409).json({ error: data?.error || 'Draw was not completed' });
-    return res.status(200).json({ success: true, result: data });
+    const winnerIds = programType === 'regular' ? (data.winner_ids || []) : (data.winners || []).map(w => w.user_id);
+    const { data: profiles } = winnerIds.length
+      ? await admin.from('profiles').select('id,full_name,email').in('id', winnerIds)
+      : { data: [] };
+    const profileMap = new Map((profiles || []).map(p => [p.id, p]));
+    const winners = programType === 'regular'
+      ? (await admin.from('pool_winners').select('*').eq('pool_id', poolId).order('winner_rank')).data || []
+      : (data.winners || []);
+    const enrichedWinners = winners.map(w => ({ ...w, ...(profileMap.get(w.user_id) || {}) }));
+    return res.status(200).json({ success: true, result: { ...data, winners: enrichedWinners } });
   } catch (error) {
     console.error('Secure draw execution failed:', error);
     return res.status(409).json({ error: error.message || 'Draw could not be completed' });
