@@ -1,0 +1,33 @@
+import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  try {
+    const user = await getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ error: 'Please sign in to load City VIP seats' });
+    const cityId = String(req.body?.cityId || '').toLowerCase();
+    const poolType = String(req.body?.poolType || '');
+    if (!/^[a-z0-9-]{2,80}$/.test(cityId) || !['daily','weekly','monthly'].includes(poolType)) {
+      return res.status(400).json({ error: 'Invalid City VIP inventory request' });
+    }
+    const admin = getSupabaseAdmin();
+    const { data, error } = await admin.rpc('ensure_city_vip_seat_inventory', {
+      p_city_id: cityId,
+      p_pool_type: poolType
+    });
+    if (error) {
+      const message = String(error.message || '');
+      if (/not active|disabled|invalid seat count|invalid City VIP/i.test(message)) {
+        return res.status(409).json({ error: message });
+      }
+      throw error;
+    }
+    return res.status(200).json({ success: true, seats_created: Number(data || 0) });
+  } catch (error) {
+    console.error('City VIP inventory provisioning failed:', error);
+    return res.status(503).json({ error: 'City VIP seat inventory is unavailable' });
+  }
+}
