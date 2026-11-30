@@ -1,11 +1,24 @@
 // components/PoolCard.js - COMPLETE FIXED with language prop
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function PoolCard({ pool, featured = false, language = 'am' }) {
   const [imageError, setImageError] = useState(false);
+  const [seatInventory, setSeatInventory] = useState([]);
+  const [seatsLoading, setSeatsLoading] = useState(true);
   
   if (!pool) return null;
+
+  useEffect(() => {
+    let active = true;
+    if (!pool.id) return () => { active = false; };
+    fetch('/api/pools/seats?kind=regular&id=' + encodeURIComponent(pool.id))
+      .then(response => response.ok ? response.json() : Promise.reject(new Error('Seat inventory unavailable')))
+      .then(result => { if (active) setSeatInventory(result.seats || []); })
+      .catch(error => { console.warn('Pool seat inventory unavailable:', error.message); if (active) setSeatInventory([]); })
+      .finally(() => { if (active) setSeatsLoading(false); });
+    return () => { active = false; };
+  }, [pool.id]);
 
   const {
     id,
@@ -198,6 +211,21 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
                 <span>🎯</span>
                 <span>{seatCount.toLocaleString()} {language === 'am' ? 'መቀመጫዎች' : 'seats'}</span>
               </div>
+            </div>
+          )}
+
+          {isActive && (
+            <div className="mb-3 rounded-lg border border-gray-200 p-2">
+              <div className="flex justify-between text-[10px] text-gray-500 mb-1">
+                <span>{language === 'am' ? 'የመቀመጫ ሁኔታ' : 'Seat status'}</span>
+                <span>{seatInventory.length ? seatInventory.length.toLocaleString() : seatCount.toLocaleString()} / {seatCount.toLocaleString()}</span>
+              </div>
+              <div className="max-h-28 overflow-y-auto rounded bg-gray-50 p-2 text-[10px] leading-5 font-mono break-words">
+                {seatsLoading ? 'Loading seat numbers…' : seatInventory.length
+                  ? seatInventory.map(seat => `${seat.seat_number}${seat.status === 'taken' ? '●' : seat.status === 'reserved' || seat.status === 'pending_payment' ? '◐' : '○'}`).join(' · ')
+                  : (language === 'am' ? 'የመቀመጫ ዝርዝር ገና አልተጫነም' : 'Seat inventory is not initialized yet')}
+              </div>
+              <p className="text-[9px] text-gray-400 mt-1">○ Available · ◐ Reserved · ● Paid</p>
             </div>
           )}
 
