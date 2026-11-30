@@ -211,40 +211,27 @@ export default function MerkatoVIP() {
   };
 
   const checkVerificationStatus = async () => {
-    if (!participantId || checkingVerification) return;
-    
+    if (!participantId || !user?.id || checkingVerification) return;
     setCheckingVerification(true);
     try {
-      const { data: participant, error } = await supabase
-        .from('merkato_vip_participants')
-        .select('payment_status')
-        .eq('id', participantId)
-        .eq('user_id', user.id)
-        .single();
-
-      if (error) throw error;
-
-      if (participant?.payment_status === 'verified') {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch(`/api/payments/manual/submit?programType=merkato&participantId=${encodeURIComponent(participantId)}`, {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const result = await response.json();
+      if (!response.ok || !result.participant) throw new Error(result.error || 'Could not refresh payment status');
+      if (result.participant && isMounted.current) setParticipantData(result.participant);
+      if (result.participant?.payment_status === 'verified' && isMounted.current && !ticketVerified) {
         setTicketVerified(true);
-        toast.success(
-          language === 'am' 
-            ? '✅ ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ያውርዱ' 
-            : '✅ Your ticket is verified! Download your verified ticket'
-        );
-        const { data: updatedParticipant } = await supabase
-          .from('merkato_vip_participants')
-          .select('*')
-          .eq('id', participantId)
-          .eq('user_id', user.id)
-          .single();
-        if (updatedParticipant) {
-          setParticipantData(updatedParticipant);
-        }
+        toast.success(language === 'am'
+          ? '✅ ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ያውርዱ'
+          : 'Your payment is verified. Your PNG ticket is ready');
       }
     } catch (error) {
       console.error('Error checking verification:', error);
     } finally {
-      setCheckingVerification(false);
+      if (isMounted.current) setCheckingVerification(false);
     }
   };
 
