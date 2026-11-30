@@ -1,6 +1,10 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
 
-const allowedPrograms = new Set(['regular', 'city', 'merkato']);
+const participantTables = {
+  regular: 'regular_pool_participants',
+  city: 'city_vip_participants',
+  merkato: 'merkato_vip_participants'
+};
 
 function validProofPath(programType, userId, participantId, proofPath) {
   if (typeof proofPath !== 'string' || proofPath.length > 500 ||
@@ -13,16 +17,36 @@ function validProofPath(programType, userId, participantId, proofPath) {
     proofPath.startsWith('bank-transfers/' + userId + '_');
 }
 
+async function getOwnedParticipant(admin, programType, participantId, userId) {
+  const { data, error } = await admin.from(participantTables[programType])
+    .select('*').eq('id', participantId).eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+  if (!['GET', 'POST'].includes(req.method)) {
+    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method not allowed' });
   }
   try {
     const user = await getAuthenticatedUser(req);
-    if (!user) return res.status(401).json({ error: 'Please sign in to submit payment proof' });
+    if (!user) return res.status(401).json({ error: 'Please sign in' });
+    const admin = getSupabaseAdmin();
+
+    if (req.method === 'GET') {
+      const programType = String(req.query?.programType || '');
+      const participantId = String(req.query?.participantId || '');
+      if (!participantTables[programType] || !/^[0-9a-f-]{36}$/i.test(participantId)) {
+        return res.status(400).json({ error: 'Invalid participant lookup' });
+      }
+      const participant = await getOwnedParticipant(admin, programType, participantId, user.id);
+      if (!participant) return res.status(404).json({ error: 'Participation record not found' });
+      return res.status(200).json({ participant });
+    }
+
     const { programType, participantId, paymentMethod, reference, proofPath } = req.body || {};
-    if (!allowedPrograms.has(programType) ||
+    if (!participantTables[programType] ||
         !/^[0-9a-f-]{36}$/i.test(String(participantId || '')) ||
         !['telebirr', 'bank_transfer'].includes(paymentMethod) ||
         (reference != null && (typeof reference !== 'string' || reference.length > 120)) ||
@@ -30,7 +54,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid payment proof submission' });
     }
 
-    const admin = getSupabaseAdmin();
     const parts = proofPath.split('/');
     const fileName = parts.pop();
     const folder = parts.join('/');
@@ -59,9 +82,10 @@ export default async function handler(req, res) {
       throw error;
     }
     if (!data?.success) return res.status(409).json({ error: data?.error || 'Payment proof could not be submitted' });
-    return res.status(200).json({ success: true, payment_status: 'pending_verification' });
+    const participant = await getOwnedParticipant(admin, programType, participantId, user.id);
+    return res.status(200).json({ success: true, payment_status: 'pending_verification', participant });
   } catch (error) {
-    console.error('Manual payment proof submission failed:', error);
+    console.error('Manual payment proof request failed:', error);
     return res.status(503).json({ error: 'Payment proof service is unavailable. Please try again or contact support.' });
   }
 }
