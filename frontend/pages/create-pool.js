@@ -26,6 +26,8 @@ export default function CreatePool() {
     city_select: 'Addis Ababa',
     city: 'Addis Ababa',
     image_url: '',
+    cash_equivalent_value: '',
+    prize_fulfillment_date: '',
     end_date: ''
   });
 
@@ -111,6 +113,7 @@ export default function CreatePool() {
 
     const targetAmount = parseFloat(formData.target_amount);
     const contributionAmount = parseFloat(formData.contribution_amount);
+    const cashEquivalentValue = parseFloat(formData.cash_equivalent_value);
     
     if (isNaN(targetAmount) || targetAmount <= 0) {
       toast.error('Please enter a valid target amount');
@@ -120,6 +123,18 @@ export default function CreatePool() {
     
     if (isNaN(contributionAmount) || contributionAmount <= 0) {
       toast.error('Please enter a valid entry fee');
+      setSubmitting(false);
+      return;
+    }
+
+    if (!Number.isFinite(cashEquivalentValue) || cashEquivalentValue <= 0) {
+      toast.error('Enter the guaranteed cash-equivalent value');
+      setSubmitting(false);
+      return;
+    }
+
+    if (!formData.prize_fulfillment_date || new Date(formData.prize_fulfillment_date + 'T00:00:00') < new Date(new Date().toDateString())) {
+      toast.error('Choose a prize fulfillment date that is today or later');
       setSubmitting(false);
       return;
     }
@@ -145,6 +160,8 @@ export default function CreatePool() {
       required_collection: commission.totalCollection,
       gross_commission_amount: commission.grossCommission,
       charity_amount: commission.charityContribution,
+      cash_equivalent_value: cashEquivalentValue,
+      prize_fulfillment_date: formData.prize_fulfillment_date,
       contribution_amount: contributionAmount,
       entry_fee: contributionAmount,
       total_seats: numberOfSeats,
@@ -337,6 +354,18 @@ export default function CreatePool() {
                 )}
               </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Guaranteed cash equivalent (ETB) *</label>
+                <input type="number" min="0.01" step="0.01" name="cash_equivalent_value" value={formData.cash_equivalent_value} onChange={handleChange} placeholder="Cash amount payable instead of the product" className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Guaranteed fulfillment date *</label>
+                <input type="date" name="prize_fulfillment_date" value={formData.prize_fulfillment_date} onChange={handleChange} min={new Date().toISOString().slice(0, 10)} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" required />
+              </div>
+            </div>
+            <p className="text-xs text-gray-500">The winner chooses the advertised product or the cash equivalent. The published value and date are commitments and cannot be reduced after entries open.</p>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
