@@ -227,57 +227,46 @@ export default function Home() {
   const loadData = async () => {
     setLoading(true);
     try {
+      // Load a bounded first page quickly; the rest of the homepage can render
+      // while aggregate counters are fetched independently.
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
         .select('*')
         .eq('status', 'active')
         .order('is_featured', { ascending: false })
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(24);
 
       if (poolsError) throw poolsError;
 
-      const { data: featuredData, error: featuredError } = await supabase
-        .from('pools')
-        .select('*')
-        .eq('status', 'active')
-        .eq('is_featured', true)
-        .order('created_at', { ascending: false })
-        .limit(6);
+      const visiblePools = poolsData || [];
+      setPools(visiblePools);
+      setFeaturedPools(visiblePools.filter(pool => pool.is_featured).slice(0, 6));
+      setLoading(false);
+      setDataLoaded(true);
+      setIsInitialLoad(false);
 
-      if (featuredError) throw featuredError;
+      // Do not hold the page behind secondary statistics requests.
+      const [poolStats, winnerStats, agentStats, raisedStats] = await Promise.all([
+        supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'completed').not('winner_id', 'is', null),
+        supabase.from('agents').select('id', { count: 'exact', head: true }),
+        supabase.from('pools').select('current_amount')
+      ]);
 
-      const { data: allPools, error: statsError } = await supabase
-        .from('pools')
-        .select('status, target_amount, current_amount');
+      const totalRaised = raisedStats.error
+        ? 0
+        : (raisedStats.data || []).reduce((sum, pool) => sum + Number(pool.current_amount || 0), 0);
 
-      if (!statsError && allPools) {
-        const totalRaised = allPools.reduce((sum, p) => sum + (p.current_amount || 0), 0);
-        
-        const { count: winnersCount } = await supabase
-          .from('pools')
-          .select('*', { count: 'exact', head: true })
-          .eq('status', 'completed')
-          .not('winner_id', 'is', null);
-
-        const { count: agentsCount } = await supabase
-          .from('agents')
-          .select('*', { count: 'exact', head: true });
-
-        setStats({
-          total_pools: allPools.length,
-          total_winners: winnersCount || 0,
-          total_agents: agentsCount || 0,
-          total_raised: totalRaised,
-          total_cities: uniqueCities.length
-        });
-      }
-
-      setPools(poolsData || []);
-      setFeaturedPools(featuredData || []);
-      
+      setStats({
+        total_pools: poolStats.count || 0,
+        total_winners: winnerStats.count || 0,
+        total_agents: agentStats.count || 0,
+        total_raised: totalRaised,
+        total_cities: uniqueCities.length
+      });
     } catch (error) {
       console.error('Unable to load homepage data:', error);
-      // Never show sample prizes or invented platform statistics as live data.
       setPools([]);
       setFeaturedPools([]);
       setStats({
@@ -287,7 +276,6 @@ export default function Home() {
         total_raised: 0,
         total_cities: uniqueCities.length
       });
-    } finally {
       setLoading(false);
       setDataLoaded(true);
       setIsInitialLoad(false);
