@@ -74,6 +74,7 @@ declare
   v_entropy bytea;
   v_entropy_log text := '';
   v_first_index integer;
+  v_first_selection_index integer;
   v_first_contribution uuid;
   v_first_seat integer;
   v_first_user uuid;
@@ -118,8 +119,12 @@ begin
   end if;
 
   if v_pool.winner_prizes is null then
-    select jsonb_agg(round(v_pool.target_amount / v_winner_count, 2) order by n)
-      into v_prizes from generate_series(1, v_winner_count) n;
+    select jsonb_agg(
+      case
+        when n < v_winner_count then round(v_pool.target_amount / v_winner_count, 2)
+        else v_pool.target_amount - (round(v_pool.target_amount / v_winner_count, 2) * (v_winner_count - 1))
+      end order by n
+    ) into v_prizes from generate_series(1, v_winner_count) n;
   else
     if jsonb_typeof(v_pool.winner_prizes) <> 'array'
        or jsonb_array_length(v_pool.winner_prizes) <> v_winner_count then
@@ -170,6 +175,7 @@ begin
     v_prize := (v_prizes ->> (i - 1))::numeric;
 
     if i = 1 then
+      v_first_selection_index := v_first_index;
       v_first_contribution := v_winner_contribution;
       v_first_seat := v_winner_seat;
       v_first_user := v_winner_user;
