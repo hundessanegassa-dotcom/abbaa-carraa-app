@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/router';
 import toast from 'react-hot-toast';
 import ImageUpload from '../components/ImageUpload';
+import ThreeDBannerUpload from '../components/ThreeDBannerUpload';
 import { calculateCommission, calculatePoolSeats } from '../lib/commission';
 
 export async function getServerSideProps() {
@@ -26,6 +27,7 @@ export default function CreatePool() {
     city_select: 'Addis Ababa',
     city: 'Addis Ababa',
     image_url: '',
+    banner_url: '',
     cash_equivalent_value: '',
     prize_fulfillment_date: '',
     end_date: ''
@@ -168,6 +170,7 @@ export default function CreatePool() {
       current_amount: 0,
       category: formData.category,
       image_url: formData.image_url,
+      banner_url: formData.banner_url,
       end_date: formData.end_date,
       status: 'active',
       created_by: user.id,
@@ -231,6 +234,7 @@ export default function CreatePool() {
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-5">
+            <ThreeDBannerUpload city="General" poolType="regular" existingBannerUrl={formData.banner_url} onBannerUploaded={url => setFormData(prev => ({ ...prev, banner_url: url }))} title="Regular Pool Banner" />
             <ImageUpload 
               onUpload={handleImageUpload} 
               currentImage={formData.image_url}
