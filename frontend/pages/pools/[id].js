@@ -109,9 +109,20 @@ export default function PoolDetails() {
         return;
       }
 
+      const configuredSeats = Number(
+        poolData.total_seats ||
+        Math.max(
+          10,
+          Math.floor(
+            (Number(poolData.target_amount || 0) * 1.2) /
+            Number(poolData.entry_fee || poolData.ticket_price || 10)
+          ) || 10
+        )
+      );
+
       if (isMounted.current) {
         setPool(poolData);
-        setAvailableSeatsCount(Number(poolData.total_seats || 0));
+        setAvailableSeatsCount(configuredSeats);
       }
 
       // Seat inventory may not have been initialized yet. In that case,
@@ -124,7 +135,7 @@ export default function PoolDetails() {
 
       if (!seatsError && Array.isArray(seats) && seats.length > 0 && isMounted.current) {
         const taken = seats.filter(seat => ['taken', 'reserved', 'pending_verification'].includes(seat.status)).length;
-        setAvailableSeatsCount(Math.max(0, Number(poolData.total_seats || seats.length) - taken));
+        setAvailableSeatsCount(Math.max(0, configuredSeats - taken));
       }
     } catch (error) {
       console.error('Error loading pool:', error);
