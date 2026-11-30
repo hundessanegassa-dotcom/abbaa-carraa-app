@@ -153,17 +153,40 @@ export default function MerkatoVIP() {
 
   const fetchDbPools = async () => {
     try {
-      const { data, error } = await supabase
-        .from('pools')
-        .select('*')
-        .eq('category', 'merkato_vip')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
-      if (!error && data) {
-        setDbPools(data);
-      }
+      const [legacyResult, configuredResult] = await Promise.all([
+        supabase.from('pools').select('*').eq('category', 'merkato_vip').eq('status', 'active').order('created_at', { ascending: false }),
+        supabase.from('merkato_vip_pools').select('*').eq('status', 'active').order('created_at', { ascending: false })
+      ]);
+      if (legacyResult.error) console.warn('Legacy Merkato pool lookup:', legacyResult.error.message);
+      if (configuredResult.error) console.warn('Configured Merkato pool lookup:', configuredResult.error.message);
+
+      const legacy = (legacyResult.data || []).map(pool => ({
+        ...pool,
+        title_en: pool.prize_name,
+        title_am: pool.prize_name,
+        entry_fee: pool.entry_fee || pool.contribution_amount,
+        banner_url: pool.banner_url,
+        category: 'merkato_vip',
+        seat_inventory_kind: 'regular',
+        seat_inventory_id: pool.id
+      }));
+      const configured = (configuredResult.data || []).map(pool => ({
+        ...pool,
+        prize_name: pool.name,
+        title_en: pool.name,
+        title_am: pool.name,
+        entry_fee: pool.contribution_amount,
+        target_amount: pool.prize_amount,
+        current_amount: pool.total_collected || 0,
+        banner_url: pool.banner_url,
+        category: 'merkato_vip',
+        seat_inventory_kind: 'merkato',
+        seat_inventory_id: 'merkato_' + pool.tier,
+        tier: pool.tier
+      }));
+      setDbPools([...configured, ...legacy]);
     } catch (e) {
-      console.error(e);
+      console.error('Merkato pool loading failed:', e);
     }
   };
 
@@ -415,20 +438,24 @@ export default function MerkatoVIP() {
               target_amount: pool.target_amount,
               current_amount: pool.current_amount || 0,
               image_url: pool.image_url || 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&q=80&w=800',
+              banner_url: pool.banner_url,
+              seat_inventory_kind: pool.seat_inventory_kind,
+              seat_inventory_id: pool.seat_inventory_id,
               category: 'merkato_vip'
             };
             return (
               <div
                 key={pool.id}
                 onClick={() => {
-                  setSelectedTierId(pool.id);
+                  setSelectedTierId(pool.tier || pool.id);
                   setSelectedTier({
-                    id: pool.id,
+                    id: pool.tier || pool.id,
                     labelEn: pool.prize_name,
                     labelAm: pool.prize_name,
                     contribution: pool.entry_fee,
                     prize: pool.target_amount,
-                    seats: pool.total_seats || 2400
+                    seats: pool.total_seats || 2400,
+                    banner_url: pool.banner_url
                   });
                   setShowTiers(false);
                   setShowSeats(true);
