@@ -28,7 +28,7 @@ export default function PoolDetails() {
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
   const [paymentReference, setPaymentReference] = useState('');
   const [availableSeatsCount, setAvailableSeatsCount] = useState(0);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   
   // Ticket verification states
   const [ticketVerified, setTicketVerified] = useState(false);
@@ -37,10 +37,8 @@ export default function PoolDetails() {
 
   // Load language preference
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+    setLanguage('en');
   }, []);
 
   // Pool calculations
