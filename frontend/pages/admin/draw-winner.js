@@ -33,42 +33,23 @@ export default function DrawWinner() {
   
   // Pool types configuration
   const poolTypes = {
-    daily: { name: 'Daily Millionaire', contribution: 500, prize: 1000000, icon: '⭐', color: 'from-yellow-500 to-orange-600' },
-    weekly: { name: 'Weekly Mega Winner', contribution: 2500, prize: 10000000, icon: '🏆', color: 'from-purple-500 to-pink-600' },
-    monthly: { name: 'Monthly Winner', contribution: 5000, prize: 40000000, icon: '👑', color: 'from-green-600 to-teal-700' }
+    daily: { name: 'Daily', icon: '⭐', color: 'from-yellow-500 to-orange-600' },
+    weekly: { name: 'Weekly', icon: '🏆', color: 'from-purple-500 to-pink-600' },
+    monthly: { name: 'Monthly', icon: '👑', color: 'from-green-600 to-teal-700' }
   };
 
-  // Check admin access
+  // Check admin access through a server-side role check.
   useEffect(() => {
     const checkAdmin = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) {
-          router.push('/login');
-          return;
-        }
-        setUser(user);
-        
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle();
-        setProfile(profile);
-        
-        const { data: adminRecord } = await supabase
-          .from('admins')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq('is_active', true)
-          .maybeSingle();
-        
-        if (profile?.role !== 'admin' && !adminRecord) {
-          toast.error('Admin access required');
-          router.push('/');
-          return;
-        }
-        
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) { router.push('/login'); return; }
+        setUser(session.user);
+        const response = await fetch('/api/admin/draws/execute', {
+          headers: { Authorization: 'Bearer ' + session.access_token }
+        });
+        if (!response.ok) { toast.error('Platform Admin access required'); router.push('/'); return; }
+        setProfile({ role: 'admin' });
         setIsAdmin(true);
         await loadAllData();
       } catch (error) {
@@ -79,7 +60,6 @@ export default function DrawWinner() {
         setLoading(false);
       }
     };
-    
     checkAdmin();
   }, [router]);
 
@@ -102,144 +82,106 @@ export default function DrawWinner() {
 
   const loadMerkatoPools = async () => {
     try {
-      const { data, error } = await supabase
-        .from('merkato_vip_pools')
-        .select('*')
-        .eq('status', 'active')
-        .order('draw_time', { ascending: true });
-      
-      if (!error && data) {
-        setMerkatoPools(data);
-      }
+      const response = await fetch('/api/merkato/pools');
+      if (!response.ok) throw new Error('Merkato pools unavailable');
+      const result = await response.json();
+      setMerkatoPools(result.configured || []);
     } catch (error) {
       console.error('Error loading Merkato pools:', error);
+      setMerkatoPools([]);
     }
   };
 
   const loadCityData = async () => {
     try {
-      const { data: participants, error } = await supabase
-        .from('city_vip_participants')
-        .select('*')
-        .eq('payment_status', 'verified')
-        .neq('is_winner', true);
-      
-      if (error) throw error;
-      
-      // Group by city
+      const response = await fetch('/api/cities/config');
+      if (!response.ok) throw new Error('City VIP configuration unavailable');
+      const result = await response.json();
+      const configRows = result.configs || [];
       const cityMap = new Map();
-      participants.forEach(p => {
-        if (!cityMap.has(p.city)) {
-          cityMap.set(p.city, {
-            city: p.city,
-            participants: [],
-            daily: { count: 0, total: 0 },
-            weekly: { count: 0, total: 0 },
-            monthly: { count: 0, total: 0 }
-          });
-        }
-        
-        const cityData = cityMap.get(p.city);
-        cityData.participants.push(p);
-        
-        if (p.pool_type === 'daily') {
-          cityData.daily.count++;
-          cityData.daily.total += p.contribution_amount;
-        } else if (p.pool_type === 'weekly') {
-          cityData.weekly.count++;
-          cityData.weekly.total += p.contribution_amount;
-        } else if (p.pool_type === 'monthly') {
-          cityData.monthly.count++;
-          cityData.monthly.total += p.contribution_amount;
-        }
-      });
-      
-      const cityList = Array.from(cityMap.values());
-      setCities(cityList);
-      
-      // Calculate stats
       const stats = {};
-      cityList.forEach(city => {
-        stats[city.city] = {
-          daily: city.daily.count,
-          weekly: city.weekly.count,
-          monthly: city.monthly.count,
-          total: city.participants.length
+      configRows.forEach(config => {
+        if (!cityMap.has(config.city_id)) cityMap.set(config.city_id, { city: config.city_id, cityName: config.city_name });
+        if (!stats[config.city_id]) stats[config.city_id] = {};
+        stats[config.city_id][config.pool_type] = {
+          total_seats: config.total_seats || 0,
+          contribution: config.contribution_amount || 0,
+          prize: config.prize_amount || 0,
+          number_of_winners: config.number_of_winners || 1
         };
       });
+      setCities(Array.from(cityMap.values()));
       setCityStats(stats);
-      
     } catch (error) {
       console.error('Error loading city data:', error);
-      toast.error('Failed to load city data');
+      setCities([]);
+      setCityStats({});
     }
   };
 
   const loadRegularPools = async () => {
     try {
-      const { data, error } = await supabase
-        .from('pools')
-        .select('*')
-        .eq('status', 'active')
-        .not('winner_id', 'is', null);
-      
-      if (!error && data) {
-        setRegularPools(data);
-      }
+      const { data, error } = await supabase.from('pools').select('*')
+        .eq('status', 'active').is('winner_id', null).order('created_at', { ascending: false });
+      if (error) throw error;
+      setRegularPools(data || []);
     } catch (error) {
       console.error('Error loading regular pools:', error);
+      setRegularPools([]);
     }
   };
 
-  const drawMerkatoWinner = async () => {
-    toast.error('Merkato draws are temporarily disabled until the audited multi-winner draw migration is installed.');
-  };
-
-  const drawCityWinner = async () => {
-    toast.error('City VIP draws are temporarily disabled until the audited multi-winner draw migration is installed.');
-  };
-
-  const drawRegularWinner = async () => {
-    if (!selectedPool?.id) {
-      toast.error('Please select a regular pool');
-      return;
-    }
+  const executeSecureDraw = async payload => {
     setDrawing(true);
-    const toastId = toast.loading('Running audited server-side draw...');
+    const toastId = toast.loading('Running secure, audited draw...');
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !session?.access_token) throw new Error('Please sign in again');
-      const response = await fetch('/api/admin/pools/draw', {
+      const response = await fetch('/api/admin/draws/execute', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + session.access_token
-        },
-        body: JSON.stringify({ poolId: selectedPool.id })
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify(payload)
       });
       const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || 'Audited draw could not be completed');
-      setWinner({
-        user_id: result.winner_id,
-        prize: selectedPool.target_amount,
-        poolName: selectedPool.prize_name || selectedPool.name,
-        ticketNumber: result.ticket_number || result.winning_seat_number || 'Audited result'
-      });
-      setShowWinnerDetails({
-        winner: { user_id: result.winner_id },
-        prize: selectedPool.target_amount,
-        poolName: selectedPool.prize_name || selectedPool.name,
-        audit: result
-      });
-      toast.success('Audited draw completed. Review the published audit record.', { id: toastId });
-      await loadRegularPools();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Draw could not be completed');
+      const draw = result.result;
+      const first = draw.winners?.[0] || {};
+      const winnerView = {
+        user_id: first.user_id,
+        user_name: first.full_name || first.user_name || 'Winner',
+        user_email: first.email || first.user_email || '',
+        prize: Number(first.prize_amount || selectedPool?.prize_amount || selectedPool?.target_amount || 0),
+        poolName: selectedPool?.name || selectedPool?.prize_name || (selectedProgram === 'city' ? selectedCity : 'PrizeHub Pool'),
+        ticketNumber: first.ticket_number || first.seat_number || draw.winning_seat_numbers?.[0] || 'Verified seat'
+      };
+      setWinner(winnerView);
+      setShowWinnerDetails({ winner: winnerView, winners: draw.winners || [], audit: draw, prize: winnerView.prize, poolName: winnerView.poolName });
+      toast.success('Secure draw completed. Review the winner list and audit evidence.', { id: toastId });
+      await loadAllData();
     } catch (error) {
-      console.error('Audited draw failed:', error);
+      console.error('Secure draw failed:', error);
       toast.error(error.message || 'Draw could not be completed', { id: toastId });
     } finally {
       setDrawing(false);
       setShowConfirm(false);
     }
+  };
+
+  const drawMerkatoWinner = async () => {
+    if (!selectedPool?.id) { toast.error('Please select a Merkato pool'); return; }
+    await executeSecureDraw({ programType: 'merkato', poolId: selectedPool.id });
+  };
+
+  const drawCityWinner = async () => {
+    if (!selectedCity) { toast.error('Please select a city'); return; }
+    const config = cityStats[selectedCity]?.[selectedPoolType];
+    if (!config) { toast.error('This city has no active configuration for the selected period'); return; }
+    await executeSecureDraw({ programType: 'city', cityId: selectedCity, poolType: selectedPoolType });
+  };
+
+  const drawRegularWinner = async () => {
+    if (!selectedPool?.id) { toast.error('Please select a regular pool'); return; }
+    await executeSecureDraw({ programType: 'regular', poolId: selectedPool.id });
   };
 
   const executeDraw = () => {
@@ -326,7 +268,7 @@ export default function DrawWinner() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">Select City</label>
                   <select onChange={(e) => setSelectedCity(e.target.value)} className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-purple-500">
                     <option value="">-- Select a city --</option>
-                    {cities.map(city => (<option key={city.city} value={city.city}>🏙️ {city.city} ({cityStats[city.city]?.total || 0} participants)</option>))}
+                    {cities.map(city => (<option key={city.city} value={city.city}>🏙️ {city.cityName || city.city}</option>))}
                   </select>
                 </div>
                 <div className="mb-6">
@@ -335,8 +277,8 @@ export default function DrawWinner() {
                     {Object.entries(poolTypes).map(([type, config]) => (
                       <button key={type} onClick={() => setSelectedPoolType(type)} className={`p-3 rounded-xl text-center transition ${selectedPoolType === type ? `bg-gradient-to-r ${config.color} text-white shadow-lg` : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                         <div className="text-2xl">{config.icon}</div><div className="font-bold text-sm">{config.name}</div>
-                        <div className="text-xs mt-1">{cityStats[selectedCity]?.[type] || 0} participants</div>
-                        <div className="text-xs font-semibold mt-1">{formatNumber(config.prize)} ETB</div>
+                        <div className="text-xs mt-1">{cityStats[selectedCity]?.[type]?.total_seats || 0} configured seats</div>
+                        <div className="text-xs font-semibold mt-1">{formatNumber(cityStats[selectedCity]?.[type]?.prize || 0)} ETB</div>
                       </button>
                     ))}
                   </div>
