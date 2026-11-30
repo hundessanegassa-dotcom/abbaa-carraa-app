@@ -1568,16 +1568,21 @@ export default function AdminDashboard() {
 
   async function toggleFeaturedPool(poolId, isFeatured) {
     try {
-      await supabase
-        .from('pools')
-        .update({ is_featured: !isFeatured })
-        .eq('id', poolId);
-      
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/pools/feature', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ poolId, featured: !isFeatured, featureNote: 'Featured by Platform Admin' })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Feature update failed');
       toast.success(`Pool ${!isFeatured ? 'featured' : 'removed'}`);
       loadAllPools();
       loadFeaturedPools();
-    } catch (error) { 
-      toast.error('Failed to update featured status'); 
+    } catch (error) {
+      console.error('Pool feature update failed:', error);
+      toast.error(error.message || 'Failed to update featured status');
     }
   }
 
