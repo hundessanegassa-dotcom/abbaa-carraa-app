@@ -13,9 +13,14 @@ export default async function handler(req, res) {
 
     const ids = pools.map(pool => pool.id);
     const { data: contributions, error: contributionError } = await admin.from('contributions')
-      .select('pool_id,amount,status,user_id')
+      .select('pool_id,amount,status,user_id,seat_numbers')
       .in('pool_id', ids);
     if (contributionError) throw contributionError;
+
+    const { data: manualParticipants, error: manualError } = await admin.from('regular_pool_participants')
+      .select('pool_id,contribution_amount,payment_status,user_id,seat_numbers')
+      .in('pool_id', ids).eq('payment_status','verified');
+    if (manualError) throw manualError;
 
     let preferredCategories = [];
     if (user) {
@@ -32,6 +37,13 @@ export default async function handler(req, res) {
       current.verifiedCount += 1;
       current.verifiedCollection += Number(contribution.amount || 0);
       stats.set(contribution.pool_id, current);
+    }
+
+    for (const participant of manualParticipants || []) {
+      const current = stats.get(participant.pool_id) || { verifiedCount: 0, verifiedCollection: 0 };
+      current.verifiedCount += Array.isArray(participant.seat_numbers) && participant.seat_numbers.length ? participant.seat_numbers.length : 1;
+      current.verifiedCollection += Number(participant.contribution_amount || 0);
+      stats.set(participant.pool_id, current);
     }
 
     const now = Date.now();
