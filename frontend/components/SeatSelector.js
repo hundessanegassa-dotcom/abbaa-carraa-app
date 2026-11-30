@@ -229,100 +229,16 @@ export default function SeatSelector({
     }
   };
 
+  // Seat selection stays local; the page's authenticated API reserves the full set atomically on confirmation.
   const reserveSeatsInDB = async (seatNumbers) => {
-    if (!currentUser) return false;
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-    
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(poolId);
-    if (!isUuid) {
-      console.warn('ℹ️ Mock/Fallback pool ID, reserving seat in memory state');
-      return true;
-    }
-
-    try {
-      if (poolId) {
-        for (const seatNumber of seatNumbers) {
-          const { error } = await supabase
-            .from('pool_seats')
-            .upsert({
-              pool_id: poolId,
-              seat_number: seatNumber,
-              user_id: currentUser.id,
-              reserved_by: currentUser.id,
-              status: 'reserved',
-              reserved_until: expiresAt,
-              reserved_at: new Date().toISOString()
-            }, { onConflict: 'pool_id, seat_number' });
-          
-          if (error) return false;
-        }
-      } else {
-        const poolIdText = poolId || `${programType}_${tierId}_${city || 'default'}`;
-        const reservations = seatNumbers.map(seatNumber => ({
-          pool_id: poolIdText,
-          seat_number: seatNumber,
-          user_id: currentUser.id,
-          expires_at: expiresAt,
-          created_at: new Date().toISOString()
-        }));
-        
-        const { error } = await supabase
-          .from('vip_seat_reservations')
-          .upsert(reservations, { onConflict: 'pool_id, seat_number' });
-        
-        if (error && error.code !== '42P01') return false;
-      }
-      
-      if (reservationTimer) clearTimeout(reservationTimer);
-      const timer = setTimeout(() => {
-        releaseUserReservations();
-        toast.warning(
-          language === 'am' 
-            ? 'የመቀመጫ ምርጫዎ ጊዜ አልቋል' 
-            : 'Your seat reservation has expired',
-          { duration: 5000 }
-        );
-        onCancel?.();
-      }, 10 * 60 * 1000);
-      setReservationTimer(timer);
-      
-      return true;
-    } catch (error) {
-      console.error('Error reserving seats:', error);
-      return false;
-    }
+    if (!currentUser || !Array.isArray(seatNumbers) || seatNumbers.length === 0) return false;
+    return seatNumbers.every(seatNumber => !bookedSeats.includes(seatNumber));
   };
 
   const releaseUserReservations = async () => {
-    if (!currentUser) return;
-    
-    try {
-      if (poolId) {
-        await supabase
-          .from('pool_seats')
-          .update({
-            status: 'available',
-            user_id: null,
-            reserved_by: null,
-            reserved_at: null,
-            reserved_until: null
-          })
-          .eq('pool_id', poolId)
-          .eq('reserved_by', currentUser.id)
-          .eq('status', 'reserved');
-      } else {
-        const poolIdText = poolId || `${programType}_${tierId}_${city || 'default'}`;
-        await supabase
-          .from('vip_seat_reservations')
-          .delete()
-          .eq('user_id', currentUser.id)
-          .eq('pool_id', poolIdText);
-      }
-      setReservedSeats([]);
-      setSelectedSeats([]);
-    } catch (error) {
-      console.error('Error releasing reservations:', error);
-    }
+    if (reservationTimer) clearTimeout(reservationTimer);
+    setReservedSeats([]);
+    setSelectedSeats([]);
   };
 
   const handleSeatClick = async (seatNum) => {
@@ -338,21 +254,9 @@ export default function SeatSelector({
     const isSelected = selectedSeats.includes(seatNum);
     
     if (isSelected) {
-      // Release seat
-      if (poolId) {
-        await supabase
-          .from('pool_seats')
-          .update({
-            status: 'available',
-            user_id: null,
-            reserved_by: null,
-            reserved_at: null,
-            reserved_until: null
-          })
-          .eq('pool_id', poolId)
-          .eq('seat_number', seatNum)
-          .eq('reserved_by', currentUser.id);
-      } else {
+      setSelectedSeats(selectedSeats.filter(s => s !== seatNum));
+      setReservedSeats(reservedSeats.filter(s => s !== seatNum));
+    } else {
         const poolIdText = poolId || `${programType}_${tierId}_${city || 'default'}`;
         await supabase
           .from('vip_seat_reservations')
@@ -379,8 +283,8 @@ export default function SeatSelector({
         setReservedSeats([...reservedSeats, seatNum]);
         toast.success(
           language === 'am' 
-            ? `መቀመጫ ${seatNum} ለ10 ደቂቃ ተይዟል` 
-            : `Seat ${seatNum} reserved for 10 minutes`
+            ? `መቀመጫ ${seatNum} ተመርጧል` 
+            : `Seat ${seatNum} selected`
         );
       } else {
         toast.error(
