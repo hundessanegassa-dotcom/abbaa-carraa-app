@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import ChapaPayment from '../../components/ChapaPayment';
 import Head from 'next/head';
-import Link from 'next/link';
 import { getShopByUsername, joinShop } from '../../lib/shop';
 import toast from 'react-hot-toast';
 
