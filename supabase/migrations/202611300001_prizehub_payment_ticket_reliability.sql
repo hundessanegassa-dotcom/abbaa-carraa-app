@@ -1330,3 +1330,96 @@ alter table public.pools
   add column if not exists gross_commission_amount numeric(14,2),
   add column if not exists charity_amount numeric(14,2),
   add column if not exists net_commission_amount numeric(14,2);
+
+
+-- Include both Chapa contributions and admin-verified legacy bank-transfer entries
+-- in the same seat-weighted regular pool draw.
+create or replace function public.execute_pool_draw(p_pool_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.pools%rowtype;
+  v_ticket_ids uuid[];
+  v_seat_numbers integer[];
+  v_count integer;
+  v_limit numeric;
+  v_candidate numeric;
+  v_entropy bytea;
+  v_index integer;
+  v_winner_entry uuid;
+  v_winner_seat integer;
+  v_winner_user uuid;
+  v_hash text;
+begin
+  select * into v_pool from public.pools where id=p_pool_id for update;
+  if not found then raise exception 'Pool not found'; end if;
+  if v_pool.status <> 'active' then raise exception 'Pool is not active'; end if;
+  if exists (select 1 from public.pool_draw_audits where pool_id=p_pool_id) then raise exception 'A draw has already been recorded for this pool'; end if;
+  if coalesce(v_pool.current_amount,0) < coalesce(v_pool.required_collection,v_pool.target_amount*1.2) then
+    raise exception 'Pool has not reached its required collection';
+  end if;
+
+  select array_agg(e.entry_id order by e.entry_id,e.seat_number),
+         array_agg(e.seat_number order by e.entry_id,e.seat_number)
+    into v_ticket_ids,v_seat_numbers
+  from (
+    select c.id as entry_id,c.user_id,s.seat_number
+    from public.contributions c
+    cross join lateral unnest(c.seat_numbers) as s(seat_number)
+    where c.pool_id=p_pool_id and c.status='completed'
+      and c.ticket_number is not null and c.ticket_token is not null
+    union all
+    select r.id as entry_id,r.user_id,s.seat_number
+    from public.regular_pool_participants r
+    cross join lateral unnest(r.seat_numbers) as s(seat_number)
+    where r.pool_id=p_pool_id and r.payment_status='verified'
+      and r.ticket_number is not null and r.ticket_token is not null
+  ) e;
+
+  v_count := coalesce(array_length(v_ticket_ids,1),0);
+  if v_count < 1 then raise exception 'No verified paid seats are eligible'; end if;
+  v_limit := floor(4294967296::numeric/v_count)*v_count;
+  loop
+    v_entropy := gen_random_bytes(4);
+    v_candidate := get_byte(v_entropy,0)::numeric*16777216
+      + get_byte(v_entropy,1)::numeric*65536
+      + get_byte(v_entropy,2)::numeric*256
+      + get_byte(v_entropy,3)::numeric;
+    exit when v_candidate < v_limit;
+  end loop;
+  v_index := mod(v_candidate,v_count)::integer;
+  v_winner_entry := v_ticket_ids[v_index+1];
+  v_winner_seat := v_seat_numbers[v_index+1];
+
+  select user_id into v_winner_user from public.contributions where id=v_winner_entry;
+  if not found then
+    select user_id into v_winner_user from public.regular_pool_participants where id=v_winner_entry;
+  end if;
+  select encode(digest(string_agg(x.entry_id::text || ':' || x.seat_number::text,',' order by x.ord),'sha256'),'hex')
+    into v_hash
+    from unnest(v_ticket_ids,v_seat_numbers) with ordinality as x(entry_id,seat_number,ord);
+
+  insert into public.pool_draw_audits (
+    pool_id,eligible_contribution_ids,eligible_seat_numbers,eligible_ticket_count,
+    eligible_set_sha256,entropy_hex,selection_index,winning_contribution_id,
+    winning_seat_number,winner_user_id
+  ) values (
+    p_pool_id,v_ticket_ids,v_seat_numbers,v_count,v_hash,encode(v_entropy,'hex'),
+    v_index,v_winner_entry,v_winner_seat,v_winner_user
+  );
+  update public.pools set winner_id=v_winner_user,status='completed',lifecycle_status='completed'
+    where id=p_pool_id;
+  return jsonb_build_object(
+    'success',true,'pool_id',p_pool_id,'winner_id',v_winner_user,
+    'winning_entry_id',v_winner_entry,'winning_seat_number',v_winner_seat,
+    'eligible_ticket_count',v_count,'eligible_set_sha256',v_hash,
+    'entropy_hex',encode(v_entropy,'hex'),'selection_index',v_index,
+    'algorithm','pgcrypto-gen_random_bytes-uint32-rejection-v1'
+  );
+end;
+$$;
+revoke all on function public.execute_pool_draw(uuid) from public, anon, authenticated;
+grant execute on function public.execute_pool_draw(uuid) to service_role;
