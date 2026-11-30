@@ -978,3 +978,14 @@ end;
 $$;
 revoke all on function public.mark_shop_platform_fee_paid(uuid,text,uuid) from public, anon, authenticated;
 grant execute on function public.mark_shop_platform_fee_paid(uuid,text,uuid) to service_role;
+
+
+alter table public.city_vip_participants
+  add column if not exists verified_by uuid references auth.users(id),
+  add column if not exists reference text;
+alter table public.merkato_vip_participants
+  add column if not exists verified_by uuid references auth.users(id),
+  add column if not exists reference text;
+alter table public.regular_pool_participants
+  add column if not exists verified_by uuid references auth.users(id),
+  add column if not exists reference text;
