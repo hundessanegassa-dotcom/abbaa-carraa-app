@@ -97,6 +97,7 @@ export default function PoolDetails() {
         .from('regular_pool_participants')
         .select('payment_status')
         .eq('id', participantId)
+        .eq('user_id', user?.id)
         .single();
 
       if (error) throw error;
@@ -619,7 +620,9 @@ export default function PoolDetails() {
                   <button onClick={handleCloseTicket} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
                 </div>
                 <div className="p-6">
-                  <TicketImage
+                  {ticketVerified ? (
+                  <div>
+                    <TicketImage
                     participant={participantData}
                     pool={{
                       prize_name: pool.prize_name,
@@ -642,7 +645,17 @@ export default function PoolDetails() {
                       );
                     }}
                     onClose={handleCloseTicket}
-                  />
+                    />
+                  
+                  </div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-center">
+                      <div className="text-3xl mb-2">⏳</div>
+                      <p className="font-semibold text-amber-900">Payment proof submitted — awaiting admin verification</p>
+                      <p className="text-sm text-amber-800 mt-1">Your official downloadable PNG ticket will become available only after payment is verified.</p>
+                      <p className="text-xs text-amber-700 mt-2">Reference: {participantData.reference || 'Not provided'}</p>
+                    </div>
+                  )}
                   
                   {!ticketVerified && paymentSubmitted && (
                     <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
