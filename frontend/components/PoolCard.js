@@ -9,7 +9,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
   
   useEffect(() => {
     let active = true;
-    if (!pool.id) return () => { active = false; };
+    if (!pool?.id) return () => { active = false; };
     fetch('/api/pools/seats?kind=regular&id=' + encodeURIComponent(pool.id))
       .then(response => response.ok ? response.json() : Promise.reject(new Error('Seat inventory unavailable')))
       .then(result => { if (active) setSeatInventory(result.seats || []); })
