@@ -114,6 +114,14 @@ export default function Login() {
 
       if (error) throw error;
 
+      if (typeof window !== 'undefined' && localStorage.getItem('pendingIndividualAgreement') === 'true' && data.session?.access_token) {
+        const acceptance = await fetch('/api/legal/accept', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token },
+          body: JSON.stringify({ agreementType: 'individual', version: '1.0' })
+        });
+        if (acceptance.ok) localStorage.removeItem('pendingIndividualAgreement');
+      }
 
       toast.success('Welcome back!');
       const redirectPath = redirect || '/dashboard';
