@@ -98,7 +98,10 @@ export default function CitySeat() {
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'City seat inventory is unavailable');
-        if (!cancelled) setShowSeatSelector(true);
+        if (!cancelled) {
+          setPoolInfo(current => current ? { ...current, totalSeats: Number(result.total_seats) || current.totalSeats } : current);
+          setShowSeatSelector(true);
+        }
       } catch (error) {
         console.error('City seat inventory load failed:', error);
         if (!cancelled) toast.error(error.message || 'Could not load City VIP seats');
