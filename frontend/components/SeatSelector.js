@@ -243,57 +243,28 @@ export default function SeatSelector({
 
   const handleSeatClick = async (seatNum) => {
     if (bookedSeats.includes(seatNum)) {
-      toast.error(
-        language === 'am' 
-          ? `መቀመጫ ${seatNum} ተይዟል` 
-          : `Seat ${seatNum} is already taken`
-      );
+      toast.error(language === 'am' ? `መቀመጫ ${seatNum} ተይዟል` : `Seat ${seatNum} is already taken`);
       return;
     }
-    
-    const isSelected = selectedSeats.includes(seatNum);
-    
-    if (isSelected) {
+    if (selectedSeats.includes(seatNum)) {
       setSelectedSeats(selectedSeats.filter(s => s !== seatNum));
       setReservedSeats(reservedSeats.filter(s => s !== seatNum));
+      return;
+    }
+    if (selectedSeats.length >= maxSeats) {
+      toast.error(language === 'am'
+        ? `እስከ ${maxSeats} መቀመጫዎች ብቻ መምረጥ ይችላሉ`
+        : `You can only select up to ${maxSeats} seats`);
+      return;
+    }
+    const success = await reserveSeatsInDB([seatNum]);
+    if (success) {
+      setSelectedSeats([...selectedSeats, seatNum]);
+      setReservedSeats([...reservedSeats, seatNum]);
+      toast.success(language === 'am' ? `መቀመጫ ${seatNum} ተመርጧል` : `Seat ${seatNum} selected`);
     } else {
-        const poolIdText = poolId || `${programType}_${tierId}_${city || 'default'}`;
-        await supabase
-          .from('vip_seat_reservations')
-          .delete()
-          .eq('pool_id', poolIdText)
-          .eq('seat_number', seatNum)
-          .eq('user_id', currentUser.id);
-      }
-      setSelectedSeats(selectedSeats.filter(s => s !== seatNum));
-      setReservedSeats(reservedSeats.filter(s => s !== seatNum));
-    } else {
-      if (selectedSeats.length >= maxSeats) {
-        toast.error(
-          language === 'am' 
-            ? `እስከ ${maxSeats} መቀመጫዎች ብቻ መምረጥ ይችላሉ` 
-            : `You can only select up to ${maxSeats} seats`
-        );
-        return;
-      }
-      
-      const success = await reserveSeatsInDB([seatNum]);
-      if (success) {
-        setSelectedSeats([...selectedSeats, seatNum]);
-        setReservedSeats([...reservedSeats, seatNum]);
-        toast.success(
-          language === 'am' 
-            ? `መቀመጫ ${seatNum} ተመርጧል` 
-            : `Seat ${seatNum} selected`
-        );
-      } else {
-        toast.error(
-          language === 'am' 
-            ? `መቀመጫ ${seatNum} አይገኝም` 
-            : `Seat ${seatNum} is no longer available`
-        );
-        await fetchBookedSeats();
-      }
+      toast.error(language === 'am' ? `መቀመጫ ${seatNum} አይገኝም` : `Seat ${seatNum} is no longer available`);
+      await fetchBookedSeats();
     }
   };
 
