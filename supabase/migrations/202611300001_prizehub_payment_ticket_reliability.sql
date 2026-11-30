@@ -1618,6 +1618,8 @@ create table if not exists public.city_vip_draws (
   id uuid primary key default gen_random_uuid(),
   city_id text not null,
   pool_type text not null,
+  period_start date not null,
+  period_end date not null,
   drawn_at timestamptz not null default now(),
   winner_id uuid references auth.users(id),
   winner_email text,
@@ -1634,7 +1636,7 @@ create table if not exists public.city_vip_draws (
   selection_indices integer[] not null default '{}',
   winners jsonb not null default '[]'::jsonb,
   algorithm text,
-  unique(city_id,pool_type)
+  unique(city_id,pool_type,period_start)
 );
 alter table public.city_vip_draws enable row level security;
 revoke all on public.city_vip_draws from anon, authenticated;
