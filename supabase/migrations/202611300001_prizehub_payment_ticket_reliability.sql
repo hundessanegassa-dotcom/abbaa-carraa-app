@@ -2021,3 +2021,146 @@ revoke insert,update,delete on public.winner_fulfillments from anon,authenticate
 grant all on public.winner_fulfillments to service_role;
 create index if not exists winner_fulfillments_user_status_idx
   on public.winner_fulfillments(user_id,status);
+
+
+-- Agent referral links are issued only to approved agents.
+alter table public.agents add column if not exists referral_code text;
+create unique index if not exists agents_referral_code_uidx
+  on public.agents(referral_code) where referral_code is not null;
+create or replace function public.assign_agent_referral_code()
+returns trigger
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if new.is_approved = true and (new.referral_code is null or btrim(new.referral_code)='') then
+    new.referral_code := 'AG' || upper(substr(encode(gen_random_bytes(6),'hex'),1,8));
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists agents_assign_referral_code on public.agents;
+create trigger agents_assign_referral_code
+before insert or update of is_approved on public.agents
+for each row execute function public.assign_agent_referral_code();
+update public.agents set referral_code='AG' || upper(substr(encode(gen_random_bytes(6),'hex'),1,8))
+where is_approved=true and (referral_code is null or btrim(referral_code)='');
+
+create index if not exists agent_referrals_customer_program_idx
+  on public.agent_referrals(customer_id,program_type,is_active,assigned_at desc);
+
+alter table public.commissions add column if not exists payment_id uuid;
+alter table public.referral_earnings add column if not exists payment_id uuid;
+alter table public.platform_earnings add column if not exists payment_id uuid;
+alter table public.charity_transactions add column if not exists payment_id uuid;
+create unique index if not exists commissions_payment_uidx on public.commissions(payment_id) where payment_id is not null;
+create unique index if not exists referral_earnings_payment_uidx on public.referral_earnings(payment_id) where payment_id is not null;
+create unique index if not exists platform_earnings_payment_uidx on public.platform_earnings(payment_id) where payment_id is not null;
+create unique index if not exists charity_transactions_payment_uidx on public.charity_transactions(payment_id) where payment_id is not null;
+
+create table if not exists public.pool_financial_allocations (
+  id uuid primary key default gen_random_uuid(),
+  payment_id uuid not null unique,
+  pool_id uuid references public.pools(id),
+  program_type text not null,
+  participant_user_id uuid not null references auth.users(id),
+  referral_id uuid references public.agent_referrals(id),
+  referrer_id uuid references auth.users(id),
+  paid_amount numeric(14,2) not null,
+  gross_commission numeric(14,2) not null,
+  charity_amount numeric(14,2) not null,
+  net_commission numeric(14,2) not null,
+  referrer_share numeric(14,2) not null,
+  platform_share numeric(14,2) not null,
+  created_at timestamptz not null default now()
+);
+alter table public.pool_financial_allocations enable row level security;
+revoke all on public.pool_financial_allocations from anon,authenticated;
+grant all on public.pool_financial_allocations to service_role;
+
+create or replace function public.allocate_pool_commission(
+  p_payment_id uuid,
+  p_pool_id uuid,
+  p_user_id uuid,
+  p_amount numeric,
+  p_program_type text default 'regular',
+  p_city_code text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_referral public.agent_referrals%rowtype;
+  v_referral_id uuid;
+  v_referrer_id uuid;
+  v_gross numeric(14,2);
+  v_charity numeric(14,2);
+  v_net numeric(14,2);
+  v_referrer_share numeric(14,2);
+  v_platform_share numeric(14,2);
+begin
+  if p_amount is null or p_amount <= 0 then raise exception 'Invalid contribution amount'; end if;
+  if exists(select 1 from public.pool_financial_allocations where payment_id=p_payment_id) then
+    return (select jsonb_build_object('success',true,'already_allocated',true,'allocation_id',id)
+      from public.pool_financial_allocations where payment_id=p_payment_id);
+  end if;
+
+  select * into v_referral from public.agent_referrals
+    where customer_id=p_user_id and is_active=true
+      and (program_type is null or program_type=p_program_type or program_type='all')
+      and (pool_id is null or pool_id=p_pool_id)
+      and (city_code is null or city_code=p_city_code)
+      and agent_id is not null and agent_id<>p_user_id
+    order by assigned_at desc limit 1 for update;
+  if found then
+    v_referral_id := v_referral.id;
+    v_referrer_id := v_referral.agent_id;
+  end if;
+
+  -- The paid amount includes prize value plus 20% gross commission.
+  v_gross := round(p_amount * (20.0/120.0),2);
+  v_charity := round(v_gross * 0.02,2);
+  v_net := v_gross - v_charity;
+  v_referrer_share := case when v_referrer_id is not null then round(v_net*0.50,2) else 0 end;
+  v_platform_share := v_net - v_referrer_share;
+
+  insert into public.pool_financial_allocations(
+    payment_id,pool_id,program_type,participant_user_id,referral_id,referrer_id,
+    paid_amount,gross_commission,charity_amount,net_commission,referrer_share,platform_share
+  ) values(
+    p_payment_id,p_pool_id,p_program_type,p_user_id,v_referral_id,v_referrer_id,
+    p_amount,v_gross,v_charity,v_net,v_referrer_share,v_platform_share
+  );
+
+  insert into public.charity_transactions(payment_id,amount,source,user_id,contribution_id,status)
+    values(p_payment_id,v_charity,p_program_type || '_pool_commission',p_user_id,p_payment_id,'pending')
+    on conflict (payment_id) where payment_id is not null do nothing;
+
+  if v_referrer_id is not null and v_referrer_share > 0 then
+    insert into public.referral_earnings(payment_id,user_id,referral_id,type,amount,description)
+      values(p_payment_id,v_referrer_id,v_referral_id,'pool_contribution',v_referrer_share,
+        '50% of post-charity commission on verified ' || p_program_type || ' contribution');
+    insert into public.commissions(payment_id,user_id,pool_id,commission_amount,role,status)
+      values(p_payment_id,v_referrer_id,p_pool_id,v_referrer_share,'agent','pending');
+    update public.agent_referrals set
+      first_contribution_amount=coalesce(first_contribution_amount,p_amount),
+      total_contribution_amount=coalesce(total_contribution_amount,0)+p_amount,
+      last_activity_at=now()
+    where id=v_referral_id;
+  end if;
+
+  insert into public.platform_earnings(payment_id,pool_id,amount,rate,source,status)
+    values(p_payment_id,p_pool_id,v_platform_share,
+      case when p_amount>0 then round((v_platform_share/p_amount)*100,4) else 0 end,
+      p_program_type || '_pool_commission','pending');
+
+  return jsonb_build_object(
+    'success',true,'gross_commission',v_gross,'charity_amount',v_charity,
+    'net_commission',v_net,'referrer_share',v_referrer_share,
+    'platform_share',v_platform_share,'referrer_id',v_referrer_id
+  );
+end;
+$$;
+revoke all on function public.allocate_pool_commission(uuid,uuid,uuid,numeric,text,text) from public,anon,authenticated;
+grant execute on function public.allocate_pool_commission(uuid,uuid,uuid,numeric,text,text) to service_role;
