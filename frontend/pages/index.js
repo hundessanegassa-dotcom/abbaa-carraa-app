@@ -225,7 +225,11 @@ export default function Home() {
   }, [isInTelegram, telegramUser]);
 
   const loadData = async () => {
-    setLoading(true);
+    // Render the static hero/navigation immediately; data should enhance the
+    // page rather than block the entire first paint.
+    setLoading(false);
+    setDataLoaded(true);
+    setIsInitialLoad(false);
     try {
       // Load a bounded first page quickly; the rest of the homepage can render
       // while aggregate counters are fetched independently.
