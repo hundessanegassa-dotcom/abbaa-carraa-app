@@ -86,7 +86,7 @@ export default function MerkatoPayment() {
           seat_numbers: seatNumbersArray,
           payment_proof_url: paymentSubmission.paymentProofUrl,
           reference: paymentSubmission.reference || null,
-          payment_method: paymentSubmission.paymentMethod || null
+          payment_method: paymentSubmission.paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr'
         })
         .eq('id', participant)
         .eq('user_id', user.id)
