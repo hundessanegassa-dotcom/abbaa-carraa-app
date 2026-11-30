@@ -27,20 +27,11 @@ export default function CitiesPage() {
   const fetchAdminCityVipPools = async () => {
     setLoading(true);
     try {
-      // Fetch configs from city_vip_config
-      const { data: configData, error: configError } = await supabase
-        .from('city_vip_config')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-
-      // Fetch active pools with category 'city_vip'
-      const { data: poolsData, error: poolsError } = await supabase
-        .from('pools')
-        .select('*')
-        .eq('category', 'city_vip')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
+      const response = await fetch('/api/cities/config');
+      if (!response.ok) throw new Error('Could not load City VIP configuration');
+      const cityResult = await response.json();
+      const configData = cityResult.configs || [];
+      const poolsData = cityResult.pools || [];
 
       const combinedMap = new Map();
 
