@@ -45,6 +45,12 @@ function MyApp({ Component, pageProps }) {
   const router = useRouter();
   const isMobile = useMediaQuery('(max-width: 768px)');
 
+  useEffect(() => {
+    localStorage.setItem('appLanguage', 'en');
+    localStorage.setItem('language', 'en');
+    i18n.changeLanguage('en');
+  }, []);
+
   // ✅ Telegram WebApp Auto-Login
   useEffect(() => {
     if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
