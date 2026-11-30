@@ -577,8 +577,8 @@ begin
 
   v_pool_id:='city_'||p_city_id||'_'||p_pool_type;
   insert into public.city_vip_seats(pool_id,seat_number,status)
-    select v_pool_id,seat_no,'available'
-    from generate_series(1,v_total) as seat_no
+    select v_pool_id,seat_number,'available'
+    from generate_series(1,v_total) as g(seat_number)
     on conflict (pool_id,seat_number) do nothing;
   get diagnostics v_inserted=row_count;
   return v_inserted;
