@@ -87,7 +87,7 @@ begin
           provider_reference = p_provider_reference,
           provider_payload = p_provider_payload
       where id = v_tx.id;
-    raise exception 'Provider payment status, currency, or amount mismatch';
+    return jsonb_build_object('success', false, 'error', 'Provider payment status, currency, or amount mismatch');
   end if;
 
   v_ticket_number := 'PH-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
