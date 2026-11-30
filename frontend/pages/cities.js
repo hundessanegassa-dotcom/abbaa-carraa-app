@@ -55,6 +55,7 @@ export default function CitiesPage() {
             slogan: c.description || meta.slogan || 'Join City VIP and win big!',
             prize: `ETB ${(c.prize_amount || 1000000).toLocaleString()}`,
             bannerUrl: c.banner_url || null,
+            seatInventoryId: 'city_' + cityId + '_' + (c.pool_type || 'daily'),
             contribution: c.contribution_amount || 500,
             color: meta.color || 'from-gray-700 to-gray-900',
             icon: meta.icon || '🏙️',
@@ -106,7 +107,14 @@ export default function CitiesPage() {
         });
       }
 
-      setAdminCities(Array.from(combinedMap.values()));
+      const cities = await Promise.all(Array.from(combinedMap.values()).map(async city => {
+        try {
+          const response = await fetch('/api/pools/seats?kind=city&id=' + encodeURIComponent(city.seatInventoryId || ('city_' + city.id + '_daily')));
+          const result = response.ok ? await response.json() : { seats: [] };
+          return { ...city, seatInventory: result.seats || [] };
+        } catch { return { ...city, seatInventory: [] }; }
+      }));
+      setAdminCities(cities);
     } catch (e) {
       console.error('Error fetching admin city VIP pools:', e);
     } finally {
@@ -163,6 +171,7 @@ export default function CitiesPage() {
           )}
           <div className="p-5">
             <p className="text-sm text-gray-700 mb-3 line-clamp-2">{city.slogan}</p>
+            <div className="max-h-16 overflow-y-auto rounded bg-gray-50 p-2 text-[9px] leading-4 font-mono break-words">{city.seatInventory?.length ? city.seatInventory.map(seat => `${seat.seat_number}${seat.status === 'taken' ? '●' : seat.status === 'reserved' ? '◐' : '○'}`).join(' · ') : 'Seat inventory pending initialization'}</div>
             <div className="flex justify-around text-center text-xs mb-4">
               <div>
                 <p className="font-bold text-gray-800">{city.businesses}</p>
