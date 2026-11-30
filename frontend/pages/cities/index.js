@@ -2,7 +2,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
 import { getCityData } from '../../lib/cityData';
 
 export default function CitiesIndex() {
