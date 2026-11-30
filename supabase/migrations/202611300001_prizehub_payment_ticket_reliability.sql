@@ -36,7 +36,8 @@ create table if not exists public.payment_transactions (
   provider_payload jsonb,
   contribution_id uuid references public.contributions(id),
   created_at timestamptz not null default now(),
-  verified_at timestamptz
+  verified_at timestamptz,
+  expires_at timestamptz not null default (now() + interval '15 minutes')
 );
 
 alter table public.payment_transactions enable row level security;
@@ -171,12 +172,16 @@ begin
     raise exception 'Pool contribution amount is not configured';
   end if;
 
+  update public.payment_transactions
+    set status = 'failed'
+    where pool_id = p_pool_id and status = 'pending' and expires_at <= now();
+
   select
     (select count(*) from public.contributions c
       where c.pool_id = p_pool_id and c.status = 'completed')
     +
     (select count(*) from public.payment_transactions t
-      where t.pool_id = p_pool_id and t.status = 'pending')
+      where t.pool_id = p_pool_id and t.status = 'pending' and t.expires_at > now())
   into v_used_seats;
 
   if v_pool.total_seats is not null and v_used_seats >= v_pool.total_seats then
