@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/router';
 import toast from 'react-hot-toast';
 import ImageUpload from '../components/ImageUpload';
+import { calculateCommission, calculatePoolSeats } from '../lib/commission';
 
 export async function getServerSideProps() {
   return { props: {} };
@@ -131,11 +132,10 @@ export default function CreatePool() {
     }
 
     const isAdmin = profile?.user_type === 'admin';
-    const totalCommission = targetAmount * 0.20;
-    const creatorCommission = targetAmount * (isAdmin ? 0.20 : 0.10);
-    const platformCommission = targetAmount * (isAdmin ? 0 : 0.10);
-    const totalCollection = targetAmount + totalCommission;
-    const numberOfSeats = Math.ceil(targetAmount / contributionAmount);
+    const commission = calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type);
+    const seatPlan = calculatePoolSeats(targetAmount, contributionAmount);
+    const totalCollection = seatPlan.totalCollection;
+    const numberOfSeats = seatPlan.seats;
 
     const poolData = {
       name: formData.prize_name,
@@ -144,18 +144,14 @@ export default function CreatePool() {
       target_amount: targetAmount,
       contribution_amount: contributionAmount,
       entry_fee: contributionAmount,
-      number_of_seats: numberOfSeats,
-      total_collection: totalCollection,
+      total_seats: numberOfSeats,
       current_amount: 0,
       category: formData.category,
-      city: finalCity,
       image_url: formData.image_url,
       end_date: formData.end_date,
       status: 'active',
       created_by: user.id,
-      creator_role: profile?.user_type,
-      commission_rate: isAdmin ? 20 : 10,
-      platform_rate: isAdmin ? 0 : 10,
+      admin_commission_rate: 20,
       created_at: new Date().toISOString()
     };
 
@@ -187,13 +183,12 @@ export default function CreatePool() {
 
   const targetAmount = parseFloat(formData.target_amount) || 0;
   const isAdmin = profile?.user_type === 'admin';
-  const totalCommission = targetAmount * 0.20;
-  const creatorCommission = targetAmount * (isAdmin ? 0.20 : 0.10);
-  const platformCommission = targetAmount * (isAdmin ? 0 : 0.10);
-  const totalCollection = targetAmount + totalCommission;
-  const numberOfSeats = targetAmount > 0 && parseFloat(formData.contribution_amount) > 0 
-    ? Math.ceil(targetAmount / parseFloat(formData.contribution_amount)) 
-    : 0;
+  const commission = targetAmount > 0 ? calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type) : null;
+  const seatPlan = targetAmount > 0 && parseFloat(formData.contribution_amount) > 0
+    ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount))
+    : { seats: 0, totalCollection: 0, requiredCollection: 0, overage: 0 };
+  const totalCollection = seatPlan.totalCollection;
+  const numberOfSeats = seatPlan.seats;
 
   if (loading) {
     return (
@@ -211,10 +206,7 @@ export default function CreatePool() {
           <div className="bg-gradient-to-r from-green-600 to-teal-500 p-6 text-white">
             <h1 className="text-2xl font-bold">Create Prize Pool</h1>
             <p className="text-sm opacity-90 mt-1">
-              {profile?.user_type === 'agent' && 'As an Agent, you earn 10% commission'}
-              {profile?.user_type === 'vendor' && 'As a Vendor, you earn 10% commission'}
-              {profile?.user_type === 'organization' && 'As an Organization, you earn 10% commission'}
-              {profile?.user_type === 'admin' && 'As an Admin, you earn 20% commission'}
+              Create a transparent prize pool. Referral earnings are allocated only on eligible, verified referrals.
             </p>
           </div>
 
@@ -366,12 +358,12 @@ export default function CreatePool() {
                     <span className="font-bold text-green-600">ETB {targetAmount.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Your commission ({isAdmin ? 20 : 10}%):</span>
-                    <span className="font-bold text-yellow-600">ETB {creatorCommission.toLocaleString()}</span>
+                    <span>Gross commission (20%):</span>
+                    <span className="font-bold text-yellow-600">ETB {commission?.grossCommission.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Platform fee:</span>
-                    <span className="font-bold text-blue-600">ETB {platformCommission.toLocaleString()}</span>
+                    <span>Charity (2% of commission):</span>
+                    <span className="font-bold text-blue-600">ETB {commission?.charityContribution.toLocaleString() || '0'}</span>
                   </div>
                   <div className="border-t pt-2 mt-2">
                     <div className="flex justify-between">
@@ -380,7 +372,8 @@ export default function CreatePool() {
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">💚 2% supports kidney & heart disease</p>
+                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. Charity is funded from commission, not the winner's prize. Eligible referral earnings are calculated separately from verified contributions.</p>
+                <p className="text-xs text-gray-500 mt-1">Required pool collection: ETB {(commission?.totalCollection || 0).toLocaleString()} before seat-rounding; seat plan: ETB {totalCollection.toLocaleString()} ({seatPlan.overage.toLocaleString()} ETB rounding difference).</p>
               </div>
             )}
 
