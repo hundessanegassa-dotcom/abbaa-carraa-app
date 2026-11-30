@@ -1,0 +1,153 @@
+-- Atomic manual payment verification for Regular, City VIP and Merkato VIP.
+-- Install only after migrations 001 and 003 have been reviewed on staging.
+create or replace function public.verify_manual_pool_payment(
+  p_program_type text,
+  p_participant_id uuid,
+  p_admin_id uuid,
+  p_approved boolean
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid;
+  v_pool_id uuid;
+  v_amount numeric(14,2);
+  v_seats integer[];
+  v_status text;
+  v_ticket_token uuid;
+  v_city text;
+  v_pool_type text;
+  v_tier text;
+  v_seat_pool_id text;
+  v_updated integer;
+  v_allocation jsonb;
+begin
+  if p_program_type not in ('regular','city','merkato') then
+    raise exception 'Unsupported manual payment program';
+  end if;
+  if p_participant_id is null or p_admin_id is null or p_approved is null then
+    raise exception 'Missing manual payment verification details';
+  end if;
+
+  if p_program_type='regular' then
+    select user_id,pool_id,contribution_amount,coalesce(seat_numbers,'{}'::integer[]),
+           payment_status,ticket_token
+      into v_user_id,v_pool_id,v_amount,v_seats,v_status,v_ticket_token
+      from public.regular_pool_participants
+      where id=p_participant_id
+      for update;
+  elsif p_program_type='city' then
+    select user_id,contribution_amount,coalesce(seat_numbers,'{}'::integer[]),
+           payment_status,ticket_token,city,pool_type
+      into v_user_id,v_amount,v_seats,v_status,v_ticket_token,v_city,v_pool_type
+      from public.city_vip_participants
+      where id=p_participant_id
+      for update;
+  else
+    select user_id,contribution_amount,coalesce(seat_numbers,'{}'::integer[]),
+           payment_status,ticket_token,tier
+      into v_user_id,v_amount,v_seats,v_status,v_ticket_token,v_tier
+      from public.merkato_vip_participants
+      where id=p_participant_id
+      for update;
+  end if;
+
+  if not found then raise exception 'Participant payment record not found'; end if;
+  if v_user_id is null or v_amount is null or v_amount<=0 then
+    raise exception 'Participant payment record is incomplete';
+  end if;
+
+  if v_status='verified' then
+    if p_approved then
+      return jsonb_build_object('success',true,'already_verified',true,'ticket_token',v_ticket_token);
+    end if;
+    raise exception 'Verified payment cannot be rejected here; use audited reversal process';
+  end if;
+  if v_status not in ('pending','pending_verification') then
+    raise exception 'Only pending payment proofs can be reviewed';
+  end if;
+  if p_approved and cardinality(v_seats)<1 then
+    raise exception 'No reserved seats are linked to this payment';
+  end if;
+
+  if p_program_type='regular' then
+    update public.regular_pool_participants
+      set payment_status=case when p_approved then 'verified' else 'rejected' end,
+          status=case when p_approved then 'active' else 'cancelled' end,
+          verified_at=case when p_approved then coalesce(verified_at,now()) else verified_at end,
+          verified_by=case when p_approved then p_admin_id else verified_by end,
+          ticket_token=case when p_approved then coalesce(ticket_token,gen_random_uuid()) else ticket_token end
+      where id=p_participant_id;
+    update public.pool_seats
+      set status=case when p_approved then 'taken' else 'available' end,
+          user_id=case when p_approved then v_user_id else null end,
+          reserved_by=null,reserved_until=null,reserved_at=null,
+          updated_at=now()
+      where pool_id=v_pool_id and seat_number=any(v_seats) and reserved_by=v_user_id;
+    get diagnostics v_updated=row_count;
+  elsif p_program_type='city' then
+    update public.city_vip_participants
+      set payment_status=case when p_approved then 'verified' else 'rejected' end,
+          status=case when p_approved then 'active' else 'cancelled' end,
+          verified_at=case when p_approved then coalesce(verified_at,now()) else verified_at end,
+          verified_by=case when p_approved then p_admin_id else verified_by end,
+          ticket_token=case when p_approved then coalesce(ticket_token,gen_random_uuid()) else ticket_token end
+      where id=p_participant_id;
+    v_seat_pool_id:='city_'||v_city||'_'||coalesce(v_pool_type,'daily');
+    update public.city_vip_seats
+      set status=case when p_approved then 'taken' else 'available' end,
+          user_id=case when p_approved then v_user_id else null end,
+          reserved_by=null,reserved_until=null,reserved_at=null
+      where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=v_user_id;
+    get diagnostics v_updated=row_count;
+  else
+    update public.merkato_vip_participants
+      set payment_status=case when p_approved then 'verified' else 'rejected' end,
+          status=case when p_approved then 'active' else 'cancelled' end,
+          verified_at=case when p_approved then coalesce(verified_at,now()) else verified_at end,
+          verified_by=case when p_approved then p_admin_id else verified_by end,
+          ticket_token=case when p_approved then coalesce(ticket_token,gen_random_uuid()) else ticket_token end
+      where id=p_participant_id;
+    v_seat_pool_id:='merkato_'||coalesce(v_tier,'daily');
+    update public.merkato_vip_seats
+      set status=case when p_approved then 'taken' else 'available' end,
+          user_id=case when p_approved then v_user_id else null end,
+          reserved_by=null,reserved_until=null,reserved_at=null
+      where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=v_user_id;
+    get diagnostics v_updated=row_count;
+  end if;
+
+  if cardinality(v_seats)>0 and v_updated<>cardinality(v_seats) then
+    raise exception 'Seat reservation mismatch: expected %, updated %. No changes were committed',
+      cardinality(v_seats),v_updated;
+  end if;
+
+  if p_approved then
+    if p_program_type='regular' then
+      update public.pools
+        set current_amount=coalesce(current_amount,0)+v_amount
+        where id=v_pool_id;
+      if not found then raise exception 'Regular pool was not found'; end if;
+    end if;
+    v_allocation:=public.allocate_pool_commission(
+      p_participant_id,v_pool_id,v_user_id,v_amount,
+      case when p_program_type='regular' then 'regular'
+           when p_program_type='city' then 'city_vip'
+           else 'merkato_vip' end,
+      v_city
+    );
+  end if;
+
+  return jsonb_build_object(
+    'success',true,
+    'payment_status',case when p_approved then 'verified' else 'rejected' end,
+    'ticket_token',case when p_approved then v_ticket_token else null end,
+    'commission_allocation',v_allocation
+  );
+end;
+$$;
+
+revoke all on function public.verify_manual_pool_payment(text,uuid,uuid,boolean) from public,anon,authenticated;
+grant execute on function public.verify_manual_pool_payment(text,uuid,uuid,boolean) to service_role;
