@@ -19,6 +19,7 @@ export default function CitySeat() {
   const [showSeatSelector, setShowSeatSelector] = useState(true);
   const [showPayment, setShowPayment] = useState(false);
   const [participantId, setParticipantId] = useState(null);
+  const [reservedAmount, setReservedAmount] = useState(0);
   const [showTicket, setShowTicket] = useState(false);
   const [participantData, setParticipantData] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -104,56 +105,30 @@ export default function CitySeat() {
     }
   };
 
-  const handleSeatsSelected = async ({ seats, totalAmount, seatCount, tier }) => {
+  const handleSeatsSelected = async ({ seats }) => {
     setLoading(true);
-    
     try {
-      const ticketNumber = `CITY-${selectedType.toUpperCase()}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-      
-      const { data: participant, error } = await supabase
-        .from('city_vip_participants')
-        .insert({
-          user_id: user.id,
-          user_email: user.email,
-          user_name: user.user_metadata?.full_name || user.email.split('@')[0],
-          pool_type: selectedType,
-          city: city,
-          seat_numbers: seats,
-          contribution_amount: totalAmount,
-          prize_amount: poolInfo.prize,
-          payment_status: 'pending',
-          ticket_number: ticketNumber,
-          status: 'active',
-          created_at: new Date().toISOString()
-        })
-        .select()
-        .single();
-      
-      if (error) throw error;
-      
-      // Reserve seats until the uploaded payment proof is reviewed
-      await supabase
-        .from('city_vip_seats')
-        .update({
-          status: 'reserved',
-          user_id: null,
-          reserved_by: user.id,
-          reserved_at: new Date().toISOString(),
-          reserved_until: new Date(Date.now() + 15 * 60 * 1000).toISOString()
-        })
-        .in('seat_number', seats)
-        .eq('pool_id', `city_${city}_${selectedType}`);
-      
-      setParticipantId(participant.id);
-      setSelectedSeats(seats);
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/pools/reserve-city-seats', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType, seatNumbers: seats })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not reserve selected seats');
+      setParticipantId(result.participant_id);
+      setReservedAmount(Number(result.amount));
+      setSelectedSeats(result.seat_numbers || seats);
       setShowSeatSelector(false);
       setShowPayment(true);
-      
-      toast.success('Seats reserved! Please complete payment.');
-      
+      toast.success('Seats reserved. Please transfer the exact amount and upload your payment proof.');
     } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to reserve seats: ' + error.message);
+      console.error('City seat reservation failed:', error);
+      toast.error(error.message || 'Failed to reserve seats');
     } finally {
       setLoading(false);
     }
@@ -266,7 +241,7 @@ export default function CitySeat() {
 
   if (!poolInfo || !city) return null;
 
-  const totalAmount = selectedSeats.length * poolInfo.entryFee;
+  const totalAmount = reservedAmount || selectedSeats.length * poolInfo.entryFee;
 
   return (
     <>
