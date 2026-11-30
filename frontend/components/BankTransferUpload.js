@@ -196,7 +196,7 @@ export default function BankTransferUpload({
       .from('payment-proofs')
       .getPublicUrl(filePath);
     
-    return publicUrl;
+    return { publicUrl, path: filePath };
   };
 
   const generateTicketNumber = () => {
@@ -228,56 +228,20 @@ export default function BankTransferUpload({
 
     try {
       toast.loading('Uploading screenshot...', { id: 'upload' });
-      const imageUrl = await uploadFile(file, user.id);
+      const uploadResult = await uploadFile(file, user.id);
+      const imageUrl = uploadResult.publicUrl;
       toast.success('Screenshot uploaded!', { id: 'upload' });
 
-      const ticketNumber = generateTicketNumber();
-
-      // Create bank transfer record
-      const { data: transfer, error: transferError } = await supabase
-        .from('bank_transfers')
-        .insert({
-          user_id: user.id,
-          user_name: userProfile?.full_name || user.email,
-          user_email: user.email,
-          user_phone: userProfile?.phone || '',
-          pool_id: poolId,
-          amount: amount,
-          seat_numbers: seatNumbers,
-          payment_method: selectedPaymentMethod,
-          reference: reference || `TRF-${Date.now()}`,
-          proof_image: imageUrl,
-          status: 'pending',
-          ticket_number: ticketNumber,
-          created_at: new Date().toISOString()
-        })
-        .select()
-        .single();
-
-      if (transferError) throw transferError;
-
-      // For regular pools, update pool_seats with ticket info
-      if (!poolId?.startsWith('merkato_')) {
-        await supabase
-          .from('pool_seats')
-          .update({
-            status: 'pending_verification',
-            bank_transfer_id: transfer.id,
-            ticket_number: ticketNumber
-          })
-          .in('seat_number', seatNumbers)
-          .eq('pool_id', poolId);
-      }
-
-      // Generate unverified ticket data
       const ticketData = {
-        ticketNumber: ticketNumber,
+        paymentProofUrl: imageUrl,
+        paymentProofPath: uploadResult.path,
         poolName: poolId?.startsWith('merkato_') ? 'Merkato VIP Pool' : 'Regular Pool',
         poolId: poolId,
         seats: seatNumbers,
         amount: amount,
         paymentMethod: selectedPaymentMethod,
         paymentProofUrl: imageUrl,
+        paymentProofPath: uploadResult.path,
         reference: reference.trim(),
         submissionDate: new Date().toISOString(),
         verificationStatus: 'unverified',
