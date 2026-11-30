@@ -1,48 +1,25 @@
-// lib/ticketGenerator.js - Client-safe wrapper (actual generation on server)
-// This file only contains the ticket data formatting
+import { supabase } from './supabase';
 
-export function createTicketData({
-  participant,
-  programType,
-  tier,
-  seatNumbers,
-  ticketNumber,
-  amount,
-  prize,
-  language = 'am',
-  isVerified = true
-}) {
-  // Return data structure for server-side generation
-  return {
-    participant,
-    programType,
-    tier,
-    seatNumbers,
-    ticketNumber,
-    amount,
-    prize,
-    language,
-    isVerified
-  };
-}
+/**
+ * Official ticket generation accepts only a persisted participation ID.
+ * Payment status, participant identity, amount, ticket number and QR token
+ * are read and verified by the server; client-supplied verification flags
+ * are intentionally ignored.
+ */
+export async function generateTicketImage({ participantId, programType = 'regular' }) {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session?.access_token) throw new Error('Sign in to access your ticket');
+  if (!participantId) throw new Error('A participation record is required');
 
-// Client-side function to call API for ticket generation
-export async function generateTicketImage(ticketData) {
-  try {
-    const response = await fetch('/api/generate-ticket', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(ticketData)
-    });
-
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data.imageUrl; // Returns data URL of generated ticket
-  } catch (error) {
-    console.error('Error generating ticket:', error);
-    throw error;
-  }
+  const response = await fetch('/api/generate-ticket', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: 'Bearer ' + session.access_token
+    },
+    body: JSON.stringify({ participantId, programType })
+  });
+  const result = await response.json();
+  if (!response.ok || !result.imageUrl) throw new Error(result.error || 'A verified ticket is not available yet');
+  return result.imageUrl;
 }
