@@ -13,20 +13,28 @@ export default async function handler(req,res){
     const {data:agent,error:agentError}=await admin.from('agents').select('id,user_id,is_approved,verified,status,referral_code').eq('referral_code',code).maybeSingle();
     if(agentError)throw agentError;
     if(!agent||agent.user_id===user.id||agent.is_approved!==true)return res.status(404).json({error:'Referral code is not active'});
-    const {data:existing,error:existingError}=await admin.from('agent_referrals').select('id,agent_id,referral_code')
-      .eq('customer_id',user.id).eq('program_type',programType).eq('is_active',true).limit(1).maybeSingle();
+    let existingQuery=admin.from('agent_referrals').select('id,agent_id,referral_code')
+      .eq('customer_id',user.id).eq('is_active',true);
+    if(programType!=='all') existingQuery=existingQuery.in('program_type',[programType,'all']);
+    const {data:existing,error:existingError}=await existingQuery.limit(1).maybeSingle();
     if(existingError)throw existingError;
     if(existing)return res.status(200).json({success:true,already_attributed:true});
 
     const {data:profile}=await admin.from('profiles').select('full_name,email').eq('id',user.id).maybeSingle();
-    const {data:referral,error:referralError}=await admin.from('referrals').insert({
-      referrer_id:agent.user_id,
-      referred_user_id:user.id,
-      referred_name:profile?.full_name||profile?.email||user.email||'PrizeHub participant',
-      status:'pending',
-      amount:0
-    }).select('id').single();
-    if(referralError)throw referralError;
+    const {data:priorReferral,error:priorReferralError}=await admin.from('referrals').select('id')
+      .eq('referrer_id',agent.user_id).eq('referred_user_id',user.id).limit(1).maybeSingle();
+    if(priorReferralError)throw priorReferralError;
+    let referral=priorReferral;
+    if(!referral){
+      const {data:createdReferral,error:referralError}=await admin.from('referrals').insert({
+        referrer_id:agent.user_id,
+        referred_user_id:user.id,
+        referred_name:profile?.full_name||profile?.email||user.email||'PrizeHub participant',
+        status:'pending',amount:0
+      }).select('id').single();
+      if(referralError)throw referralError;
+      referral=createdReferral;
+    }
     const {error:linkError}=await admin.from('agent_referrals').insert({
       customer_id:user.id,
       agent_id:agent.id,
