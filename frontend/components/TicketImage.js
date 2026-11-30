@@ -283,7 +283,7 @@ export default function TicketImage({
       <div className="text-center">
         <button
           onClick={downloadTicket}
-          disabled={downloading}
+          disabled={downloading || !isVerified}
           className="bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white px-8 py-3 rounded-xl font-semibold transition transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg w-full max-w-md"
         >
           {downloading ? (
@@ -300,9 +300,9 @@ export default function TicketImage({
         </button>
         
         <p className="text-xs text-gray-400 mt-2">
-          {language === 'am' 
-            ? 'ቲኬቱን እንደ PNG ምስል ያውርዱ' 
-            : 'Download ticket as PNG image'}
+          {isVerified
+            ? (language === 'am' ? 'ቲኬቱን እንደ PNG ምስል ያውርዱ' : 'Download ticket as PNG image')
+            : (language === 'am' ? 'ክፍያዎ ከተረጋገጠ በኋላ ይገኛል' : 'Available after payment verification')}
         </p>
       </div>
 
