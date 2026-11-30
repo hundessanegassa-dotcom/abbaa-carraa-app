@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import ThreeDBannerUpload from '../../components/ThreeDBannerUpload';
 import { supabase } from '../../lib/supabase';
 import toast from 'react-hot-toast';
 import BackButton from '../../components/BackButton';
@@ -126,7 +127,8 @@ export default function AdminDashboard() {
   const [showPoolModal, setShowPoolModal] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [newPool, setNewPool] = useState({
-    prize_name: '', description: '', target_amount: '', entry_fee: '10', ticket_price: '5',
+    prize_name: '', prize_description: '', description: '', target_amount: '', cash_equivalent_value: '',
+    prize_fulfillment_date: '', number_of_winners: 1, entry_fee: '10', ticket_price: '5', banner_url: '',
     start_date: new Date().toISOString().slice(0, 16), end_date: '', image_url: '', is_featured: true,
     category: 'regular', city: ''
   });
@@ -1746,49 +1748,58 @@ export default function AdminDashboard() {
   }
 
   async function createAdminPool() {
-    if (!newPool.prize_name || !newPool.target_amount || !newPool.end_date) { 
-      toast.error('Please fill all required fields'); 
-      return; 
+    if (!newPool.prize_name || !newPool.prize_description || !newPool.target_amount || !newPool.end_date ||
+        !newPool.banner_url || !newPool.prize_fulfillment_date) {
+      toast.error('Complete the prize, banner, cash-equivalent and fulfillment details');
+      return;
     }
-    
     setLoading(true);
     try {
-      await supabase
-        .from('pools')
-        .insert({ 
-          prize_name: newPool.prize_name, 
-          description: newPool.description, 
-          target_amount: parseFloat(newPool.target_amount), 
-          entry_fee: parseFloat(newPool.entry_fee) || 10, 
-          ticket_price: parseFloat(newPool.ticket_price) || 5, 
-          current_amount: 0, 
-          status: 'active', 
-          is_featured: newPool.is_featured, 
-          image_url: newPool.image_url, 
-          created_by: user?.id, 
-          start_date: newPool.start_date, 
-          end_date: newPool.end_date, 
-          admin_commission_rate: 20,
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/pools/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({
+          prize_name: newPool.prize_name,
+          prize_description: newPool.prize_description,
+          description: newPool.description,
+          target_amount: Number(newPool.target_amount),
+          contribution_amount: Number(newPool.entry_fee),
+          cash_equivalent_value: Number(newPool.cash_equivalent_value || newPool.target_amount),
+          prize_fulfillment_date: newPool.prize_fulfillment_date,
+          number_of_winners: Number(newPool.number_of_winners || 1),
           category: newPool.category || 'regular',
-          city: newPool.city ? newPool.city.toLowerCase().trim() : null
+          city: newPool.city,
+          image_url: newPool.image_url,
+          banner_url: newPool.banner_url,
+          end_date: newPool.end_date.slice(0,10)
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Pool creation failed');
+      if (newPool.is_featured) {
+        const featureResponse = await fetch('/api/pools/feature', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({ poolId: result.pool.id, featured: true, featureNote: 'Created and featured by Platform Admin' })
         });
-      
-      toast.success('Pool created successfully!');
+        if (!featureResponse.ok) toast.error('Pool created, but feature placement could not be saved');
+      }
+      toast.success('Pool created with published prize and financial terms');
       setShowPoolModal(false);
-      setNewPool({ 
-        prize_name: '', description: '', target_amount: '', entry_fee: '10', ticket_price: '5',
+      setNewPool({
+        prize_name: '', prize_description: '', description: '', target_amount: '', cash_equivalent_value: '',
+        prize_fulfillment_date: '', number_of_winners: 1, entry_fee: '10', ticket_price: '5', banner_url: '',
         start_date: new Date().toISOString().slice(0, 16), end_date: '', image_url: '', is_featured: true,
         category: 'regular', city: ''
       });
-      loadAllPools();
-      loadFeaturedPools();
-      loadStats();
-      loadMyPools();
-      loadRecentActivity();
-    } catch (error) { 
-      toast.error('Failed to create pool'); 
-    } finally { 
-      setLoading(false); 
+      loadAllPools(); loadFeaturedPools(); loadStats(); loadMyPools(); loadRecentActivity();
+    } catch (error) {
+      console.error('Admin pool creation failed:', error);
+      toast.error(error.message || 'Failed to create pool');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -2938,8 +2949,7 @@ export default function AdminDashboard() {
                     onChange={(e) => setNewPool({...newPool, category: e.target.value})}
                   >
                     <option value="regular">Regular Pool</option>
-                    <option value="merkato_vip">Merkato VIP</option>
-                    <option value="city_vip">City VIP</option>
+                    
                   </select>
                 </div>
                 {(newPool.category === 'city_vip') ? (
@@ -2961,12 +2971,19 @@ export default function AdminDashboard() {
                 )}
               </div>
               <div><label className="block text-sm font-medium mb-1">Prize Name *</label><input type="text" className="w-full border rounded-lg p-3" placeholder="e.g., iPhone 15 Pro Max" value={newPool.prize_name} onChange={(e) => setNewPool({...newPool, prize_name: e.target.value})} /></div>
-              <div><label className="block text-sm font-medium mb-1">Description</label><textarea rows="3" className="w-full border rounded-lg p-3" placeholder="Describe the prize and pool rules..." value={newPool.description} onChange={(e) => setNewPool({...newPool, description: e.target.value})} /></div>
+              <div><label className="block text-sm font-medium mb-1">Prize description *</label><input type="text" className="w-full border rounded-lg p-3" value={newPool.prize_description} onChange={(e) => setNewPool({...newPool, prize_description: e.target.value})} placeholder="Exact model, condition and specifications" /></div>
+              <div><label className="block text-sm font-medium mb-1">Pool description</label><textarea rows="3" className="w-full border rounded-lg p-3" placeholder="Describe the pool rules..." value={newPool.description} onChange={(e) => setNewPool({...newPool, description: e.target.value})} /></div>
               <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1">Target Amount (ETB) *</label><input type="number" className="w-full border rounded-lg p-3" placeholder="10000" value={newPool.target_amount} onChange={(e) => setNewPool({...newPool, target_amount: e.target.value})} /></div><div><label className="block text-sm font-medium mb-1">Entry Fee (ETB)</label><input type="number" className="w-full border rounded-lg p-3" placeholder="10" value={newPool.entry_fee} onChange={(e) => setNewPool({...newPool, entry_fee: e.target.value})} /></div></div>
+              <div className="grid grid-cols-3 gap-4">
+                <div><label className="block text-sm font-medium mb-1">Cash equivalent (ETB) *</label><input type="number" min="0.01" className="w-full border rounded-lg p-3" value={newPool.cash_equivalent_value} onChange={e=>setNewPool({...newPool,cash_equivalent_value:e.target.value})} placeholder="Defaults to prize value"/></div>
+                <div><label className="block text-sm font-medium mb-1">Fulfillment date *</label><input type="date" min={new Date().toISOString().slice(0,10)} className="w-full border rounded-lg p-3" value={newPool.prize_fulfillment_date} onChange={e=>setNewPool({...newPool,prize_fulfillment_date:e.target.value})}/></div>
+                <div><label className="block text-sm font-medium mb-1">Number of winners</label><input type="number" min="1" max="100" className="w-full border rounded-lg p-3" value={newPool.number_of_winners} onChange={e=>setNewPool({...newPool,number_of_winners:Number(e.target.value)})}/></div>
+              </div>
+              <div className="border rounded-lg p-3"><label className="block text-sm font-medium mb-2">Pool banner *</label><ThreeDBannerUpload city={newPool.city || 'national'} poolType="regular" onBannerUploaded={url=>setNewPool(prev=>({...prev,banner_url:url}))} existingBannerUrl={newPool.banner_url}/></div>
               <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1">Start Date</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.start_date} onChange={(e) => setNewPool({...newPool, start_date: e.target.value})} /></div><div><label className="block text-sm font-medium mb-1">End Date *</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.end_date} onChange={(e) => setNewPool({...newPool, end_date: e.target.value})} /></div></div>
               <div><label className="block text-sm font-medium mb-1">Pool Image</label><input type="file" accept="image/*" onChange={handlePoolImageUpload} disabled={uploading} className="w-full border rounded-lg p-2" />{uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}{newPool.image_url && <div className="mt-2"><img src={newPool.image_url} alt="Preview" className="w-32 h-32 object-cover rounded-lg" /></div>}</div>
               <div className="flex items-center gap-3"><input type="checkbox" id="is_featured" checked={newPool.is_featured} onChange={(e) => setNewPool({...newPool, is_featured: e.target.checked})} className="w-5 h-5" /><label htmlFor="is_featured" className="text-sm font-medium">⭐ Feature this pool on homepage</label></div>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">💰 Admin Commission: 20%</p><p className="text-yellow-700 text-xs mt-1">When this pool reaches target, you earn 20% of the total amount. Target: ETB {parseFloat(newPool.target_amount || 0).toLocaleString()} → Your commission: ETB {(parseFloat(newPool.target_amount || 0) * 0.20).toLocaleString()}</p></div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">20% gross commission is added on top of the winner prize; 2% of that commission goes to charity. Eligible referral shares are allocated only after verified contributions.</p></div>
               <div className="flex gap-3 pt-4"><button onClick={createAdminPool} disabled={loading || uploading} className="flex-1 bg-gradient-to-r from-red-600 to-rose-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition">{loading ? 'Creating...' : '✨ Create Featured Pool'}</button><button onClick={() => setShowPoolModal(false)} className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50">Cancel</button></div>
             </div>
           </div>
