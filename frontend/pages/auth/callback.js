@@ -78,79 +78,31 @@ export default function AuthCallback() {
     }
     
     if (existingProfile) {
-      if (!existingProfile.agreement_accepted) {
-        try {
-          await supabase
-            .from('profiles')
-            .update({
-              agreement_accepted: true,
-              agreement_accepted_at: new Date().toISOString(),
-              agreement_version: '1.0',
-              role: role,
-              user_type: role,
-              status: role === 'individual' ? 'active' : 'pending_approval',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', session.user.id);
-        } catch (updateErr) {
-          console.warn('Update with agreement columns failed, trying basic update:', updateErr);
-          await supabase
-            .from('profiles')
-            .update({
-              agreement_accepted: true,
-              role: role,
-              user_type: role,
-              status: role === 'individual' ? 'active' : 'pending_approval',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', session.user.id);
-        }
-      }
+      // A partner application must never overwrite the account's primary role.
       return existingProfile;
-    } else {
-      try {
-        const { data: newProfile, error } = await supabase
-          .from('profiles')
-          .insert({
-            id: session.user.id,
-            email: session.user.email,
-            full_name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
-            role: role,
-            user_type: role,
-            agreement_accepted: role === 'individual' ? true : false,
-            agreement_accepted_at: role === 'individual' ? new Date().toISOString() : null,
-            agreement_version: role === 'individual' ? '1.0' : null,
-            status: role === 'individual' ? 'active' : 'pending_approval',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return newProfile;
-      } catch (insertErr) {
-        console.warn('Insert with agreement columns failed, trying basic insert:', insertErr);
-        const { data: newProfile, error: basicErr } = await supabase
-          .from('profiles')
-          .insert({
-            id: session.user.id,
-            email: session.user.email,
-            full_name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
-            role: role,
-            user_type: role,
-            agreement_accepted: role === 'individual' ? true : false,
-            status: role === 'individual' ? 'active' : 'pending_approval',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (basicErr) throw basicErr;
-        return newProfile;
-      }
     }
+
+    const isIndividual = role === 'individual';
+    const { data: newProfile, error } = await supabase
+      .from('profiles')
+      .insert({
+        id: session.user.id,
+        email: session.user.email,
+        full_name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
+        role: 'individual',
+        user_type: 'individual',
+        agreement_accepted: isIndividual,
+        agreement_accepted_at: isIndividual ? new Date().toISOString() : null,
+        agreement_version: isIndividual ? '1.0' : null,
+        status: 'active',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return newProfile;
+
   }, []);
 
   // ✅ Handle Telegram Login - COMPLETE
@@ -238,16 +190,27 @@ export default function AuthCallback() {
       
       const pendingRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole') || 'individual';
       
-      await supabase
+      const acceptanceResponse = await fetch('/api/legal/accept', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ agreementType: pendingRole, version: '1.1-draft-2026-11-30' })
+      });
+      const acceptanceResult = await acceptanceResponse.json();
+      if (!acceptanceResponse.ok || !acceptanceResult.success) throw new Error(acceptanceResult.error || 'Agreement acceptance could not be saved');
+
+      const { error: profileUpdateError } = await supabase
         .from('profiles')
         .update({
           agreement_accepted: true,
           agreement_accepted_at: new Date().toISOString(),
-          agreement_version: '1.0',
-          status: 'pending_approval',
+          agreement_version: '1.1-draft-2026-11-30',
           updated_at: new Date().toISOString()
         })
         .eq('id', session.user.id);
+      if (profileUpdateError) console.warn('General profile agreement flag update failed:', profileUpdateError);
       
       toast.success('Welcome to Abbaa Carraa!');
       await new Promise(resolve => setTimeout(resolve, 500));
@@ -313,6 +276,12 @@ export default function AuthCallback() {
           .select('role, agreement_accepted')
           .eq('id', session.user.id)
           .maybeSingle();
+
+        if (existingProfile?.agreement_accepted === true && pendingRole !== 'individual') {
+          await processPartnerUser(session, pendingRole, redirectUrl);
+          if (isMounted) setProcessingComplete(true);
+          return;
+        }
 
         if (existingProfile?.agreement_accepted === true) {
           console.log('✅ Existing user with agreement accepted');
