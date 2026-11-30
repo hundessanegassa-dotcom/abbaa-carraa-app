@@ -30,6 +30,8 @@ export default function CreatePool() {
     banner_url: '',
     cash_equivalent_value: '',
     prize_fulfillment_date: '',
+    number_of_winners: '1',
+    prize_description: '',
     end_date: ''
   });
 
@@ -39,39 +41,27 @@ export default function CreatePool() {
 
   async function checkUser() {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.user) {
         router.push('/login');
         return;
       }
-      setUser(user);
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-      setProfile(profile);
-
-      const canCreatePool = ['agent', 'vendor', 'organization', 'admin'].includes(profile?.user_type);
-      
-      if (!canCreatePool) {
-        toast.error('Only Agents, Vendors, Organizations, and Admins can create pools');
+      setUser(session.user);
+      const response = await fetch('/api/pools/create', {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const access = await response.json();
+      if (!response.ok || !access.canCreatePool) {
+        toast.error(access.error || 'An approved partner role is required to create pools');
         router.push('/dashboard');
         return;
       }
-
-      if (!profile?.agreement_accepted) {
-        toast.error('Please accept the agreement first');
-        router.push('/register');
-        return;
-      }
-
+      setProfile({ user_type: access.isAdmin ? 'admin' : (access.roles[0] || 'individual') });
       setLoading(false);
     } catch (error) {
-      console.error('Error checking user:', error);
-      toast.error('Failed to load user data');
-      setLoading(false);
+      console.error('Error checking pool creator access:', error);
+      toast.error('Could not verify pool creator access');
+      router.push('/dashboard');
     }
   }
 
@@ -148,60 +138,31 @@ export default function CreatePool() {
       return;
     }
 
-    const isAdmin = profile?.user_type === 'admin';
-    const commission = calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type);
-    const seatPlan = calculatePoolSeats(targetAmount, contributionAmount);
-    const totalCollection = seatPlan.totalCollection;
-    const numberOfSeats = seatPlan.seats;
-
-    const poolData = {
-      name: formData.prize_name,
-      prize_name: formData.prize_name,
-      description: formData.description,
-      target_amount: targetAmount,
-      required_collection: commission.totalCollection,
-      gross_commission_amount: commission.grossCommission,
-      charity_amount: commission.charityContribution,
-      cash_equivalent_value: cashEquivalentValue,
-      prize_fulfillment_date: formData.prize_fulfillment_date,
-      contribution_amount: contributionAmount,
-      entry_fee: contributionAmount,
-      total_seats: numberOfSeats,
-      current_amount: 0,
-      category: formData.category,
-      image_url: formData.image_url,
-      banner_url: formData.banner_url,
-      end_date: formData.end_date,
-      status: 'active',
-      created_by: user.id,
-      admin_commission_rate: 20,
-      created_at: new Date().toISOString()
-    };
-
     try {
-      const { data, error } = await supabase
-        .from('pools')
-        .insert(poolData)
-        .select()
-        .single();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/pools/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          ...formData,
+          number_of_winners: Number(formData.number_of_winners || 1)
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Failed to create pool');
 
-      if (error) {
-        console.error('Pool creation error:', error);
-        toast.error(error.message || 'Failed to create pool');
-        setSubmitting(false);
-        return;
-      }
-
-      toast.success(`🎉 Pool created successfully! Total to collect: ETB ${totalCollection.toLocaleString()}`);
-      
-      setTimeout(() => {
-        router.push('/dashboard');
-      }, 1500);
+      toast.success(`🎉 Pool created! Required collection: ETB ${Number(result.total_collection).toLocaleString()} • ${result.total_seats} seats`);
+      setTimeout(() => router.push('/dashboard'), 1500);
     } catch (error) {
       console.error('Error creating pool:', error);
-      toast.error('Failed to create pool');
+      toast.error(error.message || 'Failed to create pool');
       setSubmitting(false);
     }
+
   };
 
   const targetAmount = parseFloat(formData.target_amount) || 0;
