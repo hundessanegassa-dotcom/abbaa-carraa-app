@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     const tables = {
       merkato: ['merkato_vip_participants', '*'],
       city: ['city_vip_participants', '*'],
-      regular: ['regular_pool_participants', '*, pools!pool_id(prize_name,target_amount)']
+      regular: ['regular_pool_participants', '*']
     };
     if (!tables[type]) return res.status(400).json({ error: 'Unknown payment category' });
     const [table, selection] = tables[type];
