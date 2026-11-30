@@ -192,234 +192,50 @@ export default function DrawWinner() {
   };
 
   const drawMerkatoWinner = async () => {
-    if (!selectedPool) {
-      toast.error('Please select a pool');
-      return;
-    }
-    
-    setDrawing(true);
-    const toastId = toast.loading('Drawing winner...');
-    
-    try {
-      const { data: participants, error } = await supabase
-        .from('merkato_vip_participants')
-        .select('*')
-        .eq('pool_type', selectedPool.tier)
-        .eq('payment_status', 'verified');
-      
-      if (error) throw error;
-      
-      if (!participants || participants.length === 0) {
-        toast.error('No verified participants in this pool', { id: toastId });
-        setDrawing(false);
-        return;
-      }
-      
-      const randomIndex = Math.floor(Math.random() * participants.length);
-      const winner = participants[randomIndex];
-      const ticketNumber = `${selectedPool.tier.toUpperCase()}-${Date.now()}-${randomIndex + 1}`;
-      
-      // ✅ FIXED: Use correct column names
-      const { error: updateError } = await supabase
-        .from('merkato_vip_pools')
-        .update({
-          status: 'completed',
-          winner_id: winner.user_id,
-          winner_email: winner.user_email,
-          winner_name: winner.user_name,
-          drawn_at: new Date().toISOString()
-          // ✅ REMOVED: total_participants, total_collected - these columns may not exist
-        })
-        .eq('id', selectedPool.id);
-      
-      if (updateError) throw updateError;
-      
-      await supabase
-        .from('merkato_vip_participants')
-        .update({ is_winner: true, winner_drawn_at: new Date().toISOString() })
-        .eq('id', winner.id);
-      
-      await supabase
-        .from('merkato_vip_draws')
-        .insert({
-          pool_id: selectedPool.id,
-          pool_type: 'merkato',
-          drawn_at: new Date().toISOString(),
-          winner_id: winner.user_id,
-          winner_email: winner.user_email,
-          winner_name: winner.user_name,
-          prize_amount: selectedPool.prize_amount,
-          ticket_number: ticketNumber,
-          random_seed: Math.random().toString(),
-          verification_hash: btoa(`${selectedPool.id}-${winner.user_id}-${Date.now()}`),
-          drawn_by: user?.id
-        });
-      
-      await supabase
-        .from('admin_notifications')
-        .insert({
-          title: `🏆 Winner Drawn! ${winner.user_name || winner.user_email}`,
-          message: `${selectedPool.name} winner: ${winner.user_name || winner.user_email} - ${selectedPool.prize_amount.toLocaleString()} ETB`,
-          type: 'winner'
-        });
-      
-      setWinner({ ...winner, prize: selectedPool.prize_amount, poolName: selectedPool.name, ticketNumber });
-      setShowWinnerDetails({ winner, prize: selectedPool.prize_amount, poolName: selectedPool.name, ticketNumber });
-      
-      toast.success(`Winner drawn! ${winner.user_name || winner.user_email} wins ${selectedPool.prize_amount.toLocaleString()} ETB!`, { id: toastId });
-      await loadMerkatoPools();
-      
-    } catch (error) {
-      console.error('Draw error:', error);
-      toast.error('Failed to draw winner', { id: toastId });
-    } finally {
-      setDrawing(false);
-      setShowConfirm(false);
-    }
+    toast.error('Merkato draws are temporarily disabled until the audited multi-winner draw migration is installed.');
   };
 
   const drawCityWinner = async () => {
-    if (!selectedCity) {
-      toast.error('Please select a city');
-      return;
-    }
-    
-    setDrawing(true);
-    const toastId = toast.loading('Drawing winner...');
-    
-    try {
-      const { data: participants, error } = await supabase
-        .from('city_vip_participants')
-        .select('*')
-        .eq('city', selectedCity)
-        .eq('pool_type', selectedPoolType)
-        .eq('payment_status', 'verified')
-        .neq('is_winner', true);
-      
-      if (error) throw error;
-      
-      if (!participants || participants.length === 0) {
-        toast.error(`No verified participants in ${selectedCity} for ${poolTypes[selectedPoolType].name}`, { id: toastId });
-        setDrawing(false);
-        return;
-      }
-      
-      const randomIndex = Math.floor(Math.random() * participants.length);
-      const winner = participants[randomIndex];
-      const poolConfig = poolTypes[selectedPoolType];
-      const ticketNumber = `${selectedCity.toUpperCase().replace(/\s/g, '-')}-${selectedPoolType.toUpperCase()}-${Date.now()}-${randomIndex + 1}`;
-      
-      const { error: updateError } = await supabase
-        .from('city_vip_participants')
-        .update({ 
-          is_winner: true,
-          winner_drawn_at: new Date().toISOString(),
-          status: 'winner'
-        })
-        .eq('id', winner.id);
-      
-      if (updateError) throw updateError;
-      
-      await supabase
-        .from('merkato_vip_draws')
-        .insert({
-          pool_id: `city-${selectedCity}-${selectedPoolType}`,
-          pool_type: 'city',
-          city: selectedCity,
-          drawn_at: new Date().toISOString(),
-          winner_id: winner.user_id,
-          winner_email: winner.user_email,
-          winner_name: winner.user_name,
-          prize_amount: poolConfig.prize,
-          ticket_number: ticketNumber,
-          random_seed: Math.random().toString(),
-          verification_hash: btoa(`${selectedCity}-${winner.user_id}-${Date.now()}`),
-          drawn_by: user?.id
-        });
-      
-      await supabase
-        .from('admin_notifications')
-        .insert({
-          title: `🏆 City Winner Drawn! ${winner.user_name || winner.user_email}`,
-          message: `${selectedCity} ${selectedPoolType} winner: ${winner.user_name || winner.user_email} - ${poolConfig.prize.toLocaleString()} ETB`,
-          type: 'winner'
-        });
-      
-      setWinner({ ...winner, prize: poolConfig.prize, poolName: `${selectedCity} - ${poolConfig.name}`, ticketNumber });
-      setShowWinnerDetails({ winner, prize: poolConfig.prize, poolName: `${selectedCity} - ${poolConfig.name}`, ticketNumber });
-      
-      toast.success(`Winner drawn! ${winner.user_name || winner.user_email} wins ${poolConfig.prize.toLocaleString()} ETB!`, { id: toastId });
-      await loadCityData();
-      
-    } catch (error) {
-      console.error('Draw error:', error);
-      toast.error('Failed to draw winner', { id: toastId });
-    } finally {
-      setDrawing(false);
-      setShowConfirm(false);
-    }
+    toast.error('City VIP draws are temporarily disabled until the audited multi-winner draw migration is installed.');
   };
 
   const drawRegularWinner = async () => {
-    if (!selectedPool) {
-      toast.error('Please select a pool');
+    if (!selectedPool?.id) {
+      toast.error('Please select a regular pool');
       return;
     }
-    
     setDrawing(true);
-    const toastId = toast.loading('Drawing winner...');
-    
+    const toastId = toast.loading('Running audited server-side draw...');
     try {
-      // ✅ FIXED: Use correct table name 'regular_pool_participants'
-      const { data: participants, error } = await supabase
-        .from('regular_pool_participants')
-        .select('*')
-        .eq('pool_id', selectedPool.id)
-        .eq('payment_status', 'verified');
-      
-      if (error) throw error;
-      
-      if (!participants || participants.length === 0) {
-        toast.error('No verified participants in this pool', { id: toastId });
-        setDrawing(false);
-        return;
-      }
-      
-      const randomIndex = Math.floor(Math.random() * participants.length);
-      const winner = participants[randomIndex];
-      const ticketNumber = `REG-${Date.now()}-${randomIndex + 1}`;
-      
-      const { error: updateError } = await supabase
-        .from('pools')
-        .update({
-          status: 'completed',
-          winner_id: winner.user_id,
-          winner_name: winner.user_name,
-          winner_email: winner.user_email,
-          winner_seat: winner.seat_numbers?.[0],
-          drawn_at: new Date().toISOString()
-        })
-        .eq('id', selectedPool.id);
-      
-      if (updateError) throw updateError;
-      
-      await supabase
-        .from('admin_notifications')
-        .insert({
-          title: `🏆 Regular Pool Winner! ${winner.user_name || winner.user_email}`,
-          message: `${selectedPool.prize_name} winner: ${winner.user_name || winner.user_email}`,
-          type: 'winner'
-        });
-      
-      setWinner({ ...winner, prize: selectedPool.target_amount, poolName: selectedPool.prize_name, ticketNumber });
-      setShowWinnerDetails({ winner, prize: selectedPool.target_amount, poolName: selectedPool.prize_name, ticketNumber });
-      
-      toast.success(`Winner drawn! ${winner.user_name || winner.user_email} wins ${selectedPool.prize_name}!`, { id: toastId });
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/admin/pools/draw', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ poolId: selectedPool.id })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Audited draw could not be completed');
+      setWinner({
+        user_id: result.winner_id,
+        prize: selectedPool.target_amount,
+        poolName: selectedPool.prize_name || selectedPool.name,
+        ticketNumber: result.ticket_number || result.winning_seat_number || 'Audited result'
+      });
+      setShowWinnerDetails({
+        winner: { user_id: result.winner_id },
+        prize: selectedPool.target_amount,
+        poolName: selectedPool.prize_name || selectedPool.name,
+        audit: result
+      });
+      toast.success('Audited draw completed. Review the published audit record.', { id: toastId });
       await loadRegularPools();
-      
     } catch (error) {
-      console.error('Draw error:', error);
-      toast.error('Failed to draw winner', { id: toastId });
+      console.error('Audited draw failed:', error);
+      toast.error(error.message || 'Draw could not be completed', { id: toastId });
     } finally {
       setDrawing(false);
       setShowConfirm(false);
