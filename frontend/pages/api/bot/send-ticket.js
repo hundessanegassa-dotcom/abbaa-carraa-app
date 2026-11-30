@@ -1,136 +1,65 @@
-// pages/api/bot/send-ticket.js
+import crypto from 'crypto';
+import sharp from 'sharp';
+import QRCode from 'qrcode';
 import { bot } from '../../../lib/bot';
-import { supabase } from '../../../lib/supabase';
-import { generateTicketImage } from '../../../lib/ticketGenerator';
+import { getSupabaseAdmin } from '../../../lib/server/paymentSecurity';
+
+const escapeXml = value => String(value ?? '').replace(/[&<>\"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&apos;' }[ch]));
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
-  const { 
-    telegramId, 
-    participant, 
-    programType, 
-    tier, 
-    seatNumbers, 
-    ticketNumber, 
-    amount, 
-    prize,
-    language = 'am'
-  } = req.body;
-
-  if (!telegramId || !participant) {
-    return res.status(400).json({ error: 'Missing required fields' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!process.env.TICKET_BOT_SECRET || req.headers.authorization !== 'Bearer ' + process.env.TICKET_BOT_SECRET) {
+    return res.status(401).json({ error: 'Unauthorized ticket delivery request' });
   }
 
   try {
-    // Generate ticket image using sharp
-    const ticketImageBuffer = await generateTicketImage({
-      participant,
-      programType,
-      tier,
-      seatNumbers,
-      ticketNumber,
-      amount,
-      prize,
-      language,
-      isVerified: true
-    });
+    const { telegramId, participantId, programType = 'regular' } = req.body || {};
+    if (!telegramId || !participantId) return res.status(400).json({ error: 'Telegram ID and verified participant ID are required' });
+    const admin = getSupabaseAdmin();
+    const table = programType === 'city' ? 'city_vip_participants'
+      : programType === 'merkato' ? 'merkato_vip_participants'
+      : programType === 'regular' ? 'regular_pool_participants' : null;
+    if (!table) return res.status(400).json({ error: 'Unsupported ticket program' });
 
-    // Get translations
-    const translations = getTranslations(language);
+    const { data: participant, error } = await admin.from(table).select('*').eq('id', participantId).maybeSingle();
+    if (error) throw error;
+    const verified = programType === 'regular'
+      ? participant?.payment_status === 'verified'
+      : participant?.payment_status === 'verified';
+    if (!participant || !verified) return res.status(403).json({ error: 'Only verified participants can receive tickets' });
 
-    // Send ticket as photo
-    await bot.telegram.sendPhoto(
-      telegramId,
-      { source: ticketImageBuffer },
-      {
-        caption: getTicketCaption(participant, programType, tier, seatNumbers, ticketNumber, amount, prize, language)
-      }
-    );
-
-    // Send success message with buttons
-    await bot.telegram.sendMessage(
-      telegramId,
-      translations.successMessage,
-      {
-        parse_mode: 'Markdown',
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: '📊 My Tickets', web_app: { url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard` } }],
-            [{ text: '🏠 Home', web_app: { url: process.env.NEXT_PUBLIC_APP_URL } }],
-            [{ text: '📱 View Ticket', web_app: { url: `${process.env.NEXT_PUBLIC_APP_URL}/tickets/${ticketNumber}` } }]
-          ]
-        }
-      }
-    );
-
-    // Log delivery
-    await supabase
-      .from('ticket_delivery_logs')
-      .insert({
+    let ticketNumber = participant.ticket_number || 'PH-' + crypto.randomUUID().slice(0, 12).toUpperCase();
+    let ticketToken = participant.ticket_token || crypto.randomUUID();
+    if (!participant.ticket_token || !participant.ticket_number) {
+      const { error: updateError } = await admin.from(table).update({
         ticket_number: ticketNumber,
-        delivery_type: 'telegram',
-        delivered_to: telegramId,
-        success: true,
-        metadata: { programType, tier }
-      });
-
-    res.status(200).json({ success: true });
-  } catch (error) {
-    console.error('Error sending ticket:', error);
-    
-    await supabase
-      .from('ticket_delivery_logs')
-      .insert({
-        ticket_number: ticketNumber,
-        delivery_type: 'telegram',
-        delivered_to: telegramId,
-        success: false,
-        error_message: error.message,
-        metadata: { programType, tier }
-      });
-
-    res.status(500).json({ error: 'Failed to send ticket' });
-  }
-}
-
-function getTranslations(language) {
-  const translations = {
-    am: {
-      successMessage: `✅ *ቲኬትዎ ተረጋግጧል!*\n\n` +
-        `🎉 ቲኬትዎ በአስተዳዳሪዎቻችን ተረጋግጧል.\n\n` +
-        `🍀 መልካም እድል!`,
-      verified: 'የተረጋገጠ'
-    },
-    en: {
-      successMessage: `✅ *Your ticket is verified!*\n\n` +
-        `🎉 Your ticket has been verified by our admin team.\n\n` +
-        `🍀 Best of luck!`,
-      verified: 'VERIFIED'
-    },
-    om: {
-      successMessage: `✅ *Tikkeettiin keessan mirkaneessifame!*\n\n` +
-        `🎉 Tikkeettiin keessan adminiin mirkaneessifame.\n\n` +
-        `🍀 Carraa gaarii!`,
-      verified: 'MIRKANEEFFAME'
+        ticket_token: ticketToken,
+        verified_at: participant.verified_at || new Date().toISOString()
+      }).eq('id', participantId);
+      if (updateError) throw updateError;
     }
-  };
 
-  return translations[language] || translations.en;
-}
+    const poolName = programType === 'city'
+      ? (participant.city || 'City') + ' City VIP'
+      : programType === 'merkato' ? 'Merkato VIP ' + (participant.tier || '') : (participant.pool_name || 'PrizeHub pool');
+    const verifyUrl = process.env.NEXT_PUBLIC_APP_URL + '/api/tickets/verify?token=' + encodeURIComponent(ticketToken);
+    const qr = await QRCode.toDataURL(verifyUrl, { width: 240, margin: 2, errorCorrectionLevel: 'H' });
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="850"><rect width="600" height="850" fill="#f8fafc"/><rect x="20" y="20" width="560" height="810" rx="28" fill="white" stroke="#0f766e" stroke-width="5"/><rect x="20" y="20" width="560" height="150" rx="24" fill="#0f766e"/><text x="300" y="82" text-anchor="middle" font-family="Arial" font-size="34" fill="white" font-weight="bold">PRIZEHUB ETHIOPIA</text><text x="300" y="125" text-anchor="middle" font-family="Arial" font-size="22" fill="white">VERIFIED TICKET</text><text x="300" y="250" text-anchor="middle" font-family="Arial" font-size="24" fill="#111827">${escapeXml(poolName)}</text><text x="300" y="340" text-anchor="middle" font-family="Arial" font-size="28" fill="#0f766e">${escapeXml(ticketNumber)}</text><text x="300" y="405" text-anchor="middle" font-family="Arial" font-size="20" fill="#334155">Seats: ${escapeXml((participant.seat_numbers || []).join(', '))}</text><text x="300" y="465" text-anchor="middle" font-family="Arial" font-size="22" fill="#111827">ETB ${Number(participant.contribution_amount || participant.amount || 0).toLocaleString()}</text><image x="180" y="510" width="240" height="240" href="${qr}"/></svg>`;
+    const imageBuffer = await sharp(Buffer.from(svg)).png().toBuffer();
 
-function getTicketCaption(participant, programType, tier, seatNumbers, ticketNumber, amount, prize, language) {
-  const t = getTranslations(language);
-  
-  return `🎫 *Your Abbaa Carraa Ticket*\n\n` +
-    `🏆 Program: ${programType}\n` +
-    `🎯 Tier: ${tier}\n` +
-    `💺 Seats: ${seatNumbers?.join(', ') || 'N/A'}\n` +
-    `💰 Amount: ETB ${amount?.toLocaleString()}\n` +
-    `🏅 Prize: ETB ${prize?.toLocaleString()}\n` +
-    `🎟️ Ticket: #${ticketNumber}\n` +
-    `✅ Status: ${t.verified}\n\n` +
-    `📱 View and download full ticket in the app!`;
+    await bot.telegram.sendPhoto(telegramId, { source: imageBuffer }, {
+      caption: `PrizeHub verified ticket #${ticketNumber}. Scan the QR code to verify it.`
+    });
+    await admin.from('ticket_delivery_logs').insert({
+      ticket_number: ticketNumber,
+      delivery_type: 'telegram',
+      delivered_to: String(telegramId),
+      success: true,
+      metadata: { programType }
+    });
+    return res.status(200).json({ success: true });
+  } catch (error) {
+    console.error('Verified Telegram ticket delivery failed:', error);
+    return res.status(500).json({ error: 'Ticket delivery failed' });
+  }
 }
