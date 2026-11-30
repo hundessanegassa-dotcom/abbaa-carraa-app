@@ -11,6 +11,7 @@ export default function CreateShop() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
   const [availableCities, setAvailableCities] = useState([]);
+  const [merkatoConfigs, setMerkatoConfigs] = useState([]);
   const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [formData, setFormData] = useState({
     shopName: '',
@@ -37,6 +38,8 @@ export default function CreateShop() {
     getUser();
     fetch('/api/cities/config').then(response => response.ok ? response.json() : Promise.reject(new Error('City list unavailable')))
       .then(result => setAvailableCities(result.configs || [])).catch(error => console.warn('City list unavailable:', error));
+    fetch('/api/merkato/pools').then(response => response.ok ? response.json() : Promise.reject(new Error('Merkato list unavailable')))
+      .then(result => setMerkatoConfigs(result.configured || [])).catch(error => console.warn('Merkato list unavailable:', error));
   }, []);
 
   const getUser = async () => {
@@ -155,8 +158,24 @@ export default function CreateShop() {
             )}
             {formData.offerType === 'merkato_vip' && (
               <div>
-                <label className={labelClass}>Merkato Area *</label>
-                <input name="merkatoArea" value={formData.merkatoArea} onChange={handleChange} required className={inputClass} placeholder="Enter Merkato area / section" />
+                <label className={labelClass}>Admin-configured Merkato offer *</label>
+                <select name="merkatoArea" value={formData.merkatoArea} onChange={e => {
+                  const selected = merkatoConfigs.find(item => item.name === e.target.value);
+                  setFormData(prev => ({
+                    ...prev,
+                    merkatoArea: e.target.value,
+                    contributionAmount: selected ? String(selected.contribution_amount) : prev.contributionAmount,
+                    totalSeats: selected ? String(selected.total_seats) : prev.totalSeats,
+                    numberOfWinners: selected ? String(selected.winner_count || 1) : prev.numberOfWinners,
+                    prizeValue: selected ? String(selected.prize_amount) : prev.prizeValue,
+                    cashEquivalentValue: selected ? String(selected.prize_amount) : prev.cashEquivalentValue
+                  }));
+                }} required className={inputClass}>
+                  <option value="">Select an active admin-configured Merkato offer</option>
+                  {merkatoConfigs.map(item => <option key={item.id} value={item.name}>{item.name} — ETB {Number(item.contribution_amount).toLocaleString()} / seat • {item.total_seats} seats</option>)}
+                </select>
+                {merkatoConfigs.length === 0 && <p className="text-xs text-amber-700 mt-1">No active Merkato VIP offers are configured. Ask the Platform Admin to configure one first.</p>}
+                <p className="text-xs text-gray-500 mt-1">Contribution, total seats, winner count and prize value are copied from the admin configuration.</p>
               </div>
             )}
 
@@ -170,7 +189,7 @@ export default function CreateShop() {
               </div>
               <div>
                 <label className={labelClass}>Prize Value (ETB) *</label>
-                <input type="number" min="0.01" step="0.01" name="prizeValue" value={formData.prizeValue} onChange={handleChange} required className={inputClass} placeholder="Winner's advertised prize value" />
+                <input type="number" min="0.01" step="0.01" name="prizeValue" value={formData.prizeValue} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} placeholder="Winner's advertised prize value" />
               </div>
             </div>
             <div>
@@ -180,7 +199,7 @@ export default function CreateShop() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className={labelClass}>Contribution per Seat (ETB) *</label>
-                <input type="number" min="0.01" step="0.01" name="contributionAmount" value={formData.contributionAmount} onChange={handleChange} required className={inputClass} />
+                <input type="number" min="0.01" step="0.01" name="contributionAmount" value={formData.contributionAmount} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} />
               </div>
               <div>
                 <label className={labelClass}>Your optional customer commission (%)</label>
@@ -189,11 +208,11 @@ export default function CreateShop() {
               </div>
               <div>
                 <label className={labelClass}>Total Seats *</label>
-                <input type="number" min="1" step="1" name="totalSeats" value={formData.totalSeats} onChange={handleChange} required className={inputClass} />
+                <input type="number" min="1" step="1" name="totalSeats" value={formData.totalSeats} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} />
               </div>
               <div>
                 <label className={labelClass}>Number of Winners *</label>
-                <input type="number" min="1" step="1" name="numberOfWinners" value={formData.numberOfWinners} onChange={handleChange} required className={inputClass} />
+                <input type="number" min="1" step="1" name="numberOfWinners" value={formData.numberOfWinners} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} />
               </div>
             </div>
             <div>
