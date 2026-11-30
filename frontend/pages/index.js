@@ -379,7 +379,7 @@ export default function Home() {
             <div>
               <h2 className="text-2xl font-bold flex items-center gap-2">
                 <span>{selectedCityForTiers.icon}</span>
-                {selectedCityForTiers.name} VIP
+                {selectedCityForTiers.nameEn} VIP
                 <span className="text-sm font-normal text-gray-500 ml-2">{selectedCityForTiers.nameEn}</span>
               </h2>
               <p className="text-sm text-gray-500">{t('5 Premium Tiers • Win Cash up to 10M ETB', '5 Premium Tiers • Win Cash up to 10M ETB')}</p>
@@ -686,7 +686,7 @@ export default function Home() {
                           className="w-full text-left px-3 md:px-4 py-1.5 md:py-2 hover:bg-gray-50 transition border-b last:border-0 flex items-center gap-2"
                         >
                           <span className="text-base md:text-lg">{city.icon}</span>
-                          <span className="text-xs md:text-sm font-medium text-gray-800">{city.name}</span>
+                          <span className="text-xs md:text-sm font-medium text-gray-800">{city.nameEn}</span>
                           <span className="text-[8px] md:text-xs text-gray-400">{city.nameEn}</span>
                           <span className="ml-auto text-xs text-green-600">👁️ Tiers</span>
                         </button>
@@ -1069,7 +1069,7 @@ export default function Home() {
                             className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition border-b last:border-0 flex items-center gap-3 text-gray-800 text-xs font-semibold"
                           >
                             <span className="text-xl">{city.icon}</span>
-                            <span className="flex-1">{city.name} ({city.nameEn})</span>
+                            <span className="flex-1">{city.nameEn}</span>
                           </button>
                         ))}
                       </div>
