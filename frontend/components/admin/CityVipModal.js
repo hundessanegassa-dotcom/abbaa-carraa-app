@@ -25,15 +25,16 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
 
   useEffect(() => {
     if (isOpen && mode === 'edit' && cityData) {
+      const selectedType = cityData.pool_type || (cityData.daily_pool_enabled ? 'daily' : cityData.weekly_pool_enabled ? 'weekly' : 'monthly');
       setFormData({
         city_name: cityData.city || cityData.city_name || '',
         city_id: cityData.city_id || cityData.id || '',
-        pool_type: cityData.pool_type || 'daily',
-        contribution_amount: cityData.contribution_amount || 500,
-        prize_amount: cityData.prize_amount || 1000000,
-        cash_equivalent_value: cityData.cash_equivalent_value || cityData.prize_amount || 1000000,
-        prize_fulfillment_date: cityData.prize_fulfillment_date || '',
-        number_of_winners: cityData.number_of_winners || 1,
+        pool_type: selectedType,
+        contribution_amount: cityData[selectedType + '_entry'] || 500,
+        prize_amount: cityData[selectedType + '_prize'] || 1000000,
+        cash_equivalent_value: cityData[selectedType + '_cash_equivalent'] || cityData[selectedType + '_prize'] || 1000000,
+        prize_fulfillment_date: cityData[selectedType + '_fulfillment_date'] || '',
+        number_of_winners: cityData[selectedType + '_winner_count'] || 1,
         total_seats: cityData.total_seats || 2400,
         seats_per_row: cityData.seats_per_row || 20,
         description: cityData.description || '',
@@ -59,6 +60,19 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
     }
     setDeleteConfirm('');
   }, [isOpen, mode, cityData]);
+
+  const handlePoolTypeChange = (e) => {
+    const poolType = e.target.value;
+    setFormData(prev => ({
+      ...prev,
+      pool_type: poolType,
+      contribution_amount: cityData?.[poolType + '_entry'] || prev.contribution_amount,
+      prize_amount: cityData?.[poolType + '_prize'] || prev.prize_amount,
+      cash_equivalent_value: cityData?.[poolType + '_cash_equivalent'] || cityData?.[poolType + '_prize'] || prev.cash_equivalent_value,
+      prize_fulfillment_date: cityData?.[poolType + '_fulfillment_date'] || '',
+      number_of_winners: cityData?.[poolType + '_winner_count'] || 1
+    }));
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
