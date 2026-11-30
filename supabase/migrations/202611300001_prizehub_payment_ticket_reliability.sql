@@ -1564,6 +1564,8 @@ begin
     end if;
     insert into public.pool_winners(pool_id,winner_rank,entry_id,user_id,seat_number,prize_amount,cash_equivalent_value,prize_description,fulfillment_date)
       values(p_pool_id,i,v_entry_ids[v_selected_index],v_user_ids[v_selected_index],v_seat_numbers[v_selected_index],v_winner_prize,v_winner_cash,v_winner_description,v_pool.prize_fulfillment_date);
+    insert into public.winner_fulfillments(program_type,program_reference,winner_rank,user_id,entry_id,seat_number,prize_amount,cash_equivalent_value,prize_description,fulfillment_date)
+      values('regular',p_pool_id::text,i,v_user_ids[v_selected_index],v_entry_ids[v_selected_index],v_seat_numbers[v_selected_index],v_winner_prize,v_winner_cash,v_winner_description,v_pool.prize_fulfillment_date);
   end loop;
 
   insert into public.pool_draw_audits (
@@ -1844,6 +1846,8 @@ begin
       'fulfillment_date',v_config_fulfillment
     ));
     update public.city_vip_participants set is_winner=true where id=(v_winner->>'entry_id')::uuid;
+    insert into public.winner_fulfillments(program_type,program_reference,winner_rank,user_id,entry_id,seat_number,prize_amount,cash_equivalent_value,prize_description,fulfillment_date)
+      values('city',p_city_id || '|' || p_pool_type || '|' || v_period_start::text,v_rank,(v_winner->>'user_id')::uuid,(v_winner->>'entry_id')::uuid,(v_winner->>'seat_number')::integer,v_prize,v_cash,v_description,v_config_fulfillment);
   end loop;
 
   select p.user_id,p.user_email,p.user_name,p.ticket_number
@@ -1943,6 +1947,8 @@ begin
       'fulfillment_date',v_pool.prize_fulfillment_date
     ));
     update public.merkato_vip_participants set is_winner=true where id=(v_winner->>'entry_id')::uuid;
+    insert into public.winner_fulfillments(program_type,program_reference,winner_rank,user_id,entry_id,seat_number,prize_amount,cash_equivalent_value,prize_description,fulfillment_date)
+      values('merkato',p_pool_id::text,v_rank,(v_winner->>'user_id')::uuid,(v_winner->>'entry_id')::uuid,(v_winner->>'seat_number')::integer,v_prize,v_cash,v_description,v_pool.prize_fulfillment_date);
   end loop;
 
   select p.user_id,p.user_email,p.user_name,p.ticket_number
