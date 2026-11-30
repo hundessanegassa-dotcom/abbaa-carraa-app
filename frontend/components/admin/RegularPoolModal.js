@@ -2,13 +2,19 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import toast from 'react-hot-toast';
+import ThreeDBannerUpload from '../ThreeDBannerUpload';
 
 export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poolData, userId }) {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState({
     prize_name: '',
+    prize_description: '',
     description: '',
+    cash_equivalent_value: '',
+    prize_fulfillment_date: '',
+    number_of_winners: 1,
+    banner_url: '',
     target_amount: '',
     entry_fee: '10',
     ticket_price: '5',
@@ -26,7 +32,12 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
       setFormData({
         id: poolData.id,
         prize_name: poolData.prize_name || '',
+        prize_description: poolData.prize_description || '',
         description: poolData.description || '',
+        cash_equivalent_value: poolData.cash_equivalent_value || '',
+        prize_fulfillment_date: poolData.prize_fulfillment_date || '',
+        number_of_winners: poolData.number_of_winners || 1,
+        banner_url: poolData.banner_url || '',
         target_amount: poolData.target_amount || '',
         entry_fee: poolData.entry_fee || '10',
         ticket_price: poolData.ticket_price || '5',
@@ -40,7 +51,12 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
     } else if (isOpen && mode === 'create') {
       setFormData({
         prize_name: '',
+        prize_description: '',
         description: '',
+        cash_equivalent_value: '',
+        prize_fulfillment_date: '',
+        number_of_winners: 1,
+        banner_url: '',
         target_amount: '',
         entry_fee: '10',
         ticket_price: '5',
@@ -84,68 +100,97 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
   };
 
   const handleSubmit = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) { toast.error('Please sign in again'); return; }
     if (mode === 'delete') {
-      if (deleteConfirm !== 'DELETE') {
-        toast.error('Please type "DELETE" to confirm');
-        return;
-      }
+      if (deleteConfirm !== 'DELETE') { toast.error('Please type "DELETE" to confirm'); return; }
       setLoading(true);
       try {
-        const { error } = await supabase.from('pools').delete().eq('id', formData.id);
-        if (error) throw error;
-        toast.success('🗑️ Pool deleted successfully');
-        onSuccess();
-        onClose();
-      } catch (error) {
-        toast.error('Failed to delete pool');
-      } finally {
-        setLoading(false);
-      }
+        const response = await fetch('/api/pools/update', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({ poolId: formData.id })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Pool deletion failed');
+        toast.success('Pool deleted');
+        onSuccess(); onClose();
+      } catch (error) { toast.error(error.message || 'Failed to delete pool'); }
+      finally { setLoading(false); }
       return;
     }
 
     if (!formData.prize_name || !formData.target_amount || !formData.end_date) {
-      toast.error('Please fill all required fields');
+      toast.error('Please fill the prize name, value and end date');
+      return;
+    }
+    if (mode === 'create' && (!formData.prize_description || !formData.banner_url || !formData.prize_fulfillment_date)) {
+      toast.error('Add the exact prize description, banner and fulfillment date');
       return;
     }
 
     setLoading(true);
     try {
-      const poolDataToSave = {
+      const payload = {
         prize_name: formData.prize_name,
         description: formData.description,
-        target_amount: parseFloat(formData.target_amount),
-        entry_fee: parseFloat(formData.entry_fee) || 10,
-        ticket_price: parseFloat(formData.ticket_price) || 5,
-        current_amount: 0,
-        status: formData.status || 'active',
-        is_featured: formData.is_featured,
+        target_amount: Number(formData.target_amount),
+        entry_fee: Number(formData.entry_fee || 10),
+        contribution_amount: Number(formData.entry_fee || 10),
+        end_date: String(formData.end_date).slice(0,10),
         image_url: formData.image_url,
+        banner_url: formData.banner_url,
         category: formData.category || 'other',
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-        admin_commission_rate: 20,
-        updated_at: new Date().toISOString()
+        status: formData.status || 'active'
       };
+      if (formData.prize_description) payload.prize_description = formData.prize_description;
+      if (formData.cash_equivalent_value) payload.cash_equivalent_value = Number(formData.cash_equivalent_value);
+      if (formData.prize_fulfillment_date) payload.prize_fulfillment_date = formData.prize_fulfillment_date;
+      if (formData.number_of_winners) payload.number_of_winners = Number(formData.number_of_winners);
 
+      let poolId = formData.id;
       if (mode === 'create') {
-        poolDataToSave.created_by = userId;
-        poolDataToSave.created_at = new Date().toISOString();
-        const { error } = await supabase.from('pools').insert(poolDataToSave);
-        if (error) throw error;
-        toast.success('✅ Pool created successfully! You earn 20% commission.');
-      } else if (mode === 'edit') {
-        poolDataToSave.updated_by = userId;
-        const { error } = await supabase.from('pools').update(poolDataToSave).eq('id', formData.id);
-        if (error) throw error;
-        toast.success('✅ Pool updated successfully!');
+        const response = await fetch('/api/pools/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({
+            ...payload,
+            prize_description: formData.prize_description,
+            cash_equivalent_value: Number(formData.cash_equivalent_value || formData.target_amount),
+            prize_fulfillment_date: formData.prize_fulfillment_date,
+            number_of_winners: Number(formData.number_of_winners || 1),
+            banner_url: formData.banner_url,
+            image_url: formData.image_url,
+            city: formData.city || ''
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Pool creation failed');
+        poolId = result.pool.id;
+      } else {
+        const response = await fetch('/api/pools/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({ poolId, ...payload })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Pool update failed');
       }
 
-      onSuccess();
-      onClose();
+      const featureResponse = await fetch('/api/pools/feature', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ poolId, featured: Boolean(formData.is_featured), featureNote: 'Managed by pool creator or Platform Admin' })
+      });
+      if (!featureResponse.ok) {
+        const featureError = await featureResponse.json();
+        throw new Error(featureError.error || 'Pool saved but feature placement update failed');
+      }
+      toast.success(mode === 'create' ? 'Pool created successfully' : 'Pool updated successfully');
+      onSuccess(); onClose();
     } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to save pool');
+      console.error('Pool form save failed:', error);
+      toast.error(error.message || 'Failed to save pool');
     } finally {
       setLoading(false);
     }
@@ -170,7 +215,7 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
       <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <span>🎯</span> {mode === 'create' ? '➕ Create Regular Pool (20% Commission)' : mode === 'edit' ? '✏️ Edit Regular Pool' : '🗑️ Delete Regular Pool'}
+            <span>🎯</span> {mode === 'create' ? '➕ Create Regular Pool' : mode === 'edit' ? '✏️ Edit Regular Pool' : '🗑️ Delete Regular Pool'}
           </h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
         </div>
@@ -198,6 +243,10 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
                 <input type="text" name="prize_name" value={formData.prize_name} onChange={handleChange} placeholder="e.g., iPhone 15 Pro Max" className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500" />
               </div>
               <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Exact prize description *</label>
+                <input type="text" name="prize_description" value={formData.prize_description} onChange={handleChange} placeholder="Exact product model, condition and specifications" className="w-full border rounded-lg px-4 py-2" />
+              </div>
+              <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
                 <textarea name="description" value={formData.description} onChange={handleChange} rows="3" placeholder="Describe the prize and pool rules..." className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500" />
               </div>
@@ -217,6 +266,12 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
                   <input type="number" name="entry_fee" value={formData.entry_fee} onChange={handleChange} placeholder="10" className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-red-500" />
                 </div>
               </div>
+              <div className="grid grid-cols-3 gap-4">
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Cash equivalent (ETB)</label><input type="number" name="cash_equivalent_value" value={formData.cash_equivalent_value} onChange={handleChange} className="w-full border rounded-lg px-4 py-2" placeholder="Defaults to prize value"/></div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Fulfillment date</label><input type="date" name="prize_fulfillment_date" value={formData.prize_fulfillment_date} onChange={handleChange} min={new Date().toISOString().slice(0,10)} className="w-full border rounded-lg px-4 py-2"/></div>
+                <div><label className="block text-sm font-medium text-gray-700 mb-1">Number of winners</label><input type="number" min="1" max="100" name="number_of_winners" value={formData.number_of_winners} onChange={handleChange} className="w-full border rounded-lg px-4 py-2"/></div>
+              </div>
+              <div className="border rounded-lg p-3"><label className="block text-sm font-medium text-gray-700 mb-2">Pool banner *</label><ThreeDBannerUpload city={formData.city || 'national'} poolType="regular" existingBannerUrl={formData.banner_url} onBannerUploaded={url=>setFormData(prev=>({...prev,banner_url:url}))}/></div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
@@ -250,13 +305,13 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
                 )}
               </div>
               <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-xl p-4">
-                <p className="font-semibold text-yellow-800 mb-1">💰 Admin Commission: 20%</p>
-                <p className="text-sm text-yellow-700">Target: ETB {parseFloat(formData.target_amount || 0).toLocaleString()} → Your commission: <strong className="text-green-600">ETB {totalCommission.toLocaleString()}</strong></p>
+                <p className="font-semibold text-yellow-800 mb-1">Pool financial terms</p>
+                <p className="text-sm text-yellow-700">20% gross commission is added on top of the winner prize; charity receives 2% of that commission. Eligible agent referral shares are allocated only after verified contributions.</p>
               </div>
               <div className="flex gap-3">
                 <button onClick={onClose} className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold">Cancel</button>
                 <button onClick={handleSubmit} disabled={loading || uploading} className="flex-1 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white py-2 rounded-lg font-semibold">
-                  {loading ? 'Creating...' : (mode === 'create' ? '✨ Create Pool (20%)' : '💾 Save Changes')}
+                  {loading ? 'Creating...' : (mode === 'create' ? '✨ Create Pool' : '💾 Save Changes')}
                 </button>
               </div>
             </div>
