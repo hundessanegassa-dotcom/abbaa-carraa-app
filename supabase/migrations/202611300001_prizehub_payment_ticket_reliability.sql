@@ -632,7 +632,7 @@ begin
     'valid', true,
     'program_type', 'merkato',
     'ticket_number', m.ticket_number,
-    'pool_name', 'Merkato VIP ' || coalesce(m.tier, m.pool_type, ''),
+    'pool_name', 'Merkato VIP ' || coalesce(m.tier, ''),
     'amount', m.contribution_amount,
     'seat_numbers', m.seat_numbers,
     'verified_at', m.verified_at
