@@ -19,6 +19,7 @@ export default function CreateShop() {
     prizeValue: '',
     prizeDescription: '',
     contributionAmount: '',
+    customerCommissionRate: '0',
     totalSeats: '',
     numberOfWinners: '1',
     cashEquivalentValue: '',
@@ -171,6 +172,11 @@ export default function CreateShop() {
               <div>
                 <label className={labelClass}>Contribution per Seat (ETB) *</label>
                 <input type="number" min="0.01" step="0.01" name="contributionAmount" value={formData.contributionAmount} onChange={handleChange} required className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>Your optional customer commission (%)</label>
+                <input type="number" min="0" max="100" step="0.01" name="customerCommissionRate" value={formData.customerCommissionRate} onChange={handleChange} className={inputClass} />
+                <p className="text-xs text-gray-500">You choose this rate, including 0%. It is separate from the fixed platform fee.</p>
               </div>
               <div>
                 <label className={labelClass}>Total Seats *</label>
