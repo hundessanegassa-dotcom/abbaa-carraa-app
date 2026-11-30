@@ -26,7 +26,7 @@ export default function MerkatoSeat() {
   const [paymentReference, setPaymentReference] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
 
   // VIP Pools configuration
   const vipPools = {
@@ -63,10 +63,8 @@ export default function MerkatoSeat() {
   };
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
     checkUser();
   }, []);
 
@@ -118,11 +116,7 @@ export default function MerkatoSeat() {
     return () => { cancelled = true; };
   }, [user?.id, selectedType]);
 
-  const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
-  };
+  const toggleLanguage = () => setLanguage('en');
 
   const checkUser = async () => {
     try {
