@@ -109,9 +109,7 @@ export default function CitySeat() {
     return () => { cancelled = true; };
   }, [user?.id, city, selectedType]);
 
-  const toggleLanguage = () => setLanguage('en');
-
-  const checkUser = async () => {
+    const checkUser = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
@@ -267,13 +265,6 @@ export default function CitySeat() {
       <div className="min-h-screen bg-gray-50 py-6 pb-32">
         <div className="container mx-auto px-4 max-w-6xl">
           
-          {/* Language Toggle */}
-          <div className="flex justify-end mb-4">
-            <button onClick={toggleLanguage} className="bg-gray-200 text-gray-800 px-3 py-1 rounded-full text-sm font-medium">
-              {language === 'am' ? '🇬🇧 English' : '🇪🇹 አማርኛ'}
-            </button>
-          </div>
-
           <button onClick={() => router.back()} className="text-gray-500 hover:text-gray-700 mb-5 text-sm">
             ← {language === 'am' ? 'ተመለስ' : 'Back'}
           </button>
