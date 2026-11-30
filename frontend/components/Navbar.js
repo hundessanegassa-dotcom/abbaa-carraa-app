@@ -340,7 +340,7 @@ export default function Navbar() {
                       {user.email?.[0]?.toUpperCase() || 'U'}
                     </div>
                     <span className="hidden lg:inline text-xs sm:text-sm font-medium text-gray-700 max-w-[80px] truncate capitalize">
-                      {isCreator ? (language === 'am' ? 'ፈጣሪ' : 'Creator') : userType || 'User'}
+                      {getUserTypeLabel()}
                     </span>
                     <svg className="w-3 h-3 sm:w-4 sm:h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -351,7 +351,7 @@ export default function Navbar() {
                     <div className="p-2">
                       <div className="px-3 py-2 border-b mb-1">
                         <p className="text-sm font-semibold text-gray-800 capitalize">
-                          {isCreator ? (language === 'am' ? '🏪 ፈጣሪ' : '🏪 Creator') : userType || 'Individual'}
+                          {getUserTypeLabel()}
                         </p>
                         <p className="text-xs text-gray-500">{user.email}</p>
                       </div>
