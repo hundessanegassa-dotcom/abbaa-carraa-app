@@ -15,7 +15,8 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const poolId = String(req.body?.poolId || '');
-    const featured = req.body?.featured;
+    const featured = typeof req.body?.featured === 'boolean' ? req.body.featured : req.body?.isFeatured;
+    const featureNote = String(req.body?.featureNote || '').slice(0,500);
     if (!/^[0-9a-f-]{36}$/i.test(poolId) || typeof featured !== 'boolean') return res.status(400).json({ error: 'Invalid feature request' });
 
     const admin = getSupabaseAdmin();
@@ -25,8 +26,12 @@ export default async function handler(req, res) {
     const allowed = pool.created_by === user.id || await isAdmin(admin, user.id);
     if (!allowed) return res.status(403).json({ error: 'Only the pool owner or Platform Admin can manage this recommendation' });
 
-    const { data, error } = await admin.from('pools').update({ is_featured: featured }).eq('id', poolId)
-      .select('id,is_featured').single();
+    const { data, error } = await admin.from('pools').update({
+      is_featured: featured,
+      featured_by: featured ? user.id : null,
+      featured_at: featured ? new Date().toISOString() : null,
+      feature_note: featured ? featureNote : null
+    }).eq('id', poolId).select('id,is_featured,featured_by,featured_at,feature_note').single();
     if (error) throw error;
     return res.status(200).json({ success: true, pool: data });
   } catch (error) {
