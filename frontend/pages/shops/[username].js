@@ -154,6 +154,32 @@ export default function ShopPage() {
                 </div>
               </div>
 
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div className="rounded-lg bg-gray-50 p-3">
+                  <p className="text-gray-500">Offer type</p>
+                  <p className="font-semibold">{shop.offer_type === 'city_vip' ? 'City VIP' : shop.offer_type === 'merkato_vip' ? 'Merkato VIP' : 'Regular seats'}</p>
+                </div>
+                <div className="rounded-lg bg-gray-50 p-3">
+                  <p className="text-gray-500">Contribution per seat</p>
+                  <p className="font-semibold">ETB {Number(shop.contribution_amount || 0).toLocaleString()}</p>
+                </div>
+                <div className="rounded-lg bg-gray-50 p-3">
+                  <p className="text-gray-500">Total seats / winners</p>
+                  <p className="font-semibold">{shop.total_seats || 0} seats • {shop.number_of_winners || 1} winner(s)</p>
+                </div>
+                <div className="rounded-lg bg-gray-50 p-3">
+                  <p className="text-gray-500">Cash equivalent</p>
+                  <p className="font-semibold">ETB {Number(shop.cash_equivalent_value || shop.prize_value || 0).toLocaleString()}</p>
+                  <p className="text-xs text-gray-500">Fulfillment date: {shop.prize_fulfillment_date ? new Date(shop.prize_fulfillment_date).toLocaleDateString() : 'Not published'}</p>
+                </div>
+              </div>
+              {shop.offers_paused && (
+                <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                  <p className="font-bold">New seat sales are paused</p>
+                  <p>The shop's platform fee is due. Existing records and support remain accessible.</p>
+                  {user?.id === shop.owner_id && <p className="mt-1 font-semibold">Fee due: ETB {Number(shop.platform_fee_amount || 0).toLocaleString()}</p>}
+                </div>
+              )}
               <div className="mt-4 pt-4 border-t">
                 <p className="text-sm text-gray-600">{shop.description}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -204,9 +230,10 @@ export default function ShopPage() {
             <div className="mt-6 grid grid-cols-2 gap-4">
               <button
                 onClick={handleBuyTicket}
-                className="bg-gradient-to-r from-green-600 to-teal-600 text-white py-4 rounded-xl font-semibold hover:shadow-lg transition"
+                disabled={shop.offers_paused}
+                className="bg-gradient-to-r from-green-600 to-teal-600 text-white py-4 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                🎟️ Buy Ticket
+                {shop.offers_paused ? '⏸️ Sales Paused' : '🎟️ Buy Ticket'}
               </button>
               <button
                 onClick={() => navigator.share?.({ title: shop.shop_name, url: window.location.href })}
