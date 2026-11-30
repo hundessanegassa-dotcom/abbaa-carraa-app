@@ -16,6 +16,11 @@ export default async function handler(req, res) {
     const offerType = String(body.offerType || 'regular');
     if (!['regular', 'city_vip', 'merkato_vip'].includes(offerType)) return res.status(400).json({ error: 'Invalid offer type' });
 
+    const commissionRate = Number(body.customerCommissionRate || 0);
+    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100) {
+      return res.status(400).json({ error: 'Customer commission must be between 0 and 100 percent' });
+    }
+
     const admin = getSupabaseAdmin();
     const { data, error } = await admin.rpc('create_shop_with_agreement', {
       p_user_id: user.id,
@@ -40,10 +45,6 @@ export default async function handler(req, res) {
       p_user_agent: String(req.headers['user-agent'] || '').slice(0, 500)
     });
     if (error) return res.status(400).json({ error: error.message || 'Shop creation failed' });
-    const commissionRate = Number(body.customerCommissionRate || 0);
-    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100) {
-      return res.status(400).json({ error: 'Customer commission must be between 0 and 100 percent' });
-    }
     const shopId = data?.shop?.id;
     if (shopId) {
       const { error: rateError } = await admin.from('shops').update({ customer_commission_rate: commissionRate }).eq('id', shopId).eq('owner_id', user.id);
