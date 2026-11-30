@@ -24,7 +24,6 @@ const Footer = dynamic(() => import('../components/Footer').catch(() => () => nu
 });
 
 const ChatBot = dynamic(() => import('../components/ChatBot').catch(() => () => null), { ssr: false });
-const LanguageToggle = dynamic(() => import('../components/LanguageToggle').catch(() => () => null), { ssr: false });
 const MobileBottomNav = dynamic(() => import('../components/MobileBottomNav').catch(() => () => null), { ssr: false });
 const MobileHeader = dynamic(() => import('../components/MobileHeader').catch(() => () => <div className="h-14 bg-white" />), { ssr: false });
 
@@ -171,8 +170,8 @@ function MyApp({ Component, pageProps }) {
             )}
             
             <div className="min-h-screen flex flex-col bg-gray-50">
-              {!isAuthPage && <MovingMarquee />}
-              {!isAuthPage && (
+              {!isAuthPage && router.pathname !== '/' && <MovingMarquee />}
+              {!isAuthPage && router.pathname !== '/' && (
                 <>
                   {isMobile ? <MobileHeader title={title} /> : <Navbar />}
                 </>
@@ -183,7 +182,6 @@ function MyApp({ Component, pageProps }) {
               {!isAuthPage && (
                 <>
                   <Footer />
-                  <LanguageToggle />
                   <ChatBot />
                   {isMobile && <MobileBottomNav />}
                 </>
