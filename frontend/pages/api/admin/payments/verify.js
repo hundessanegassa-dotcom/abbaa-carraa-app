@@ -58,6 +58,19 @@ export default async function handler(req, res) {
       if (totalError) throw totalError;
     }
 
+    if (approved) {
+      const programType = tableName === 'regular' ? 'regular' : tableName === 'city' ? 'city_vip' : 'merkato_vip';
+      const { error: allocationError } = await admin.rpc('allocate_pool_commission', {
+        p_payment_id: participant.id,
+        p_pool_id: tableName === 'regular' ? participant.pool_id : null,
+        p_user_id: participant.user_id,
+        p_amount: Number(participant.contribution_amount || 0),
+        p_program_type: programType,
+        p_city_code: tableName === 'city' ? participant.city : null
+      });
+      if (allocationError) throw allocationError;
+    }
+
     const seatNumbers = participant.seat_numbers || [];
     if (seatNumbers.length) {
       let seatQuery = admin.from(kind.seats).update({
