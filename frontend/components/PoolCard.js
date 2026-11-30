@@ -7,8 +7,6 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
   const [seatInventory, setSeatInventory] = useState([]);
   const [seatsLoading, setSeatsLoading] = useState(true);
   
-  if (!pool) return null;
-
   useEffect(() => {
     let active = true;
     if (!pool.id) return () => { active = false; };
@@ -18,7 +16,9 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
       .catch(error => { console.warn('Pool seat inventory unavailable:', error.message); if (active) setSeatInventory([]); })
       .finally(() => { if (active) setSeatsLoading(false); });
     return () => { active = false; };
-  }, [pool.id]);
+  }, [pool?.id]);
+
+  if (!pool) return null;
 
   const {
     id,
