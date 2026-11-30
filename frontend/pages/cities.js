@@ -117,7 +117,7 @@ export default function CitiesPage() {
 
   // Merkato VIP Card
   const MerkatoCard = () => (
-    <Link href="/merkato-vip">
+    <Link href="/merkato-seat?type=daily">
       <div className="group relative bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl shadow-xl overflow-hidden transform transition-all duration-300 hover:scale-105 hover:shadow-2xl cursor-pointer h-full">
         <div className="absolute top-4 right-4 z-10 bg-yellow-500 text-gray-900 px-3 py-1 rounded-full text-xs font-bold animate-pulse">
           🔥 SPECIAL
@@ -318,7 +318,7 @@ export default function CitiesPage() {
           <div className="container mx-auto px-4 text-center">
             <h2 className="text-3xl font-bold mb-4">ዛሬውኑ ይቀላቀሉ!</h2>
             <p className="text-xl mb-6">Join Your City's VIP Program Today!</p>
-            <Link href="/merkato-vip" className="inline-block bg-white text-gray-900 px-8 py-3 rounded-full font-bold text-lg hover:bg-gray-100 transition transform hover:scale-105 shadow-xl">
+            <Link href="/merkato-seat?type=daily" className="inline-block bg-white text-gray-900 px-8 py-3 rounded-full font-bold text-lg hover:bg-gray-100 transition transform hover:scale-105 shadow-xl">
               🎯 Start Winning Now →
             </Link>
             <p className="text-xs opacity-70 mt-4">በቴሌብር እና በንግድ ባንክ መክፈል ይቻላል | Pay via TeleBirr or CBE</p>
