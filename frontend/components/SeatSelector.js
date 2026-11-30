@@ -90,7 +90,7 @@ export default function SeatSelector({
   poolInfo,
   programType, // 'regular', 'merkato', 'city'
   city,
-  language = 'am',
+  language = 'en',
   onSeatsSelected,
   onCancel
 }) {
