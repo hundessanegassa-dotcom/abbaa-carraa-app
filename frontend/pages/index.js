@@ -61,7 +61,6 @@ export default function Home() {
     fullName: '', email: '', phone: '', password: '', confirmPassword: '', city: '', agreeTerms: false
   });
   const [activeView, setActiveView] = useState('classic');
-  const [showModeDrawer, setShowModeDrawer] = useState(false);
   const [selectedCityForTiers, setSelectedCityForTiers] = useState(null);
   const [showCityTiersModal, setShowCityTiersModal] = useState(false);
 
@@ -498,50 +497,6 @@ export default function Home() {
   // ============================================
   // MODE DRAWER
   // ============================================
-  const ModeDrawer = () => (
-    <div className="relative">
-      <button 
-        onClick={() => setShowModeDrawer(!showModeDrawer)}
-        className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-full text-xs font-medium text-gray-700 transition"
-      >
-        <span>⚙️</span>
-        <span>{t('Views', 'Views')}</span>
-        <svg className={`w-3 h-3 transition-transform ${showModeDrawer ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {showModeDrawer && (
-        <div className="absolute top-full left-0 mt-1 bg-white rounded-xl shadow-2xl border border-gray-200 p-1.5 z-50 min-w-[160px]">
-          <button 
-            onClick={() => { setActiveView('app'); setShowModeDrawer(false); }} 
-            className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-2 ${activeView === 'app' ? 'bg-green-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
-          >
-            <span>📱</span> {t('App View', 'App View')}
-            {activeView === 'app' && <span className="ml-auto text-white">✓</span>}
-          </button>
-          <button 
-            onClick={() => { setActiveView('classic'); setShowModeDrawer(false); }} 
-            className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-2 ${activeView === 'classic' ? 'bg-green-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
-          >
-            <span>🖥️</span> {t('Classic View', 'Classic View')}
-            {activeView === 'classic' && <span className="ml-auto text-white">✓</span>}
-          </button>
-          <button 
-            onClick={() => { setActiveView('banking'); setShowModeDrawer(false); }} 
-            className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-2 ${activeView === 'banking' ? 'bg-green-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
-          >
-            <span>🏦</span> {t('Banking View', 'Banking View')}
-            {activeView === 'banking' && <span className="ml-auto text-white">✓</span>}
-          </button>
-          <div className="border-t border-gray-100 my-1"></div>
-          <Link href="/become-creator" className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 hover:from-purple-200 hover:to-pink-200 transition flex items-center gap-2">
-            <span>🏪</span> {t('Become Creator', 'Become Creator')}
-          </Link>
-        </div>
-      )}
-    </div>
-  );
 
   // ============================================
   // LOADING STATE
@@ -569,9 +524,6 @@ export default function Home() {
           <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
         </Head>
         
-        <div className="fixed top-4 right-4 z-50">
-          <ModeDrawer />
-        </div>
         
         <BankingStyleView 
           pools={pools}
@@ -631,7 +583,6 @@ export default function Home() {
                 <Link href="/profile" className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-gradient-to-r from-green-500 to-teal-500 flex items-center justify-center text-white font-bold text-xs md:text-sm">
                   {telegramUser?.first_name?.[0]?.toUpperCase() || 'U'}
                 </Link>
-                <ModeDrawer />
               </div>
             </div>
           </header>
