@@ -17,6 +17,10 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
     contribution_amount,
     target_amount,
     current_amount,
+    total_seats,
+    required_collection,
+    cash_equivalent_value,
+    prize_fulfillment_date,
     status,
     end_date
   } = pool;
@@ -28,7 +32,9 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
   const isCompleted = status === 'completed';
 
   // Calculate progress
-  const progress = target_amount > 0 ? (current_amount / target_amount) * 100 : 0;
+  const collectionTarget = Number(required_collection) > 0 ? Number(required_collection) : Number(target_amount || 0) * 1.2;
+  const progress = collectionTarget > 0 ? (Number(current_amount || 0) / collectionTarget) * 100 : 0;
+  const seatCount = Number(total_seats) > 0 ? Number(total_seats) : (entryFee > 0 ? Math.ceil(collectionTarget / entryFee) : 0);
 
   // Format currency - FULL NUMBERS (no K or M)
   const formatCurrency = (amount) => {
@@ -190,7 +196,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
               </div>
               <div className="flex items-center gap-1">
                 <span>🎯</span>
-                <span>{Math.floor(target_amount / entryFee)} {language === 'am' ? 'መቀመጫዎች' : 'seats'}</span>
+                <span>{seatCount.toLocaleString()} {language === 'am' ? 'መቀመጫዎች' : 'seats'}</span>
               </div>
             </div>
           )}
@@ -215,7 +221,9 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
           {/* Footer - Bilingual */}
           {isActive && (
             <p className="text-center text-[8px] text-gray-400 mt-2">
-              💰 {language === 'am' ? 'የገንዘብ ዋስትና ተረጋግጧል' : 'Cash equivalent guaranteed'}
+              💰 {language === 'am' ? 'የገንዘብ አማራጭ ዋስትና' : 'Cash equivalent guaranteed'}
+              {cash_equivalent_value ? ` • ETB ${formatCurrency(Number(cash_equivalent_value))}` : ''}
+              {prize_fulfillment_date ? ` • ${new Date(prize_fulfillment_date).toLocaleDateString()}` : ''}
             </p>
           )}
         </div>
