@@ -37,7 +37,7 @@ create table if not exists public.payment_transactions (
   contribution_id uuid references public.contributions(id),
   created_at timestamptz not null default now(),
   verified_at timestamptz,
-  expires_at timestamptz not null default (now() + interval '15 minutes')
+  expires_at timestamptz not null default (now() + interval '2 hours')
 );
 
 alter table public.payment_transactions enable row level security;
@@ -401,7 +401,7 @@ begin
     set status = 'reserved',
         reserved_by = p_user_id,
         reserved_at = now(),
-        reserved_until = now() + interval '15 minutes',
+        reserved_until = now() + interval '2 hours',
         updated_at = now()
     where pool_id = p_pool_id and seat_number = any(v_selected) and status = 'available';
 
@@ -1111,9 +1111,11 @@ begin
     where shop_id = p_shop_id and status = 'reserved' and reserved_until <= now();
 
   select array_agg(seat_number order by seat_number) into v_selected
-    from public.shop_seats
-    where shop_id = p_shop_id and seat_number = any(p_seat_numbers) and status = 'available'
-    for update;
+    from (
+      select seat_number from public.shop_seats
+      where shop_id = p_shop_id and seat_number = any(p_seat_numbers) and status = 'available'
+      order by seat_number for update
+    ) locked_seats;
   if coalesce(cardinality(v_selected), 0) <> cardinality(p_seat_numbers) then
     raise exception 'One or more selected seats are no longer available';
   end if;
