@@ -1,29 +1,37 @@
-// pages/create-shop.js
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
-import { createShop } from '../lib/shop';
+import ShopBannerUpload from '../components/ShopBannerUpload';
 import toast from 'react-hot-toast';
+
+const AGREEMENT_VERSION = '2026-11-30-draft-1';
 
 export default function CreateShop() {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [formData, setFormData] = useState({
     shopName: '',
     shopUsername: '',
     description: '',
-    prizeType: 'cash',
+    prizeType: 'material',
     prizeValue: '',
     prizeDescription: '',
+    contributionAmount: '',
+    totalSeats: '',
+    numberOfWinners: '1',
+    cashEquivalentValue: '',
+    prizeFulfillmentDate: '',
+    offerType: 'regular',
     city: '',
+    merkatoArea: '',
     category: '',
-    shopImageUrl: ''
+    shopImageUrl: '',
+    bannerUrl: ''
   });
 
-  useEffect(() => {
-    getUser();
-  }, []);
+  useEffect(() => { getUser(); }, []);
 
   const getUser = async () => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -34,158 +42,183 @@ export default function CreateShop() {
     setUser(user);
   };
 
-  const handleChange = (e) => {
+  const handleChange = e => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async e => {
     e.preventDefault();
-    setLoading(true);
-
-    const result = await createShop({
-      ownerId: user.id,
-      shopName: formData.shopName,
-      shopUsername: formData.shopUsername.toLowerCase().replace(/\s/g, ''),
-      description: formData.description,
-      prizeType: formData.prizeType,
-      prizeValue: parseFloat(formData.prizeValue),
-      prizeDescription: formData.prizeDescription,
-      city: formData.city,
-      category: formData.category,
-      shopImageUrl: formData.shopImageUrl
-    });
-
-    if (result.success) {
-      toast.success('Shop created successfully!');
-      router.push(`/shops/${formData.shopUsername}`);
-    } else {
-      toast.error(result.error || 'Failed to create shop');
+    if (!user) return;
+    if (!agreementAccepted) {
+      toast.error('Please read and accept the Shop Owner Agreement');
+      return;
     }
-    setLoading(false);
+    if (!formData.bannerUrl) {
+      toast.error('Upload the offer banner before creating your shop');
+      return;
+    }
+    if (formData.offerType === 'city_vip' && !formData.city.trim()) {
+      toast.error('Select the city for this City VIP offer');
+      return;
+    }
+    if (formData.offerType === 'merkato_vip' && !formData.merkatoArea.trim()) {
+      toast.error('Enter the Merkato area for this offer');
+      return;
+    }
+    if (Number(formData.numberOfWinners) > Number(formData.totalSeats)) {
+      toast.error('Number of winners cannot exceed total seats');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/shops/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          ...formData,
+          acceptShopAgreement: agreementAccepted
+        })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.shop) {
+        throw new Error(result.error || 'Failed to create shop');
+      }
+      toast.success('Shop and offer created. Your agreement acceptance was saved.');
+      router.push('/shops/' + result.shop.shop_username);
+    } catch (error) {
+      console.error('Shop creation failed:', error);
+      toast.error(error.message || 'Failed to create shop');
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const inputClass = 'w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500';
+  const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
 
   return (
     <div className="min-h-screen bg-gray-50 py-12">
-      <div className="container mx-auto px-4 max-w-2xl">
+      <div className="container mx-auto px-4 max-w-3xl">
         <div className="bg-white rounded-2xl shadow-xl p-8">
-          <h1 className="text-2xl font-bold text-center mb-6">🏪 Open Your Shop</h1>
-          <p className="text-center text-gray-500 mb-8">
-            Create your own prize shop and let your community participate!
-          </p>
+          <h1 className="text-2xl font-bold text-center mb-3">🏪 Open Your Shop</h1>
+          <p className="text-center text-gray-500 mb-8">Create a seat-based prize offer for your customers. You control the offer price and customer-facing pricing strategy.</p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Shop Name *</label>
-              <input
-                type="text"
-                name="shopName"
-                value={formData.shopName}
-                onChange={handleChange}
-                required
-                className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                placeholder="My Shop Name"
-              />
-            </div>
+            <ShopBannerUpload currentUrl={formData.bannerUrl} onUploaded={url => setFormData(prev => ({ ...prev, bannerUrl: url }))} />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Shop Username *</label>
+              <label className={labelClass}>Shop Name *</label>
+              <input type="text" name="shopName" value={formData.shopName} onChange={handleChange} required className={inputClass} placeholder="My Shop Name" />
+            </div>
+            <div>
+              <label className={labelClass}>Shop Username *</label>
               <div className="flex items-center">
-                <span className="bg-gray-100 border border-r-0 rounded-l-lg px-3 py-2 text-gray-500">abbaacarraa.com/shops/</span>
-                <input
-                  type="text"
-                  name="shopUsername"
-                  value={formData.shopUsername}
-                  onChange={handleChange}
-                  required
-                  className="flex-1 border rounded-r-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                  placeholder="myshop"
-                />
+                <span className="bg-gray-100 border border-r-0 rounded-l-lg px-3 py-2 text-gray-500">/shops/</span>
+                <input type="text" name="shopUsername" value={formData.shopUsername} onChange={handleChange} required pattern="[A-Za-z0-9-]{3,30}" className="flex-1 border rounded-r-lg px-4 py-2 focus:ring-2 focus:ring-green-500" placeholder="myshop" />
               </div>
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                rows="3"
-                className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                placeholder="Describe your shop..."
-              />
+              <label className={labelClass}>Shop Description</label>
+              <textarea name="description" value={formData.description} onChange={handleChange} rows="3" className={inputClass} placeholder="Describe your shop..." />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelClass}>Offer Type *</label>
+              <select name="offerType" value={formData.offerType} onChange={handleChange} className={inputClass}>
+                <option value="regular">Regular seat offer</option>
+                <option value="city_vip">City VIP seat offer</option>
+                <option value="merkato_vip">Merkato VIP seat offer</option>
+              </select>
+            </div>
+            {formData.offerType === 'city_vip' && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Prize Type *</label>
-                <select
-                  name="prizeType"
-                  value={formData.prizeType}
-                  onChange={handleChange}
-                  className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                >
+                <label className={labelClass}>City *</label>
+                <input name="city" value={formData.city} onChange={handleChange} required className={inputClass} placeholder="Choose or enter city" />
+              </div>
+            )}
+            {formData.offerType === 'merkato_vip' && (
+              <div>
+                <label className={labelClass}>Merkato Area *</label>
+                <input name="merkatoArea" value={formData.merkatoArea} onChange={handleChange} required className={inputClass} placeholder="Enter Merkato area / section" />
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Prize Type *</label>
+                <select name="prizeType" value={formData.prizeType} onChange={handleChange} className={inputClass}>
                   <option value="cash">Cash</option>
-                  <option value="material">Material</option>
+                  <option value="material">Physical product</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Prize Value (ETB) *</label>
-                <input
-                  type="number"
-                  name="prizeValue"
-                  value={formData.prizeValue}
-                  onChange={handleChange}
-                  required
-                  className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                  placeholder="1000"
-                />
+                <label className={labelClass}>Prize Value (ETB) *</label>
+                <input type="number" min="0.01" step="0.01" name="prizeValue" value={formData.prizeValue} onChange={handleChange} required className={inputClass} placeholder="Winner's advertised prize value" />
               </div>
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Prize Description</label>
-              <input
-                type="text"
-                name="prizeDescription"
-                value={formData.prizeDescription}
-                onChange={handleChange}
-                className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                placeholder="Describe the prize..."
-              />
+              <label className={labelClass}>Prize Description</label>
+              <input type="text" name="prizeDescription" value={formData.prizeDescription} onChange={handleChange} className={inputClass} placeholder="Exact product, model, condition, or cash description" />
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                  placeholder="Addis Ababa"
-                />
+                <label className={labelClass}>Contribution per Seat (ETB) *</label>
+                <input type="number" min="0.01" step="0.01" name="contributionAmount" value={formData.contributionAmount} onChange={handleChange} required className={inputClass} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                <input
-                  type="text"
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                  className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                  placeholder="General"
-                />
+                <label className={labelClass}>Total Seats *</label>
+                <input type="number" min="1" step="1" name="totalSeats" value={formData.totalSeats} onChange={handleChange} required className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>Number of Winners *</label>
+                <input type="number" min="1" step="1" name="numberOfWinners" value={formData.numberOfWinners} onChange={handleChange} required className={inputClass} />
               </div>
             </div>
+            <div>
+              <label className={labelClass}>Category</label>
+              <input type="text" name="category" value={formData.category} onChange={handleChange} className={inputClass} placeholder="Vehicles, electronics, furniture..." />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Guaranteed Cash Equivalent (ETB) *</label>
+                <input type="number" min="0.01" step="0.01" name="cashEquivalentValue" value={formData.cashEquivalentValue} onChange={handleChange} required className={inputClass} />
+              </div>
+              <div>
+                <label className={labelClass}>Guaranteed Fulfillment Date *</label>
+                <input type="date" name="prizeFulfillmentDate" value={formData.prizeFulfillmentDate} onChange={handleChange} min={new Date().toISOString().slice(0,10)} required className={inputClass} />
+              </div>
+            </div>
+            <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+              <p className="font-semibold mb-1">Independent shop platform fee</p>
+              <p>The platform fee is 2% of your offer target (contribution per seat × total seats). When verified collections reach 2% of that target, the full 2% fee becomes due. New seat sales pause until the fee is verified as paid. This is separate from any customer-facing commission or pricing strategy you choose.</p>
+            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-gradient-to-r from-green-600 to-teal-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50"
-            >
-              {loading ? 'Creating...' : '🚀 Open Shop'}
+            <div className="rounded-xl border border-gray-200 p-4 space-y-3">
+              <h2 className="font-bold text-gray-900">Shop Owner Agreement — Version {AGREEMENT_VERSION}</h2>
+              <div className="max-h-48 overflow-y-auto rounded-lg bg-gray-50 p-3 text-sm text-gray-700 space-y-2">
+                <p>1. You are responsible for accurate shop identity, product descriptions, prize value, contribution amount, seat count, winner count, and all information published in your offer.</p>
+                <p>2. The offer's seat count, contribution amount, prize details, number of winners, cash-equivalent value, and fulfillment date are locked once participation begins. Material changes require the offer to be closed and a new offer to be published.</p>
+                <p>3. The winner receives the advertised product or the published cash-equivalent amount, without an extra charge, on the fulfillment date shown before participation starts.</p>
+                <p>4. You may choose your customer-facing pricing or commission strategy. The platform fee is separate: 2% of the offer target, becoming due in full when verified collections reach 2% of the offer target. New seat sales pause until the fee is confirmed paid.</p>
+                <p>5. You must provide genuine products, honor winner selection and delivery obligations, cooperate with payment verification and disputes, and not manipulate seats, payments, or draw outcomes.</p>
+                <p>6. PrizeHub may suspend an offer for unpaid platform fees, suspected fraud, unsafe or unlawful offers, or failure to fulfill published commitments. Applicable law and dispute rights remain in force.</p>
+                <p className="font-semibold">This draft agreement requires review by qualified Ethiopian legal counsel before it is treated as a final legal instrument.</p>
+              </div>
+              <label className="flex items-start gap-3 text-sm text-gray-800">
+                <input type="checkbox" checked={agreementAccepted} onChange={e => setAgreementAccepted(e.target.checked)} required className="mt-1" />
+                <span>I have read and accept the Shop Owner Agreement, including the 2% platform fee and prize fulfillment commitments.</span>
+              </label>
+            </div>
+
+            <button type="submit" disabled={loading || !agreementAccepted || !formData.bannerUrl} className="w-full bg-gradient-to-r from-green-600 to-teal-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50">
+              {loading ? 'Creating...' : '🚀 Accept Agreement & Open Shop'}
             </button>
           </form>
         </div>
