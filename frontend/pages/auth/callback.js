@@ -199,6 +199,30 @@ export default function AuthCallback() {
         .eq('id', session.user.id);
       if (profileUpdateError) console.warn('General profile agreement flag update failed:', profileUpdateError);
       
+      if (pendingRole === 'individual') {
+        const referralCode = sessionStorage.getItem('referral_code');
+        if (referralCode) {
+          const referralResponse = await fetch('/api/referrals/attach', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+            body: JSON.stringify({
+              referralCode,
+              programType: sessionStorage.getItem('referral_program') || 'all',
+              cityCode: sessionStorage.getItem('referral_city') || null
+            })
+          });
+          if (referralResponse.ok) {
+            sessionStorage.removeItem('referral_code');
+            sessionStorage.removeItem('referral_program');
+            sessionStorage.removeItem('referral_city');
+          } else {
+            const referralResult = await referralResponse.json();
+            console.warn('Referral attribution was not saved:', referralResult.error);
+          }
+        }
+        localStorage.removeItem('pendingIndividualAgreement');
+      }
+
       toast.success('Welcome to Abbaa Carraa!');
       await new Promise(resolve => setTimeout(resolve, 500));
       
