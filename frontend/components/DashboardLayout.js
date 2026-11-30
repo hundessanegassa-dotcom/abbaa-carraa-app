@@ -15,8 +15,6 @@ export default function DashboardLayout({
   bgGradient = 'from-green-600 to-teal-500', 
   user, 
   profile,
-  language = 'en',
-  toggleLanguage,
   show3D = true,
   hideNavbar = false,
   hideFooter = false,
