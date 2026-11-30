@@ -45,6 +45,12 @@ export default async function handler(req, res) {
     const winners = Number(body.number_of_winners || 1);
     const fulfillmentDate = String(body.prize_fulfillment_date || '');
     const endDate = body.end_date ? String(body.end_date) : null;
+    const bannerUrl = String(body.banner_url || '');
+    if (!bannerUrl) return res.status(400).json({ error: 'A pool banner is required before publishing' });
+    if (!prizeDescription) return res.status(400).json({ error: 'Describe the exact prize before publishing' });
+    if (!endDate || Number.isNaN(new Date(endDate).getTime()) || new Date(endDate) < new Date()) {
+      return res.status(400).json({ error: 'Choose a valid pool end date in the future' });
+    }
     if (prizeName.length < 2 || !Number.isFinite(prize) || prize <= 0 || !Number.isFinite(contribution) || contribution <= 0) {
       return res.status(400).json({ error: 'Prize name, prize value, and contribution amount must be valid' });
     }
@@ -80,7 +86,7 @@ export default async function handler(req, res) {
       category: String(body.category || 'general').slice(0, 80),
       city: String(body.city || '').slice(0, 120),
       image_url: String(body.image_url || ''),
-      banner_url: String(body.banner_url || ''),
+      banner_url: bannerUrl,
       end_date: endDate,
       status: 'active',
       created_by: user.id,
