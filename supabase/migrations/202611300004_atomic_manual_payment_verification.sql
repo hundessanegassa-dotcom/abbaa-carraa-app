@@ -526,3 +526,56 @@ end;
 $$;
 revoke all on function public.reserve_merkato_vip_seats(text,uuid,integer[]) from public,anon,authenticated;
 grant execute on function public.reserve_merkato_vip_seats(text,uuid,integer[]) to service_role;
+
+-- City seat inventory is created lazily per active city and pool period to avoid
+-- pre-generating millions of rows for every city before the feature is used.
+alter table public.city_vip_config
+  add column if not exists daily_total_seats integer not null default 2400,
+  add column if not exists weekly_total_seats integer not null default 4800,
+  add column if not exists monthly_total_seats integer not null default 9600;
+
+create or replace function public.ensure_city_vip_seat_inventory(
+  p_city_id text,
+  p_pool_type text
+) returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_config public.city_vip_config%rowtype;
+  v_enabled boolean;
+  v_total integer;
+  v_pool_id text;
+  v_inserted integer;
+begin
+  if p_city_id is null or p_pool_type is null or p_pool_type not in ('daily','weekly','monthly') then
+    raise exception 'Invalid City VIP inventory request';
+  end if;
+  select * into v_config from public.city_vip_config
+    where city_id=p_city_id and is_active=true;
+  if not found then raise exception 'City VIP is not active for this city'; end if;
+
+  if p_pool_type='daily' then
+    v_enabled:=v_config.daily_pool_enabled; v_total:=v_config.daily_total_seats;
+  elsif p_pool_type='weekly' then
+    v_enabled:=v_config.weekly_pool_enabled; v_total:=v_config.weekly_total_seats;
+  else
+    v_enabled:=v_config.monthly_pool_enabled; v_total:=v_config.monthly_total_seats;
+  end if;
+  if not coalesce(v_enabled,false) or coalesce(v_total,0)<1 or v_total>50000 then
+    raise exception 'This City VIP pool period is disabled or has invalid seat count';
+  end if;
+
+  v_pool_id:='city_'||p_city_id||'_'||p_pool_type;
+  insert into public.city_vip_seats(pool_id,seat_number,status)
+    select v_pool_id,seat_no,'available'
+    from generate_series(1,v_total) as seat_no
+    on conflict (pool_id,seat_number) do nothing;
+  get diagnostics v_inserted=row_count;
+  return v_inserted;
+end;
+$$;
+revoke all on function public.ensure_city_vip_seat_inventory(text,text) from public,anon,authenticated;
+grant execute on function public.ensure_city_vip_seat_inventory(text,text) to service_role;
+
