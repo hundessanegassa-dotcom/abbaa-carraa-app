@@ -16,9 +16,11 @@ export default function ChapaPayment({ amount, poolId, shopId, poolName, seatNum
         return;
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles').select('full_name,phone').eq('id', session.user.id).maybeSingle();
-      if (profileError) throw profileError;
+      const profileResponse = await fetch('/api/profile/payment-details', {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const profile = await profileResponse.json();
+      if (!profileResponse.ok) throw new Error(profile.error || 'Could not load your payment details');
       if (!profile?.phone) {
         toast.error('Add your phone number to your profile before paying');
         setLoading(false);
