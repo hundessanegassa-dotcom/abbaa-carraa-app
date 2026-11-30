@@ -20,6 +20,7 @@ export default function PoolDetails() {
   const [showTicket, setShowTicket] = useState(false);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [participantId, setParticipantId] = useState(null);
+  const [reservedAmount, setReservedAmount] = useState(0);
   const [participantData, setParticipantData] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -264,59 +265,38 @@ export default function PoolDetails() {
     setShowSeatSelector(true);
   };
 
-  const handleSeatsSelected = async ({ seats, totalAmount, seatCount, tier }) => {
+  const handleSeatsSelected = async ({ seats }) => {
+    if (!Array.isArray(seats) || seats.length < 1) {
+      toast.error('Please select at least one seat');
+      return;
+    }
     setLoading(true);
-    
     try {
-      const ticketNumber = `POOL-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-      
-      const { data: participant, error } = await supabase
-        .from('regular_pool_participants')
-        .insert({
-          user_id: user.id,
-          user_email: user.email,
-          user_name: user.user_metadata?.full_name || user.email.split('@')[0],
-          pool_id: pool.id,
-          pool_name: pool.prize_name,
-          seat_numbers: seats,
-          contribution_amount: totalAmount,
-          prize_amount: pool.target_amount,
-          payment_status: 'pending',
-          ticket_number: ticketNumber,
-          status: 'active',
-          created_at: new Date().toISOString()
-        })
-        .select()
-        .single();
-      
-      if (error) throw error;
-      
-      // Reserve selected seats until payment proof is submitted and reviewed.
-      const reservedAt = new Date();
-      await supabase
-        .from('pool_seats')
-        .update({ 
-          status: 'reserved',
-          user_id: null,
-          reserved_by: user.id,
-          reserved_at: reservedAt.toISOString(),
-          reserved_until: new Date(reservedAt.getTime() + 15 * 60 * 1000).toISOString()
-        })
-        .in('seat_number', seats)
-        .eq('pool_id', pool.id);
-      
-      setParticipantId(participant.id);
-      setSelectedSeats(seats);
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/pools/reserve-seats', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ poolId: pool.id, seatNumbers: seats })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not reserve selected seats');
+      setParticipantId(result.participant_id);
+      setReservedAmount(Number(result.amount));
+      setSelectedSeats(result.seat_numbers || seats);
       setShowSeatSelector(false);
       setShowPayment(true);
-      
-      toast.success('Seats reserved! Please complete payment.');
-      
-    } catch (error) { 
-      console.error('Error:', error);
-      toast.error('Failed to reserve seats: ' + error.message);
-    } finally { 
-      setLoading(false); 
+      setPaymentReference('');
+      setPaymentMethod('telebirr');
+      toast.success('Seats reserved. Please transfer the exact amount and upload your proof.');
+    } catch (error) {
+      console.error('Seat reservation failed:', error);
+      toast.error(error.message || 'Failed to reserve seats');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -541,7 +521,7 @@ export default function PoolDetails() {
                   <div className="bg-gray-50 rounded-lg p-4 mb-4 text-center">
                     <p className="text-sm text-gray-600">Pool: {pool.prize_name}</p>
                     <p className="text-sm text-gray-600">Seats: {selectedSeats.join(', ')}</p>
-                    <p className="text-xl font-bold text-green-600 mt-2">ETB {(selectedSeats.length * entryFee).toLocaleString()}</p>
+                    <p className="text-xl font-bold text-green-600 mt-2">ETB {reservedAmount.toLocaleString()}</p>
                   </div>
                   
                   <p className="text-sm text-gray-600 mb-2">Please send payment to:</p>
