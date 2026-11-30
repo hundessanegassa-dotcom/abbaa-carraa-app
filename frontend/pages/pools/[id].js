@@ -389,6 +389,7 @@ export default function PoolDetails() {
         .from('regular_pool_participants')
         .select('*')
         .eq('id', participantId)
+        .eq('user_id', user.id)
         .single();
       
       if (fetchError) throw new Error(`Fetch failed: ${fetchError.message}`);
