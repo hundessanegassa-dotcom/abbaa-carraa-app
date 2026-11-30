@@ -626,3 +626,35 @@ end;
 $$;
 revoke all on function public.ensure_regular_pool_seat_inventory(uuid) from public,anon,authenticated;
 grant execute on function public.ensure_regular_pool_seat_inventory(uuid) to service_role;
+
+create or replace function public.ensure_merkato_vip_seat_inventory(
+  p_pool_type text
+) returns integer
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.merkato_vip_pools%rowtype;
+  v_pool_id text;
+  v_inserted integer;
+begin
+  if p_pool_type is null or p_pool_type not in ('daily','weekly','monthly') then
+    raise exception 'Invalid Merkato VIP inventory request';
+  end if;
+  select * into v_pool from public.merkato_vip_pools
+    where tier=p_pool_type and status='active';
+  if not found or coalesce(v_pool.total_seats,0)<1 or v_pool.total_seats>50000 then
+    raise exception 'Merkato VIP pool is not configured or has invalid seat count';
+  end if;
+  v_pool_id:='merkato_'||p_pool_type;
+  insert into public.merkato_vip_seats(pool_id,seat_number,status)
+    select v_pool_id,seat_number,'available'
+    from generate_series(1,v_pool.total_seats) as g(seat_number)
+    on conflict (pool_id,seat_number) do nothing;
+  get diagnostics v_inserted=row_count;
+  return v_inserted;
+end;
+$$;
+revoke all on function public.ensure_merkato_vip_seat_inventory(text) from public,anon,authenticated;
+grant execute on function public.ensure_merkato_vip_seat_inventory(text) to service_role;
