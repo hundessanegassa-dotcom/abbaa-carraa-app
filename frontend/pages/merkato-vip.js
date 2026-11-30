@@ -99,6 +99,13 @@ function getDrawScheduleText(tierId, language) {
 
 export default function MerkatoVIP() {
   const router = useRouter();
+  useEffect(() => {
+    if (!router.isReady) return;
+    const requestedType = ['daily', 'weekly', 'monthly'].includes(String(router.query.type))
+      ? String(router.query.type)
+      : 'daily';
+    router.replace(`/merkato-seat?type=${requestedType}`);
+  }, [router.isReady, router.query.type]);
   const isMounted = useRef(true);
   useEffect(() => () => { isMounted.current = false; }, []);
   const [language, setLanguage] = useState('am');
