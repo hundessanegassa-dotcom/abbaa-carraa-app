@@ -14,7 +14,7 @@ export default function MyTicketsPage() {
   const isMounted = useRef(true);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
 
   // Real ticket data from Supabase
   const [regularTickets, setRegularTickets] = useState([]);
@@ -27,10 +27,8 @@ export default function MyTicketsPage() {
 
   useEffect(() => {
     isMounted.current = true;
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
     checkUser();
     return () => {
       isMounted.current = false;
