@@ -2372,3 +2372,8 @@ end;
 $$;
 revoke all on function public.execute_shop_draw(uuid) from public,anon,authenticated;
 grant execute on function public.execute_shop_draw(uuid) to service_role;
+
+alter table public.pools
+  add column if not exists featured_by uuid references auth.users(id),
+  add column if not exists featured_at timestamptz,
+  add column if not exists feature_note text;
