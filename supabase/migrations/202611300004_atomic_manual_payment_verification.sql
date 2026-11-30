@@ -353,3 +353,92 @@ end;
 $$;
 revoke all on function public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text) from public,anon,authenticated;
 grant execute on function public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text) to service_role;
+
+-- Server-authoritative City VIP seat reservation using the Platform Admin city configuration.
+create or replace function public.reserve_city_vip_seats(
+  p_city_id text,
+  p_pool_type text,
+  p_user_id uuid,
+  p_seat_numbers integer[]
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_config public.city_vip_config%rowtype;
+  v_price numeric(14,2);
+  v_prize numeric(14,2);
+  v_enabled boolean;
+  v_count integer;
+  v_participant_id uuid;
+  v_ticket_number text;
+  v_pool_id text;
+begin
+  if p_city_id is null or p_pool_type not in ('daily','weekly','monthly')
+     or p_user_id is null or p_seat_numbers is null
+     or cardinality(p_seat_numbers)<1 or cardinality(p_seat_numbers)>50 then
+    raise exception 'Invalid City VIP seat reservation';
+  end if;
+  if cardinality(p_seat_numbers)<>(select count(distinct seat) from unnest(p_seat_numbers) as u(seat))
+     or exists(select 1 from unnest(p_seat_numbers) as u(seat) where seat is null or seat<1) then
+    raise exception 'Seat numbers must be unique positive integers';
+  end if;
+
+  select * into v_config from public.city_vip_config
+    where city_id=p_city_id and is_active=true for update;
+  if not found then raise exception 'City VIP program is not active for this city'; end if;
+
+  if p_pool_type='daily' then
+    v_enabled:=v_config.daily_pool_enabled;
+    v_price:=v_config.daily_entry;
+    v_prize:=v_config.daily_prize;
+  elsif p_pool_type='weekly' then
+    v_enabled:=v_config.weekly_pool_enabled;
+    v_price:=v_config.weekly_entry;
+    v_prize:=v_config.weekly_prize;
+  else
+    v_enabled:=v_config.monthly_pool_enabled;
+    v_price:=v_config.monthly_entry;
+    v_prize:=v_config.monthly_prize;
+  end if;
+  if not coalesce(v_enabled,false) or coalesce(v_price,0)<=0 or coalesce(v_prize,0)<=0 then
+    raise exception 'This City VIP pool period is not available';
+  end if;
+
+  v_pool_id:='city_'||p_city_id||'_'||p_pool_type;
+  perform 1 from public.city_vip_seats
+    where pool_id=v_pool_id and seat_number=any(p_seat_numbers)
+    order by seat_number for update;
+  select count(*) into v_count from public.city_vip_seats
+    where pool_id=v_pool_id and seat_number=any(p_seat_numbers)
+      and (status='available' or (status='reserved' and reserved_until<=now()));
+  if v_count<>cardinality(p_seat_numbers) then
+    raise exception 'One or more selected City VIP seats are no longer available';
+  end if;
+
+  v_ticket_number:='CT-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+  insert into public.city_vip_participants(
+    user_id,user_email,user_name,city,tier,pool_type,seat_numbers,
+    contribution_amount,prize_amount,payment_status,ticket_number,status,created_at
+  ) values(
+    p_user_id,
+    (select email from auth.users where id=p_user_id),
+    coalesce((select raw_user_meta_data->>'full_name' from auth.users where id=p_user_id),'Participant'),
+    p_city_id,p_pool_type,p_pool_type,p_seat_numbers,
+    v_price*cardinality(p_seat_numbers),v_prize,'pending',v_ticket_number,'active',now()
+  ) returning id into v_participant_id;
+
+  update public.city_vip_seats set status='reserved',user_id=null,reserved_by=p_user_id,
+    reserved_at=now(),reserved_until=now()+interval '15 minutes'
+    where pool_id=v_pool_id and seat_number=any(p_seat_numbers);
+
+  return jsonb_build_object(
+    'success',true,'participant_id',v_participant_id,'ticket_number',v_ticket_number,
+    'amount',v_price*cardinality(p_seat_numbers),'seat_numbers',p_seat_numbers,
+    'city_id',p_city_id,'pool_type',p_pool_type
+  );
+end;
+$$;
+revoke all on function public.reserve_city_vip_seats(text,text,uuid,integer[]) from public,anon,authenticated;
+grant execute on function public.reserve_city_vip_seats(text,text,uuid,integer[]) to service_role;
