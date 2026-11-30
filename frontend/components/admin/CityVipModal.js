@@ -110,19 +110,44 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
       const configData = {
         city_id: cityId,
         city_name: formData.city_name,
-        pool_type: formData.pool_type,
-        contribution_amount: formData.contribution_amount,
-        prize_amount: formData.prize_amount,
-        cash_equivalent_value: formData.cash_equivalent_value,
-        prize_fulfillment_date: formData.prize_fulfillment_date,
-        number_of_winners: formData.number_of_winners,
+        region: formData.region || cityData?.region || '',
+        icon: cityData?.icon || '🏙️',
         total_seats: formData.total_seats,
         seats_per_row: formData.seats_per_row || 20,
         description: formData.description,
         banner_url: formData.banner_url,
         is_active: formData.is_active,
+        pool_type: formData.pool_type,
         updated_at: new Date().toISOString()
       };
+      if (formData.pool_type === 'daily') {
+        Object.assign(configData, {
+          daily_pool_enabled: true,
+          daily_entry: formData.contribution_amount,
+          daily_prize: formData.prize_amount,
+          daily_cash_equivalent: formData.cash_equivalent_value,
+          daily_fulfillment_date: formData.prize_fulfillment_date,
+          daily_winner_count: formData.number_of_winners
+        });
+      } else if (formData.pool_type === 'weekly') {
+        Object.assign(configData, {
+          weekly_pool_enabled: true,
+          weekly_entry: formData.contribution_amount,
+          weekly_prize: formData.prize_amount,
+          weekly_cash_equivalent: formData.cash_equivalent_value,
+          weekly_fulfillment_date: formData.prize_fulfillment_date,
+          weekly_winner_count: formData.number_of_winners
+        });
+      } else {
+        Object.assign(configData, {
+          monthly_pool_enabled: true,
+          monthly_entry: formData.contribution_amount,
+          monthly_prize: formData.prize_amount,
+          monthly_cash_equivalent: formData.cash_equivalent_value,
+          monthly_fulfillment_date: formData.prize_fulfillment_date,
+          monthly_winner_count: formData.number_of_winners
+        });
+      }
 
       if (mode === 'create') {
         const { data: existing } = await supabase
