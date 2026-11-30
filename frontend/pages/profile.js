@@ -367,16 +367,7 @@ export default function Profile() {
                 >
                   {is3D ? '🔄 3D ON' : '🔄 3D OFF'}
                 </button>
-                <button
-                  onClick={() => {
-                    const newLang = language === 'am' ? 'en' : 'am';
-                    setLanguage(newLang);
-                    localStorage.setItem('appLanguage', newLang);
-                  }}
-                  className="bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded-lg text-xs font-semibold transition"
-                >
-                  {language === 'am' ? '🇬🇧 English' : '🇪🇹 አማርኛ'}
-                </button>
+
               </div>
             </div>
 
@@ -571,7 +562,7 @@ export default function Profile() {
                   />
                 </div>
 
-                {/* Bio (Amharic) */}
+                {/* Additional Bio */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     {language === 'am' ? 'ስለ እርስዎ (አማርኛ)' : 'Bio (Amharic)'}
@@ -581,7 +572,7 @@ export default function Profile() {
                     value={profile.bio_am || ''}
                     onChange={handleChange}
                     rows="2"
-                    placeholder="ስለ እርስዎ በአማርኛ..."
+                    placeholder="Enter additional bio"
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-amharic"
                   />
                 </div>
@@ -637,7 +628,7 @@ export default function Profile() {
                   />
                 </div>
 
-                {/* Occupation (Amharic) */}
+                {/* Additional Occupation */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     {language === 'am' ? 'ሙያ (አማርኛ)' : 'Occupation (Amharic)'}
@@ -647,7 +638,7 @@ export default function Profile() {
                     name="occupation_am"
                     value={profile.occupation_am || ''}
                     onChange={handleChange}
-                    placeholder="ሙያ በአማርኛ"
+                    placeholder="Enter additional occupation"
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-amharic"
                   />
                 </div>
