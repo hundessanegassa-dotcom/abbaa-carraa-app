@@ -15,7 +15,7 @@ export default function MerkatoSeat() {
   const [selectedType, setSelectedType] = useState(type || 'daily');
   const [poolInfo, setPoolInfo] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
-  const [showSeatSelector, setShowSeatSelector] = useState(true);
+  const [showSeatSelector, setShowSeatSelector] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const [participantId, setParticipantId] = useState(null);
   const [reservedAmount, setReservedAmount] = useState(0);
@@ -78,6 +78,45 @@ export default function MerkatoSeat() {
       }
     }
   }, [selectedType]);
+
+  useEffect(() => {
+    if (!user?.id || !selectedType) return;
+    let cancelled = false;
+    const ensureInventory = async () => {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+        const response = await fetch('/api/pools/ensure-merkato-seats', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + session.access_token
+          },
+          body: JSON.stringify({ poolType: selectedType })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.pool) {
+          throw new Error(result.error || 'Merkato VIP seat inventory is unavailable');
+        }
+        if (!cancelled) {
+          setPoolInfo(current => ({
+            ...(current || {}),
+            name: result.pool.name,
+            entryFee: Number(result.pool.entry_fee),
+            prize: Number(result.pool.prize),
+            totalSeats: Number(result.pool.total_seats),
+            winnerCount: Number(result.pool.winner_count) || 1
+          }));
+          setShowSeatSelector(true);
+        }
+      } catch (error) {
+        console.error('Merkato seat inventory load failed:', error);
+        if (!cancelled) toast.error(error.message || 'Could not load Merkato VIP seats');
+      }
+    };
+    ensureInventory();
+    return () => { cancelled = true; };
+  }, [user?.id, selectedType]);
 
   const toggleLanguage = () => {
     const newLang = language === 'am' ? 'en' : 'am';
