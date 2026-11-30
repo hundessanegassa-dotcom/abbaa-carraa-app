@@ -72,6 +72,24 @@ export default async function handler(req, res) {
       ticketNumber = data.ticket_number;
       ticketToken = data.ticket_token;
       updateTable = table;
+    } else if (programType === 'shop') {
+      const { data, error } = await admin.from('shop_tickets')
+        .select('id,user_id,shop_id,seat_number,contribution_amount,payment_status,ticket_number,ticket_token,verified_at')
+        .eq('id', participantId).eq('user_id', user.id).maybeSingle();
+      if (error) throw error;
+      if (!data || data.payment_status !== 'verified') {
+        return res.status(403).json({ error: 'Shop ticket is available only after verified payment' });
+      }
+      const { data: shop, error: shopError } = await admin.from('shops')
+        .select('shop_name').eq('id', data.shop_id).single();
+      if (shopError) throw shopError;
+      record = data;
+      poolName = shop.shop_name;
+      amount = data.contribution_amount;
+      seats = [data.seat_number];
+      ticketNumber = data.ticket_number;
+      ticketToken = data.ticket_token;
+      updateTable = 'shop_tickets';
     } else {
       return res.status(400).json({ error: 'Unsupported ticket program' });
     }
