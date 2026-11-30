@@ -1,346 +1,245 @@
 /**
- * Commission Calculation & Verification Rules for PrizeHub Ethiopia
- * 
- * Standard Commission Structure (Non-Admin):
- * - Winner gets 100% of target amount
- * - Pool Creator/Vendor/Organizer earns 10% of target amount
- * - Platform earns 10% of target amount
- * - Total collected = target + 20% (120% of target)
- * 
- * VIP Programs (Merkato VIP & City VIP) Commission Structure:
- * - We need Agents that bring clients to the system and earn commission
- *   that is half of total commission that the system generates.
- * - Total Platform Commission generated = 20% of target amount.
- * - Agents earn exactly half of that generated commission, which is 10% (0.50 * 20%) of the target amount.
+ * PrizeHub Ethiopia commission calculations.
  *
- * Regular Pools Commission Structure:
- * - We need Agents, Vendors, and Organization Organizers.
- * - Vendors list their products (houses/cars/machinery/etc.) under PrizeHub.
- *   After pool target is reached, they share commission that is half percent of what the platform generates.
- *   Let's check code deeply: Total commission rate is 20%. Platform keeps half, vendor gets half.
- * - Organization organizers create internal pools for members and earn commission, under platform bank/Telebirr details.
+ * Prize-pool baseline:
+ * - targetAmount is the prize amount the winner must receive.
+ * - Gross commission is 20% of that prize amount and is added on top.
+ * - Charity is 2% of gross commission (never deducted from the winner).
+ * - The remaining commission is split 50/50 for eligible partner-attributed
+ *   activity; otherwise it belongs to the platform.
+ *
+ * Independent-shop platform fees are separate and are not calculated here.
  */
 
+/** Validate a non-negative ETB amount. */
+function amount(value, label = 'Amount') {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new TypeError(label + ' must be a non-negative number');
+  }
+  return parsed;
+}
+
 /**
- * Calculate commission for a pool
- * @param {number} targetAmount - The amount winner receives (in ETB)
- * @param {boolean} isAdmin - Whether the pool creator is an admin
- * @param {string} programType - 'regular' | 'merkato_vip' | 'city_vip'
- * @param {string} partnerRole - 'agent' | 'vendor' | 'organization' | 'none'
- * @returns {Object} Commission details
+ * Calculate the published pool economics from the winner's prize value.
+ * Existing partner role labels are retained for callers; any approved
+ * partner role receives half of the post-charity commission. Admin-created
+ * pools allocate the post-charity commission to the platform unless an
+ * eligible, server-validated referral is recorded at contribution level.
  */
 export function calculateCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none') {
-  const totalCommissionRate = 0.20; // 20% total added to target
-  const totalCommission = targetAmount * totalCommissionRate;
-  
-  if (isAdmin) {
-    // Admin-created pools belong to the platform: platform keeps the full
-    // 20% when a contribution has no eligible agent/influencer attribution.
-    return {
-      targetAmount: targetAmount,
-      totalCommission: totalCommission,
-      creatorCommission: 0,
-      platformCommission: totalCommission,
-      totalCollection: targetAmount + totalCommission,
-      creatorRate: 0,
-      platformRate: 20,
-      totalCommissionRate: 20,
-      winnerPercentage: 100,
-      creatorPercentage: 0,
-      platformPercentage: 20
-    };
-  }
-
-  // VIP programs (Merkato VIP / City VIP) with Agents:
-  if ((programType === 'merkato_vip' || programType === 'city_vip') && partnerRole === 'agent') {
-    // Agents earn half of the total commission that the system generates (half of 20% is 10%)
-    const agentCommission = totalCommission * 0.50; // 10% of target amount
-    const platformCommission = totalCommission * 0.50; // 10% of target amount
-    
-    return {
-      targetAmount: targetAmount,
-      totalCommission: totalCommission,
-      creatorCommission: agentCommission, // Agent commission is half of total commission
-      platformCommission: platformCommission,
-      totalCollection: targetAmount + totalCommission,
-      creatorRate: 10,
-      platformRate: 10,
-      totalCommissionRate: 20,
-      winnerPercentage: 100,
-      creatorPercentage: 10,
-      platformPercentage: 10
-    };
-  }
-
-  // Regular pools with vendors/agents/organizers
-  if (programType === 'regular') {
-    if (partnerRole === 'vendor') {
-      // Vendors list their property and earn half of what the platform generates (10% of target amount)
-      const vendorCommission = totalCommission * 0.50;
-      const platformCommission = totalCommission * 0.50;
-      return {
-        targetAmount: targetAmount,
-        totalCommission: totalCommission,
-        creatorCommission: vendorCommission,
-        platformCommission: platformCommission,
-        totalCollection: targetAmount + totalCommission,
-        creatorRate: 10,
-        platformRate: 10,
-        totalCommissionRate: 20,
-        winnerPercentage: 100,
-        creatorPercentage: 10,
-        platformPercentage: 10
-      };
-    } else if (partnerRole === 'agent') {
-      // Regular pool agents also earn half of total commission
-      const agentCommission = totalCommission * 0.50;
-      const platformCommission = totalCommission * 0.50;
-      return {
-        targetAmount: targetAmount,
-        totalCommission: totalCommission,
-        creatorCommission: agentCommission,
-        platformCommission: platformCommission,
-        totalCollection: targetAmount + totalCommission,
-        creatorRate: 10,
-        platformRate: 10,
-        totalCommissionRate: 20,
-        winnerPercentage: 100,
-        creatorPercentage: 10,
-        platformPercentage: 10
-      };
-    } else if (partnerRole === 'organization') {
-      // Organization organizers create internal pools and earn commission (10% of target)
-      const orgCommission = targetAmount * 0.10;
-      const platformCommission = targetAmount * 0.10;
-      return {
-        targetAmount: targetAmount,
-        totalCommission: totalCommission,
-        creatorCommission: orgCommission,
-        platformCommission: platformCommission,
-        totalCollection: targetAmount + totalCommission,
-        creatorRate: 10,
-        platformRate: 10,
-        totalCommissionRate: 20,
-        winnerPercentage: 100,
-        creatorPercentage: 10,
-        platformPercentage: 10
-      };
-    }
-  }
-
-  // Fallback / Standard structure:
-  const creatorCommission = targetAmount * 0.10; // 10%
-  const platformCommission = targetAmount * 0.10; // 10%
+  const prize = amount(targetAmount, 'Prize amount');
+  const grossCommission = prize * 0.20;
+  const charityContribution = grossCommission * 0.02;
+  const netCommission = grossCommission - charityContribution;
+  const hasPartnerShare = !isAdmin && ['agent', 'vendor', 'organization'].includes(partnerRole);
+  const creatorCommission = hasPartnerShare ? netCommission * 0.50 : 0;
+  const platformCommission = netCommission - creatorCommission;
 
   return {
-    targetAmount: targetAmount,
-    totalCommission: totalCommission,
-    creatorCommission: creatorCommission,
-    platformCommission: platformCommission,
-    totalCollection: targetAmount + totalCommission,
-    creatorRate: 10,
-    platformRate: 10,
+    targetAmount: prize,
+    winnerAmount: prize,
+    grossCommission,
+    charityContribution,
+    netCommission,
+    totalCommission: grossCommission,
+    creatorCommission,
+    platformCommission,
+    totalCollection: prize + grossCommission,
+    creatorRate: prize ? (creatorCommission / prize) * 100 : 0,
+    platformRate: prize ? (platformCommission / prize) * 100 : 0,
     totalCommissionRate: 20,
+    charityRateOfCommission: 2,
     winnerPercentage: 100,
-    creatorPercentage: 10,
-    platformPercentage: 10
+    creatorPercentage: prize ? (creatorCommission / prize) * 100 : 0,
+    platformPercentage: prize ? (platformCommission / prize) * 100 : 0,
+    programType,
+    partnerRole,
+    isAdmin: Boolean(isAdmin)
   };
 }
 
 /**
- * Calculate the fixed 20% commission allocation for a single contribution.
- * Referred contributions split the existing 20% equally between the approved
- * agent/influencer and the platform. Non-referred contributions go entirely
- * to the platform for admin-created pools.
- *
- * @param {number} contributionAmount - Verified contribution amount in ETB
- * @param {boolean} isReferred - Whether server-validated attribution exists
- * @returns {{ contributionAmount:number, totalCommission:number, influencerCommission:number, platformCommission:number, influencerRate:number, platformRate:number }}
+ * Allocate the commission embedded in a verified contribution.
+ * A contribution is part of the full pool collection (prize + 20% gross
+ * commission), so its commission component is 20/120 of the paid amount.
+ * The caller MUST establish referral attribution on the server.
  */
 export function calculateReferralCommission(contributionAmount, isReferred = false) {
-  const amount = Number(contributionAmount);
-  if (!Number.isFinite(amount) || amount < 0) {
-    throw new TypeError('Contribution amount must be a non-negative number');
-  }
-
-  const totalCommission = amount * 0.20;
-  const influencerCommission = isReferred ? amount * 0.10 : 0;
-  const platformCommission = totalCommission - influencerCommission;
+  const paidAmount = amount(contributionAmount, 'Contribution amount');
+  const grossCommission = paidAmount * (20 / 120);
+  const charityContribution = grossCommission * 0.02;
+  const netCommission = grossCommission - charityContribution;
+  const influencerCommission = isReferred ? netCommission * 0.50 : 0;
+  const platformCommission = netCommission - influencerCommission;
 
   return {
-    contributionAmount: amount,
-    totalCommission,
+    contributionAmount: paidAmount,
+    grossCommission,
+    charityContribution,
+    netCommission,
+    totalCommission: grossCommission,
     influencerCommission,
     platformCommission,
-    influencerRate: isReferred ? 10 : 0,
-    platformRate: isReferred ? 10 : 20
+    influencerRate: paidAmount ? (influencerCommission / paidAmount) * 100 : 0,
+    platformRate: paidAmount ? (platformCommission / paidAmount) * 100 : 0,
+    charityRateOfCommission: 2
   };
 }
 
-/**
- * Format commission for display
- * @param {number} targetAmount - The amount winner receives (in ETB)
- * @param {boolean} isAdmin - Whether the pool creator is an admin
- * @param {string} programType - 'regular' | 'merkato_vip' | 'city_vip'
- * @param {string} partnerRole - 'agent' | 'vendor' | 'organization' | 'none'
- * @returns {Object} Formatted commission strings
- */
+/** Format the approved pool calculation for display. */
 export function formatCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none') {
   const calc = calculateCommission(targetAmount, isAdmin, programType, partnerRole);
-  
   return {
-    winnerGets: `ETB ${calc.targetAmount.toLocaleString()}`,
-    creatorGets: `ETB ${calc.creatorCommission.toLocaleString()} (${calc.creatorRate}%)`,
-    platformGets: `ETB ${calc.platformCommission.toLocaleString()} (${calc.platformRate}%)`,
-    totalCollection: `ETB ${calc.totalCollection.toLocaleString()}`,
-    summary: `${calc.creatorRate}% commission for partner, ${calc.platformRate}% for platform`,
-    shortSummary: isAdmin ? 'Platform collects 20%' : `Partner earns half of generated platform commission (${calc.creatorRate}%)!`
+    winnerGets: 'ETB ' + calc.winnerAmount.toLocaleString(),
+    creatorGets: 'ETB ' + calc.creatorCommission.toLocaleString() + ' (' + calc.creatorRate.toFixed(2) + '% of prize)',
+    platformGets: 'ETB ' + calc.platformCommission.toLocaleString() + ' (' + calc.platformRate.toFixed(2) + '% of prize)',
+    charityGets: 'ETB ' + calc.charityContribution.toLocaleString(),
+    totalCollection: 'ETB ' + calc.totalCollection.toLocaleString(),
+    summary: '20% gross commission added on top; 2% of commission goes to charity.',
+    shortSummary: isAdmin
+      ? 'Platform receives the post-charity commission, subject to eligible referral allocations.'
+      : 'Eligible partner receives 50% of post-charity commission.'
   };
 }
 
 /**
- * Calculate number of seats/contributions needed
- * @param {number} targetAmount - Total target amount
- * @param {number} contributionAmount - Amount per seat/ticket
- * @returns {Object} Seat calculation
+ * Calculate seat count for a stated collection target.
+ * This generic helper does not assume whether the caller passes prize value
+ * or total collection; use calculatePoolSeats for prize-based pool creation.
  */
 export function calculateSeats(targetAmount, contributionAmount) {
-  if (!contributionAmount || contributionAmount <= 0) {
-    return { seats: 0, total: targetAmount, remaining: targetAmount };
+  const target = amount(targetAmount, 'Target amount');
+  const contribution = amount(contributionAmount, 'Contribution amount');
+  if (contribution <= 0) {
+    return { seats: 0, totalCollection: 0, targetAmount: target, overage: 0, contributionAmount: contribution, formattedSeats: '0 seats', formattedOverage: 'Not calculated' };
   }
-  
-  const seats = Math.ceil(targetAmount / contributionAmount);
-  const total = seats * contributionAmount;
-  const remaining = total - targetAmount;
-  const overage = remaining > 0 ? remaining : 0;
-  
+  const seats = Math.ceil(target / contribution);
+  const totalCollection = seats * contribution;
+  const overage = Math.max(0, totalCollection - target);
   return {
-    seats: seats,
-    totalCollection: total,
-    targetAmount: targetAmount,
-    overage: overage,
-    contributionAmount: contributionAmount,
-    formattedSeats: `${seats} seat${seats !== 1 ? 's' : ''}`,
-    formattedOverage: overage > 0 ? `ETB ${overage.toLocaleString()} extra` : 'Exact match'
+    seats,
+    totalCollection,
+    targetAmount: target,
+    overage,
+    contributionAmount: contribution,
+    formattedSeats: seats + (seats === 1 ? ' seat' : ' seats'),
+    formattedOverage: overage > 0 ? 'ETB ' + overage.toLocaleString() + ' extra' : 'Exact match'
+  };
+}
+
+/** Calculate seats using the complete pool collection (prize + gross commission). */
+export function calculatePoolSeats(prizeAmount, contributionAmount) {
+  const prize = amount(prizeAmount, 'Prize amount');
+  const contribution = amount(contributionAmount, 'Contribution amount');
+  if (contribution <= 0) {
+    return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection: prize * 1.2, overage: 0, contributionAmount: contribution };
+  }
+  const requiredCollection = prize * 1.2;
+  const seats = Math.ceil(requiredCollection / contribution);
+  const totalCollection = seats * contribution;
+  return {
+    seats,
+    totalCollection,
+    prizeAmount: prize,
+    requiredCollection,
+    overage: totalCollection - requiredCollection,
+    contributionAmount: contribution
   };
 }
 
 /**
- * Calculate what a winner actually gets after deductions
- * @param {number} targetAmount - Prize value
- * @returns {Object} Winner payout details
+ * The winner receives the full advertised prize. Charity is paid from the
+ * commission, never deducted from the winner's cash/product value.
  */
 export function calculateWinnerPayout(targetAmount) {
-  const charityDeduction = targetAmount * 0.02; // 2% for charity
-  const netToWinner = targetAmount - charityDeduction;
-  
+  const prize = amount(targetAmount, 'Prize amount');
+  const grossCommission = prize * 0.20;
+  const charityContribution = grossCommission * 0.02;
   return {
-    grossAmount: targetAmount,
-    charityContribution: charityDeduction,
-    netAmount: netToWinner,
+    grossAmount: prize,
+    netAmount: prize,
+    winnerAmount: prize,
+    grossCommission,
+    charityContribution,
     charityPercentage: 2,
-    formattedGross: `ETB ${targetAmount.toLocaleString()}`,
-    formattedCharity: `ETB ${charityDeduction.toLocaleString()}`,
-    formattedNet: `ETB ${netToWinner.toLocaleString()}`
+    formattedGross: 'ETB ' + prize.toLocaleString(),
+    formattedCharity: 'ETB ' + charityContribution.toLocaleString(),
+    formattedNet: 'ETB ' + prize.toLocaleString()
   };
 }
 
-/**
- * Calculate referral bonus for referred users
- * @param {number} contributionAmount - Amount the referred user contributed
- * @returns {Object} Bonus calculation
- */
+/** Legacy referral incentive calculator retained for existing UI compatibility. */
 export function calculateReferralBonus(contributionAmount) {
-  const bonusRate = 0.05; // 5% bonus for referrer
-  const discountRate = 0.10; // 10% discount for new user
-  const referrerBonus = contributionAmount * bonusRate;
-  const newUserDiscount = contributionAmount * discountRate;
-  
+  const contribution = amount(contributionAmount, 'Contribution amount');
+  const bonusRate = 0.05;
+  const discountRate = 0.10;
+  const referrerBonus = contribution * bonusRate;
+  const newUserDiscount = contribution * discountRate;
   return {
-    referrerBonus: referrerBonus,
-    newUserDiscount: newUserDiscount,
+    referrerBonus,
+    newUserDiscount,
     referrerBonusRate: 5,
     newUserDiscountRate: 10,
-    formattedReferrerBonus: `ETB ${referrerBonus.toLocaleString()}`,
-    formattedNewUserDiscount: `ETB ${newUserDiscount.toLocaleString()}`
+    formattedReferrerBonus: 'ETB ' + referrerBonus.toLocaleString(),
+    formattedNewUserDiscount: 'ETB ' + newUserDiscount.toLocaleString()
   };
 }
 
 /**
- * Calculate platform earnings breakdown
- * @param {number} totalVolume - Total platform transaction volume
- * @returns {Object} Platform earnings
+ * Estimate commission on a pool's total paid collection. This is a gross
+ * estimate only; actual platform earnings must be reconciled against verified
+ * contributions and server-validated referral attribution.
  */
 export function calculatePlatformEarnings(totalVolume) {
-  const platformCommissionRate = 0.10; // 10% from non-admin pools
-  const charityRate = 0.02; // 2% for charity
-  const platformRevenue = totalVolume * platformCommissionRate;
-  const charityFund = totalVolume * charityRate;
-  
+  const volume = amount(totalVolume, 'Total volume');
+  const grossCommission = volume * (20 / 120);
+  const charityFund = grossCommission * 0.02;
+  const netCommission = grossCommission - charityFund;
   return {
-    totalVolume: totalVolume,
-    platformRevenue: platformRevenue,
-    charityFund: charityFund,
-    platformRate: 10,
-    charityRate: 2,
-    formattedPlatformRevenue: `ETB ${platformRevenue.toLocaleString()}`,
-    formattedCharityFund: `ETB ${charityFund.toLocaleString()}`
+    totalVolume: volume,
+    grossCommission,
+    charityFund,
+    netCommission,
+    platformRateOfCollection: volume ? (netCommission / volume) * 100 : 0,
+    charityRateOfCommission: 2,
+    formattedPlatformRevenue: 'ETB ' + netCommission.toLocaleString(),
+    formattedCharityFund: 'ETB ' + charityFund.toLocaleString()
   };
 }
 
-/**
- * Get commission summary by role
- * @param {string} role - User role (individual, agent, vendor, organization, admin)
- * @returns {Object} Role-specific commission info
- */
+/** Role descriptions kept conservative until the applicable agreement is verified. */
 export function getRoleCommission(role) {
   const commissionMap = {
-    individual: {
-      asCreator: 10,
-      asParticipant: 0,
-      description: 'Earn 10% when you create a pool. No commission for joining pools.'
-    },
-    agent: {
-      asCreator: 10,
-      asParticipant: 0,
-      description: 'Create pools and earn half of platform-generated commission (10% of total target value).'
-    },
-    vendor: {
-      asCreator: 10,
-      asParticipant: 0,
-      description: 'List products and earn half of generated platform commission (10% of total target value) once pool target is reached.'
-    },
-    organization: {
-      asCreator: 10,
-      asParticipant: 0,
-      description: 'Create private pools for members and earn 10% commission.'
-    },
-    admin: {
-      asCreator: 20,
-      asParticipant: 0,
-      description: 'Admins earn 20% commission on pools they create.'
-    }
+    individual: { asCreator: 0, asParticipant: 0, description: 'Individual participants do not earn pool commission.' },
+    agent: { asCreator: 0, asParticipant: 0, description: 'Eligible referral earnings are calculated from verified, attributed contributions after charity.' },
+    vendor: { asCreator: 0, asParticipant: 0, description: 'Vendor compensation follows the currently accepted vendor agreement.' },
+    organization: { asCreator: 0, asParticipant: 0, description: 'Organization compensation follows the currently accepted organization agreement.' },
+    admin: { asCreator: 0, asParticipant: 0, description: 'Admin-created pool commission is allocated to the platform after charity, subject to eligible referrals.' }
   };
-  
   return commissionMap[role] || commissionMap.individual;
 }
 
-// Example usage and test
 if (typeof window !== 'undefined') {
   window.commissionUtils = {
     calculateCommission,
+    calculateReferralCommission,
     formatCommission,
     calculateSeats,
+    calculatePoolSeats,
     calculateWinnerPayout,
     calculateReferralBonus,
+    calculatePlatformEarnings,
     getRoleCommission
   };
 }
 
 export default {
   calculateCommission,
+  calculateReferralCommission,
   formatCommission,
   calculateSeats,
+  calculatePoolSeats,
   calculateWinnerPayout,
   calculateReferralBonus,
   calculatePlatformEarnings,
