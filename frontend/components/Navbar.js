@@ -201,6 +201,18 @@ export default function Navbar() {
     return '/dashboard';
   };
 
+  const getUserTypeLabel = () => {
+    if (isCreator || userType === 'creator' || userType === 'shop') return 'Shop';
+    const labels = {
+      individual: 'Individual',
+      agent: 'Agent',
+      vendor: 'Vendor',
+      organization: 'Organization',
+      admin: 'Administrator'
+    };
+    return labels[String(userType || 'individual').toLowerCase()] || 'Individual';
+  };
+
   const getCreateAction = () => {
     if (!user) return null;
     if (isCreator) return { text: language === 'am' ? 'ፑል ፍጠር' : 'Create Pool', link: '/creator/create-pool', icon: '📦' };
