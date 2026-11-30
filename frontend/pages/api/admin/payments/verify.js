@@ -74,6 +74,7 @@ export default async function handler(req, res) {
       } else {
         seatQuery = seatQuery.eq('pool_id', 'merkato_' + (participant.tier || participant.pool_type || 'daily'));
       }
+      seatQuery = seatQuery.eq('reserved_by', participant.user_id);
       const { error: seatError } = await seatQuery;
       if (seatError) throw seatError;
     }
