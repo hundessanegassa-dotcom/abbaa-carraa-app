@@ -249,7 +249,9 @@ export default function AdminLayout({
   const menuItems = [
     { id: 'overview', label: '📊 Overview', icon: '📊', href: '/admin/dashboard' },
     { id: 'creator-applications', label: '👑 Creator Apps', icon: '👑', href: '/admin/creator-applications', badge: pendingCreatorApps },
-    { id: 'draw', label: '🎲 Draw Management', icon: '🎲', href: '/admin/draw' },
+    { id: 'draw', label: '🎲 Draw Management', icon: '🎲', href: '/admin/draw-winner' },
+    { id: 'shop-fees', label: '🏪 Shop Platform Fees', icon: '🏪', href: '/admin/shop-fees' },
+    { id: 'winner-fulfillment', label: '🎁 Winner Fulfillment', icon: '🎁', href: '/admin/winner-fulfillment' },
     { id: 'analytics', label: '📈 Analytics', icon: '📈', href: '/admin/analytics' },
     { id: 'users', label: '👥 Users', icon: '👥', href: '/admin/users' },
     { id: 'pools', label: '🏊 Pools', icon: '🏊', href: '/admin/pools' },
