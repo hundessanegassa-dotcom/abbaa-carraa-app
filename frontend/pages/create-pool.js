@@ -343,14 +343,10 @@ export default function CreatePool() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Number of winners *</label>
               <input type="number" min="1" max="100" step="1" name="number_of_winners" value={formData.number_of_winners} onChange={handleChange} required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" />
-              <p className="text-xs text-gray-500 mt-1">The total prize value and cash equivalent are divided equally among these winners. The winner count and per-winner amounts are published and locked before participation opens.</p>
+              <p className="text-xs text-gray-500 mt-1">Winner count and each winner's prize amount are published and locked before participation opens.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Number of winners *</label>
-                <input type="number" min="1" max="100" step="1" name="number_of_winners" value={formData.number_of_winners} onChange={handleChange} required className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" />
-              </div>
               {Number(formData.number_of_winners) > 1 && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Prize amount for each winner (ETB) *</label>
