@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import toast from 'react-hot-toast';
+import { supabase } from '../lib/supabase';
 
 export default function TicketImage({ 
   participant, 
@@ -119,48 +120,31 @@ export default function TicketImage({
 
   // Download ticket as PNG
   const downloadTicket = async () => {
-    if (!ticketRef.current) return;
-    
     setDownloading(true);
     try {
-      const canvas = await html2canvas(ticketRef.current, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        allowTaint: true,
-        width: 800,
-        height: 600,
-        onclone: (clonedDoc) => {
-          // Ensure all images are loaded
-          const images = clonedDoc.querySelectorAll('img');
-          return Promise.all(Array.from(images).map(img => {
-            if (img.complete) return Promise.resolve();
-            return new Promise((resolve) => {
-              img.onload = resolve;
-              img.onerror = resolve;
-            });
-          }));
-        }
+      const { data: { session } } = await supabase.auth.getSession();
+      const contributionId = participant?.contribution_id || participant?.id;
+      if (!session?.access_token || !contributionId) {
+        throw new Error('A verified contribution record is required to download an official ticket');
+      }
+      const response = await fetch('/api/generate-ticket', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ contributionId })
       });
-      
+      const result = await response.json();
+      if (!response.ok || !result.imageUrl) throw new Error(result.error || 'Ticket is not available yet');
       const link = document.createElement('a');
-      const ticketId = getTicketNumber();
-      const status = isVerified ? 'verified' : 'unverified';
-      link.download = `Abbaa-Carraa-Ticket-${status}-${ticketId}.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = result.imageUrl;
+      link.download = `PrizeHub-Ticket-${result.ticketNumber}.png`;
+      document.body.appendChild(link);
       link.click();
-      
-      toast.success(
-        language === 'am' ? '✅ ቲኬት ተወርዷል!' : '✅ Ticket downloaded!'
-      );
-      
+      link.remove();
+      toast.success(language === 'am' ? '✅ ቲኬት ተወርዷል!' : 'Verified ticket PNG downloaded!');
       if (onDownload) onDownload();
     } catch (error) {
-      console.error('Download error:', error);
-      toast.error(
-        language === 'am' ? '❌ ቲኬት ማውረድ አልተቻለም' : '❌ Failed to download ticket'
-      );
+      console.error('Official ticket download failed:', error);
+      toast.error(error.message || (language === 'am' ? '❌ ቲኬት ማውረድ አልተቻለም' : 'Ticket is not available yet'));
     } finally {
       setDownloading(false);
     }
