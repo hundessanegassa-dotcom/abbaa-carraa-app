@@ -151,3 +151,70 @@ $$;
 
 revoke all on function public.verify_manual_pool_payment(text,uuid,uuid,boolean) from public,anon,authenticated;
 grant execute on function public.verify_manual_pool_payment(text,uuid,uuid,boolean) to service_role;
+
+-- Server-authoritative seat reservation and participant creation for Regular pools.
+create or replace function public.reserve_regular_pool_seats(
+  p_pool_id uuid,
+  p_user_id uuid,
+  p_seat_numbers integer[]
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.pools%rowtype;
+  v_price numeric(14,2);
+  v_count integer;
+  v_participant_id uuid;
+  v_ticket_number text;
+begin
+  if p_pool_id is null or p_user_id is null or p_seat_numbers is null
+     or cardinality(p_seat_numbers)<1 or cardinality(p_seat_numbers)>50 then
+    raise exception 'Choose between 1 and 50 seats';
+  end if;
+  if cardinality(p_seat_numbers)<>(select count(distinct x) from unnest(p_seat_numbers) as x)
+     or exists(select 1 from unnest(p_seat_numbers) as x where x is null or x<1) then
+    raise exception 'Seat numbers must be unique positive integers';
+  end if;
+
+  select * into v_pool from public.pools where id=p_pool_id for update;
+  if not found or v_pool.status<>'active' then raise exception 'Pool is not open'; end if;
+  v_price:=coalesce(v_pool.contribution_amount,v_pool.entry_fee);
+  if v_price is null or v_price<=0 then raise exception 'Pool contribution price is not configured'; end if;
+
+  perform 1 from public.pool_seats
+    where pool_id=p_pool_id and seat_number=any(p_seat_numbers)
+    order by seat_number for update;
+  select count(*) into v_count from public.pool_seats
+    where pool_id=p_pool_id and seat_number=any(p_seat_numbers)
+      and (status='available' or (status='reserved' and reserved_until<=now()));
+  if v_count<>cardinality(p_seat_numbers) then
+    raise exception 'One or more selected seats are no longer available';
+  end if;
+
+  v_ticket_number:='PH-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+  insert into public.regular_pool_participants(
+    user_id,user_email,user_name,pool_id,pool_name,seat_numbers,
+    contribution_amount,prize_amount,payment_status,ticket_number,status,created_at
+  ) values(
+    p_user_id,
+    (select email from auth.users where id=p_user_id),
+    coalesce((select raw_user_meta_data->>'full_name' from auth.users where id=p_user_id),'Participant'),
+    p_pool_id,coalesce(v_pool.prize_name,v_pool.name),p_seat_numbers,
+    v_price*cardinality(p_seat_numbers),v_pool.target_amount,'pending',
+    v_ticket_number,'active',now()
+  ) returning id into v_participant_id;
+
+  update public.pool_seats set status='reserved',user_id=null,reserved_by=p_user_id,
+    reserved_at=now(),reserved_until=now()+interval '15 minutes',updated_at=now()
+    where pool_id=p_pool_id and seat_number=any(p_seat_numbers);
+
+  return jsonb_build_object(
+    'success',true,'participant_id',v_participant_id,'ticket_number',v_ticket_number,
+    'amount',v_price*cardinality(p_seat_numbers),'seat_numbers',p_seat_numbers
+  );
+end;
+$$;
+revoke all on function public.reserve_regular_pool_seats(uuid,uuid,integer[]) from public,anon,authenticated;
+grant execute on function public.reserve_regular_pool_seats(uuid,uuid,integer[]) to service_role;
