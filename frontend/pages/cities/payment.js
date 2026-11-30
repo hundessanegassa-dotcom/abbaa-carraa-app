@@ -253,35 +253,27 @@ export default function CityPayment() {
       
       if (uploadError) throw uploadError;
       
-      const { data: { publicUrl } } = supabase.storage
-        .from('payment-proofs')
-        .getPublicUrl(fileName);
-      
-      const { error: updateError } = await supabase
-        .from('city_vip_participants')
-        .update({
-          payment_status: 'pending_verification',
-          payment_proof_url: publicUrl,
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/payments/manual/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          programType: 'city',
+          participantId: participant,
+          paymentMethod,
           reference: reference.trim(),
-          payment_method: paymentMethod,
-          payment_submitted_at: new Date().toISOString()
+          proofPath: fileName
         })
-        .eq('id', participant)
-        .eq('user_id', user.id)
-        .eq('payment_status', 'pending')
-        .select('id')
-        .single();
-      
-      if (updateError) throw updateError;
-      
-      const { data: updatedParticipant } = await supabase
-        .from('city_vip_participants')
-        .select('*')
-        .eq('id', participant)
-        .eq('user_id', user.id)
-        .single();
-      
-      setParticipantData(updatedParticipant);
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.participant) {
+        throw new Error(result.error || 'Payment proof could not be submitted');
+      }
+      setParticipantData(result.participant);
       setTicketGenerated(true);
       
       toast.success('Payment submitted! Your payment proof has been submitted', { id: loadingToast });
