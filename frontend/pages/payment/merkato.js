@@ -74,35 +74,38 @@ export default function MerkatoPayment() {
       if (!user?.id || !participantData || participantData.user_id !== user.id) {
         throw new Error('This payment record does not belong to your account');
       }
-      if (!paymentSubmission?.paymentProofUrl) {
-        throw new Error('Payment screenshot is missing. Please submit it again.');
+      if (!paymentSubmission?.paymentProofPath) {
+        throw new Error('Payment screenshot path is missing. Please submit it again.');
       }
-      const seatNumbersArray = getSeatNumbersArray();
-      const { data: updated, error } = await supabase
-        .from('merkato_vip_participants')
-        .update({
-          payment_status: 'pending_verification',
-          payment_submitted_at: new Date().toISOString(),
-          seat_numbers: seatNumbersArray,
-          payment_proof_url: paymentSubmission.paymentProofUrl,
-          reference: paymentSubmission.reference || null,
-          payment_method: paymentSubmission.paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr'
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/payments/manual/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          programType: 'merkato',
+          participantId: participant,
+          paymentMethod: paymentSubmission.paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          reference: paymentSubmission.reference || '',
+          proofPath: paymentSubmission.paymentProofPath
         })
-        .eq('id', participant)
-        .eq('user_id', user.id)
-        .eq('payment_status', 'pending')
-        .select('id')
-        .single();
-      if (error) throw error;
-      if (!updated) throw new Error('Payment record was not updated. Please contact support.');
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.participant) {
+        throw new Error(result.error || 'Payment proof could not be submitted');
+      }
       if (isMounted.current) {
+        setParticipantData(result.participant);
         setShowPayment(false);
         setTicketGenerated(true);
       }
-      toast.success('Payment submitted. Your official PNG ticket will be available after verification.');
+      toast.success('Payment proof submitted. Your PNG ticket will be available after verification.');
     } catch (error) {
-      console.error('Error updating participant:', error);
-      toast.error(error.message || 'Failed to submit payment status');
+      console.error('Error submitting payment proof:', error);
+      toast.error(error.message || 'Failed to submit payment proof');
     }
   };
 
