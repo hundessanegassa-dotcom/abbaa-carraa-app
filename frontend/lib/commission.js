@@ -170,19 +170,16 @@ export function calculateWinnerPayout(targetAmount) {
 }
 
 /** Legacy referral incentive calculator retained for existing UI compatibility. */
-export function calculateReferralBonus(contributionAmount) {
-  const contribution = amount(contributionAmount, 'Contribution amount');
-  const bonusRate = 0.05;
-  const discountRate = 0.10;
-  const referrerBonus = contribution * bonusRate;
-  const newUserDiscount = contribution * discountRate;
+export function calculateReferralBonus() {
+  // Legacy flat bonuses are disabled. Approved-agent commission is calculated
+  // only from verified referral attribution in allocate_pool_commission.
   return {
-    referrerBonus,
-    newUserDiscount,
-    referrerBonusRate: 5,
-    newUserDiscountRate: 10,
-    formattedReferrerBonus: 'ETB ' + referrerBonus.toLocaleString(),
-    formattedNewUserDiscount: 'ETB ' + newUserDiscount.toLocaleString()
+    referrerBonus: 0,
+    newUserDiscount: 0,
+    referrerBonusRate: 0,
+    newUserDiscountRate: 0,
+    formattedReferrerBonus: 'ETB 0',
+    formattedNewUserDiscount: 'ETB 0'
   };
 }
 
