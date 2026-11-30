@@ -149,7 +149,7 @@ const CityTicket = ({ participant, pool, cityName, type = 'unverified' }) => {
       </div>
 
       <div className="text-center">
-        <p className="text-sm text-amber-700">Ticket download is enabled only after your payment has been verified.</p>
+        <p className="text-sm text-amber-700">A confirmed PNG ticket will be available only after an administrator verifies your payment.</p>
       </div>
     </div>
   );
@@ -163,6 +163,7 @@ export default function CityPayment() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [reference, setReference] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('telebirr');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [ticketGenerated, setTicketGenerated] = useState(false);
@@ -186,10 +187,13 @@ export default function CityPayment() {
 
   const fetchParticipant = async () => {
     try {
+      const { data: { user: authenticatedUser }, error: authError } = await supabase.auth.getUser();
+      if (authError || !authenticatedUser) throw new Error('Please sign in to view this payment');
       const { data, error } = await supabase
         .from('city_vip_participants')
         .select('*')
         .eq('id', participant)
+        .eq('user_id', authenticatedUser.id)
         .single();
       
       if (error) throw error;
@@ -239,7 +243,10 @@ export default function CityPayment() {
     try {
       const optimizedFile = await optimizeImage(selectedFile);
       
-      const fileName = `city-payments/${participant}/${Date.now()}.jpg`;
+      if (!participantData || participantData.user_id !== user?.id) {
+        throw new Error('This payment record does not belong to your account');
+      }
+      const fileName = `city-payments/${user.id}/${participant}/${Date.now()}.jpg`;
       const { error: uploadError } = await supabase.storage
         .from('payment-proofs')
         .upload(fileName, optimizedFile);
@@ -255,10 +262,13 @@ export default function CityPayment() {
         .update({
           payment_status: 'pending_verification',
           payment_proof_url: publicUrl,
-          reference: reference,
+          reference: reference.trim(),
+          payment_method: paymentMethod,
           payment_submitted_at: new Date().toISOString()
         })
-        .eq('id', participant);
+        .eq('id', participant)
+        .eq('user_id', user.id)
+        .eq('payment_status', 'pending');
       
       if (updateError) throw updateError;
       
@@ -271,7 +281,7 @@ export default function CityPayment() {
       setParticipantData(updatedParticipant);
       setTicketGenerated(true);
       
-      toast.success('Payment submitted! Your unverified ticket is ready', { id: loadingToast });
+      toast.success('Payment submitted! Your payment proof has been submitted', { id: loadingToast });
       
     } catch (error) {
       console.error('Payment error:', error);
@@ -358,10 +368,17 @@ export default function CityPayment() {
               </div>
 
               <div className="bg-blue-50 rounded-lg p-4 mb-6">
-                <p className="font-semibold text-sm mb-2">Send payment to:</p>
-                <p className="font-mono text-sm">📱 TeleBirr: 0913277922</p>
-                <p className="font-mono text-sm mt-1">🏦 CBE Bank: 1000601091686</p>
-                <p className="text-xs text-gray-600 mt-2">Account Name: Negassa Hundessa</p>
+                <p className="font-semibold text-sm mb-2">Choose how you paid:</p>
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <button type="button" onClick={() => setPaymentMethod('telebirr')} className={`rounded-lg border px-3 py-2 text-sm font-semibold ${paymentMethod === 'telebirr' ? 'border-blue-600 bg-blue-100 text-blue-800' : 'border-gray-300 bg-white'}`}>TeleBirr</button>
+                  <button type="button" onClick={() => setPaymentMethod('bank_transfer')} className={`rounded-lg border px-3 py-2 text-sm font-semibold ${paymentMethod === 'bank_transfer' ? 'border-blue-600 bg-blue-100 text-blue-800' : 'border-gray-300 bg-white'}`}>CBE Bank Transfer</button>
+                </div>
+                {paymentMethod === 'telebirr' ? (
+                  <p className="font-mono text-sm">📱 TeleBirr: 0913277922</p>
+                ) : (
+                  <p className="font-mono text-sm">🏦 CBE Bank: 1000601091686</p>
+                )}
+                <p className="text-xs text-gray-600 mt-2">Account Name: Negassa Hundessa. Pay the exact amount shown above, then upload the payment screenshot and transaction reference.</p>
               </div>
 
               <div className="space-y-4">
@@ -377,7 +394,7 @@ export default function CityPayment() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-1">Bank Transfer Screenshot *</label>
+                  <label className="block text-sm font-medium mb-1">Payment Screenshot (TeleBirr or Bank Transfer) *</label>
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-gray-500 transition">
                     <input
                       type="file"
@@ -411,7 +428,7 @@ export default function CityPayment() {
                 disabled={submitting}
                 className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold mt-6 hover:bg-green-700 disabled:opacity-50"
               >
-                {submitting ? 'Processing...' : 'Submit Payment & Get Ticket'}
+                {submitting ? 'Processing...' : 'Submit Payment Proof'}
               </button>
             </div>
           </div>
