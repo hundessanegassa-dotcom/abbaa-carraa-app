@@ -72,7 +72,8 @@ export default async function handler(req, res) {
     if (prizeStructure.length !== winners
       || prizeStructure.some(item => !Number.isFinite(item.prize_amount) || item.prize_amount <= 0
         || !Number.isFinite(item.cash_equivalent_value) || item.cash_equivalent_value <= 0)
-      || Math.abs(prizeStructure.reduce((sum, item) => sum + item.prize_amount, 0) - prize) > 0.01) {
+      || Math.abs(prizeStructure.reduce((sum, item) => sum + item.prize_amount, 0) - prize) > 0.01
+      || Math.abs(prizeStructure.reduce((sum, item) => sum + item.cash_equivalent_value, 0) - cashEquivalent) > 0.01) {
       return res.status(400).json({ error: 'Enter one positive prize and cash-equivalent amount per winner; prize amounts must add up to the advertised prize total' });
     }
 
