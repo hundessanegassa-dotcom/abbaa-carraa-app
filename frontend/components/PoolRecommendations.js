@@ -72,7 +72,7 @@ export default function PoolRecommendations() {
     <div className="mb-8">
       <div className="flex items-center mb-4">
         <span className="text-2xl mr-2">✨</span>
-        <h2 className="text-xl font-bold text-gray-800">{user ? 'Based on your interests' : 'Featured and recent pools'}</h2>
+        <h2 className="text-xl font-bold text-gray-800">Featured and recent pools</h2>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {recommendations.map(pool => (
