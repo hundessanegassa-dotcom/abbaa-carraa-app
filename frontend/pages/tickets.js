@@ -347,12 +347,12 @@ export default function MyTicketsPage() {
               <TicketImage
                 participant={selectedTicket}
                 pool={{
-                  prize_name: selectedTicket.pool_name || `${selectedTicket.city || 'Merkato'} ${selectedTicket.tier} Draw`,
+                  prize_name: selectedTicket.shops?.shop_name || selectedTicket.shop_name || selectedTicket.pool_name || (selectedTicket.type === 'shop' ? 'Independent Shop Offer' : `${selectedTicket.city || 'Merkato'} ${selectedTicket.tier} Draw`),
                   target_amount: selectedTicket.contribution_amount * 10,
                   prize: selectedTicket.contribution_amount * 10
                 }}
                 isVerified={selectedTicket.payment_status === 'verified'}
-                seatNumbers={selectedTicket.seat_numbers}
+                seatNumbers={selectedTicket.seat_numbers || (selectedTicket.seat_number ? [selectedTicket.seat_number] : [])}
                 ticketNumber={selectedTicket.ticket_number}
                 amount={selectedTicket.contribution_amount}
                 createdAt={selectedTicket.created_at}
