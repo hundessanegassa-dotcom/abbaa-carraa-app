@@ -20,6 +20,12 @@ async function getPoolCreatorRoles(admin, userId) {
       if (agreement) roles.push(role);
     }
   }
+  const { data: creator, error: creatorError } = await admin.from('pool_creators')
+    .select('verification_status').eq('user_id', userId).maybeSingle();
+  if (creatorError) throw creatorError;
+  if (creator && ['approved','verified'].includes(String(creator.verification_status || '').toLowerCase())) {
+    roles.push('creator');
+  }
   return { isAdmin: false, roles };
 }
 
