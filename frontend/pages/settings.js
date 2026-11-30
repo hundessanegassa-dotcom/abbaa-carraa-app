@@ -313,19 +313,19 @@ export default function SettingsPage() {
 
   const getAmharicLabel = (key) => {
     const labels = {
-      email_notifications: 'የኢሜይል ማሳወቂያዎች',
-      push_notifications: 'የፑሽ ማሳወቂያዎች',
-      sms_notifications: 'የኤስኤምኤስ ማሳወቂያዎች',
-      whatsapp_notifications: 'የዋትስአፕ ማሳወቂያዎች',
-      telegram_notifications: 'የቴሌግራም ማሳወቂያዎች',
-      profile_public: 'መገለጫዬን ለሁሉም አሳይ',
-      show_ticket_history: 'የእኔን የቲኬት ታሪክ አሳይ',
-      allow_analytics: 'የትንታኔ መረጃ ፍቀድ',
-      two_factor_enabled: 'የሁለት-ደረጃ ማረጋገጫ (2FA)',
-      animations: 'እንቅስቃሴዎች',
-      compact_view: 'የተጨመቀ እይታ'
+      email_notifications: 'Email notifications',
+      push_notifications: 'Push notifications',
+      sms_notifications: 'SMS notifications',
+      whatsapp_notifications: 'WhatsApp notifications',
+      telegram_notifications: 'Telegram notifications',
+      profile_public: 'Public profile',
+      show_ticket_history: 'Show ticket history',
+      allow_analytics: 'Allow analytics',
+      two_factor_enabled: 'Two-factor authentication (2FA)',
+      animations: 'Animations',
+      compact_view: 'Compact view'
     };
-    return labels[key] || key.replace('_', ' ');
+    return labels[key] || key.replace(/_/g, ' ');
   };
 
   if (loading) {
