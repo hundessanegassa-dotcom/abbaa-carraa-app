@@ -1604,6 +1604,7 @@ alter table public.city_vip_config
   add column if not exists prize_structure jsonb not null default '[]'::jsonb;
 alter table public.merkato_vip_pools
   add column if not exists prize_structure jsonb not null default '[]'::jsonb;
+alter table public.merkato_vip_draws alter column prize_amount type numeric(14,2) using prize_amount::numeric;
 alter table public.merkato_vip_draws
   add column if not exists eligible_participant_ids uuid[] not null default '{}',
   add column if not exists eligible_seat_numbers integer[] not null default '{}',
@@ -1752,6 +1753,7 @@ declare
   v_rank integer := 0;
   v_count integer;
   v_winner_count integer;
+  v_collection numeric(14,2);
   v_prize numeric;
   v_cash numeric;
   v_description text;
@@ -1782,9 +1784,8 @@ begin
 
   select array_agg(e.id order by e.id,e.seat_number),
          array_agg(e.user_id order by e.id,e.seat_number),
-         array_agg(e.seat_number order by e.id,e.seat_number),
-         sum(e.contribution_amount)
-    into v_entries,v_users,v_seats,v_prize
+         array_agg(e.seat_number order by e.id,e.seat_number)
+    into v_entries,v_users,v_seats
   from (
     select p.id,p.user_id,p.contribution_amount,s.seat_number
     from public.city_vip_participants p
@@ -1794,8 +1795,11 @@ begin
       and p.created_at >= v_period_start::timestamptz and p.created_at < v_period_end::timestamptz
   ) e;
   v_count := coalesce(array_length(v_entries,1),0);
+  select coalesce(sum(contribution_amount),0) into v_collection from public.city_vip_participants
+    where city=p_city_id and pool_type=p_pool_type and payment_status='verified'
+      and created_at >= v_period_start::timestamptz and created_at < v_period_end::timestamptz;
   if v_count=0 then raise exception 'No verified City VIP seats are eligible'; end if;
-  if coalesce(v_prize,0) < coalesce(v_config.prize_amount,0)*1.2 then
+  if coalesce(v_collection,0) < coalesce(v_config.prize_amount,0)*1.2 then
     raise exception 'City VIP period has not reached the required collection';
   end if;
   v_winner_count := greatest(1,coalesce(v_config.number_of_winners,1));
@@ -1862,6 +1866,7 @@ declare
   v_rank integer := 0;
   v_count integer;
   v_winner_count integer;
+  v_collection numeric(14,2);
   v_prize numeric;
   v_cash numeric;
   v_description text;
@@ -1876,9 +1881,8 @@ begin
 
   select array_agg(e.id order by e.id,e.seat_number),
          array_agg(e.user_id order by e.id,e.seat_number),
-         array_agg(e.seat_number order by e.id,e.seat_number),
-         sum(e.contribution_amount)
-    into v_entries,v_users,v_seats,v_prize
+         array_agg(e.seat_number order by e.id,e.seat_number)
+    into v_entries,v_users,v_seats
   from (
     select p.id,p.user_id,p.contribution_amount,s.seat_number
     from public.merkato_vip_participants p
@@ -1887,8 +1891,10 @@ begin
       and p.ticket_number is not null and p.ticket_token is not null
   ) e;
   v_count := coalesce(array_length(v_entries,1),0);
+  select coalesce(sum(contribution_amount),0) into v_collection from public.merkato_vip_participants
+    where tier=v_pool.tier and payment_status='verified';
   if v_count=0 then raise exception 'No verified Merkato VIP seats are eligible'; end if;
-  if coalesce(v_prize,0) < coalesce(v_pool.prize_amount,0)*1.2 then
+  if coalesce(v_collection,0) < coalesce(v_pool.prize_amount,0)*1.2 then
     raise exception 'Merkato VIP pool has not reached the required collection';
   end if;
   v_winner_count := greatest(1,coalesce(v_pool.winner_count,1));
