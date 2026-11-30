@@ -908,3 +908,73 @@ with check (bucket_id = 'shop-banners' and (storage.foldername(name))[1] = auth.
 drop policy if exists "Shop banner owner delete" on storage.objects;
 create policy "Shop banner owner delete" on storage.objects for delete to authenticated
 using (bucket_id = 'shop-banners' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+create table if not exists public.shop_seats (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id) on delete cascade,
+  seat_number integer not null,
+  status text not null default 'available' check (status in ('available','reserved','pending_payment','taken')),
+  reserved_by uuid references auth.users(id),
+  reserved_until timestamptz,
+  ticket_id uuid references public.shop_tickets(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (shop_id, seat_number)
+);
+alter table public.shop_seats enable row level security;
+drop policy if exists "Shop seats are publicly readable" on public.shop_seats;
+create policy "Shop seats are publicly readable" on public.shop_seats for select using (true);
+revoke insert, update, delete on public.shop_seats from anon, authenticated;
+grant all on public.shop_seats to service_role;
+
+create or replace function public.create_shop_seats_after_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  if new.total_seats > 0 then
+    insert into public.shop_seats (shop_id, seat_number, status)
+    select new.id, n, 'available'
+    from generate_series(1, new.total_seats) as n
+    on conflict (shop_id, seat_number) do nothing;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists shops_create_seats_after_insert on public.shops;
+create trigger shops_create_seats_after_insert
+after insert on public.shops
+for each row execute function public.create_shop_seats_after_insert();
+
+create or replace function public.mark_shop_platform_fee_paid(
+  p_shop_id uuid,
+  p_payment_reference text,
+  p_admin_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_ledger public.shop_fee_ledger%rowtype;
+begin
+  select * into v_ledger from public.shop_fee_ledger where shop_id = p_shop_id for update;
+  if not found then raise exception 'No platform fee is due for this shop'; end if;
+  if v_ledger.status = 'paid' then
+    return jsonb_build_object('success', true, 'already_paid', true, 'fee_amount', v_ledger.fee_amount);
+  end if;
+  update public.shop_fee_ledger
+    set status = 'paid', payment_reference = p_payment_reference,
+        paid_at = now(), verified_by = p_admin_id
+    where id = v_ledger.id;
+  update public.shops
+    set platform_fee_status = 'paid', offers_paused = false
+    where id = p_shop_id;
+  return jsonb_build_object('success', true, 'fee_amount', v_ledger.fee_amount, 'reactivated', true);
+end;
+$$;
+revoke all on function public.mark_shop_platform_fee_paid(uuid,text,uuid) from public, anon, authenticated;
+grant execute on function public.mark_shop_platform_fee_paid(uuid,text,uuid) to service_role;
