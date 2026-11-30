@@ -61,7 +61,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
           sections: [
             { title: '1. Agent Commission Structure', content: 'You earn a 50% share of the net commission attributable to verified contributions made through your validated referral links. Gross pool commission is 20% of the advertised winner prize and is added on top; 2% of that gross commission is allocated to charity before the remaining commission is split. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
             { title: '2. Pool Creation Rules', content: 'You must accurately describe prizes. No misleading claims. All pools must have a valid end date and real prize.' },
-            { title: '3. Prize Delivery Obligation', content: 'Within 14 days of winner selection, you must deliver the prize or cash equivalent. Failure results in account suspension.' },
+            { title: '3. Prize Delivery and Cash Guarantee', content: 'PrizeHub is responsible for ensuring the winner receives the exact advertised product or its published cash-equivalent value on the fulfillment date shown on the pool before participation begins. You must keep prize descriptions and referral promotions accurate and must not promise a different amount or date.' },
             { title: '4. Agent Verification', content: 'You must provide valid Digital ID for verification. Your application is subject to admin approval.' },
             { title: '5. Marketing and Promotion', content: 'You may promote your pools on social media but cannot use false or misleading advertising.' }
           ]
@@ -85,7 +85,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
             { title: '1. Organization Commission Structure', content: 'You earn 10% commission on private pools created for your members. Commission added on top of target.' },
             { title: '2. Private Pool Rules', content: 'Pools marked as private are restricted to approved organization members only.' },
             { title: '3. Member Verification', content: 'You are responsible for verifying that all members joining your private pools are legitimate organization members.' },
-            { title: '4. Payout Responsibility', content: 'You must pay the winner within 14 days of pool completion or provide cash equivalent.' },
+            { title: '4. Prize Fulfillment Date', content: 'The winner must receive the published prize or its published cash-equivalent value on the fulfillment date shown before participation begins. You must not advertise a different date or reduce the advertised value.' },
             { title: '5. Organization Verification', content: 'You must provide valid organization registration documents and letter of authorization.' },
             { title: '6. Member Data Protection', content: 'You must protect member data in accordance with Ethiopian Data Protection Proclamation No. 1321/2024.' }
           ]
@@ -96,8 +96,8 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
           sections: [
             { title: '1. Participation Rules', content: 'You may join active pools by paying the entry fee. Each entry fee equals one seat/ticket in the pool.' },
             { title: '2. Winner Selection', content: 'Winners are selected randomly using a cryptographically secure system. The draw result is final and binding.' },
-            { title: '3. Prize Delivery', content: 'Winner must provide valid delivery address within 7 days of notification. Prizes delivered within 14 days.' },
-            { title: '4. Cash Equivalent Guarantee', content: 'If the physical product is unavailable, you receive 100% cash equivalent of the target amount.' },
+            { title: '3. Prize Delivery', content: 'The winner must provide the delivery details reasonably needed to receive the prize. PrizeHub will deliver the advertised product or pay the full published cash-equivalent value on the fulfillment date displayed on the pool before participation begins.' },
+            { title: '4. Cash Equivalent Guarantee', content: 'You are entitled to receive the advertised product or the full cash-equivalent amount stated for your winning prize. PrizeHub pays that amount or delivers the product on the published fulfillment date. No extra charge is required to choose the cash equivalent.' },
             { title: '5. No Commission', content: 'Individual participants do not earn commissions. You participate solely for a chance to win prizes.' },
             { title: '6. Profile Completion', content: 'You must complete your profile (phone, address) to qualify for prize delivery.' }
           ]
