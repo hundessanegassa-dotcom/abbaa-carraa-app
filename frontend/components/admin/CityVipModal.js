@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import toast from 'react-hot-toast';
+import ThreeDBannerUpload from '../ThreeDBannerUpload';
 
 export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityData, userId }) {
   const [loading, setLoading] = useState(false);
@@ -14,6 +15,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
     total_seats: 2400,    // ✅ ADDED: Flexible total seats
     seats_per_row: 20,    // ✅ ADDED: Flexible seats per row
     description: '',
+    banner_url: '',
     is_active: true
   });
   const [deleteConfirm, setDeleteConfirm] = useState('');
@@ -29,6 +31,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         total_seats: cityData.total_seats || 2400,
         seats_per_row: cityData.seats_per_row || 20,
         description: cityData.description || '',
+        banner_url: cityData.banner_url || '',
         is_active: cityData.is_active !== undefined ? cityData.is_active : true
       });
     } else if (isOpen && mode === 'create') {
@@ -41,6 +44,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         total_seats: 2400,
         seats_per_row: 20,
         description: '',
+        banner_url: '',
         is_active: true
       });
     }
@@ -103,6 +107,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         total_seats: formData.total_seats,
         seats_per_row: formData.seats_per_row || 20,
         description: formData.description,
+        banner_url: formData.banner_url,
         is_active: formData.is_active,
         updated_at: new Date().toISOString()
       };
