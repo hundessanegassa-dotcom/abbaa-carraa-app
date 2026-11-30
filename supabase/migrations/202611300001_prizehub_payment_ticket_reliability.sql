@@ -1423,3 +1423,156 @@ end;
 $$;
 revoke all on function public.execute_pool_draw(uuid) from public, anon, authenticated;
 grant execute on function public.execute_pool_draw(uuid) to service_role;
+
+
+alter table public.pools
+  add column if not exists prize_structure jsonb not null default '[]'::jsonb;
+alter table public.pool_draw_audits
+  add column if not exists winning_entry_ids uuid[] not null default '{}',
+  add column if not exists winning_seat_numbers integer[] not null default '{}',
+  add column if not exists winner_user_ids uuid[] not null default '{}';
+
+create table if not exists public.pool_winners (
+  id uuid primary key default gen_random_uuid(),
+  pool_id uuid not null references public.pools(id) on delete restrict,
+  winner_rank integer not null,
+  entry_id uuid not null,
+  user_id uuid not null references auth.users(id) on delete restrict,
+  seat_number integer not null,
+  prize_amount numeric(14,2) not null,
+  created_at timestamptz not null default now(),
+  unique(pool_id,winner_rank),
+  unique(pool_id,entry_id,seat_number)
+);
+alter table public.pool_winners enable row level security;
+revoke all on public.pool_winners from anon, authenticated;
+grant all on public.pool_winners to service_role;
+
+create or replace function public.execute_pool_draw(p_pool_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_pool public.pools%rowtype;
+  v_entry_ids uuid[];
+  v_seat_numbers integer[];
+  v_user_ids uuid[];
+  v_count integer;
+  v_winner_count integer;
+  v_selected_indexes integer[] := '{}';
+  v_winner_entry_ids uuid[] := '{}';
+  v_winner_seat_numbers integer[] := '{}';
+  v_winner_user_ids uuid[] := '{}';
+  v_entropy_parts text[] := '{}';
+  v_limit numeric;
+  v_candidate numeric;
+  v_entropy bytea;
+  v_remaining integer;
+  v_pick integer;
+  v_candidate_index integer;
+  v_selected_index integer;
+  v_index integer;
+  v_winner_prize numeric;
+  v_hash text;
+  i integer;
+  j integer;
+begin
+  select * into v_pool from public.pools where id=p_pool_id for update;
+  if not found then raise exception 'Pool not found'; end if;
+  if v_pool.status <> 'active' then raise exception 'Pool is not active'; end if;
+  if exists (select 1 from public.pool_draw_audits where pool_id=p_pool_id) then raise exception 'A draw has already been recorded for this pool'; end if;
+  if coalesce(v_pool.current_amount,0) < coalesce(v_pool.required_collection,v_pool.target_amount*1.2) then
+    raise exception 'Pool has not reached its required collection';
+  end if;
+
+  v_winner_count := greatest(1,coalesce(v_pool.number_of_winners,1));
+  if jsonb_typeof(v_pool.prize_structure) <> 'array'
+     or jsonb_array_length(v_pool.prize_structure) <> v_winner_count then
+    raise exception 'Published prize structure does not match the number of winners';
+  end if;
+
+  select array_agg(e.entry_id order by e.entry_id,e.seat_number),
+         array_agg(e.seat_number order by e.entry_id,e.seat_number),
+         array_agg(e.user_id order by e.entry_id,e.seat_number)
+    into v_entry_ids,v_seat_numbers,v_user_ids
+  from (
+    select c.id as entry_id,c.user_id,s.seat_number
+    from public.contributions c
+    cross join lateral unnest(c.seat_numbers) as s(seat_number)
+    where c.pool_id=p_pool_id and c.status='completed'
+      and c.ticket_number is not null and c.ticket_token is not null
+    union all
+    select r.id as entry_id,r.user_id,s.seat_number
+    from public.regular_pool_participants r
+    cross join lateral unnest(r.seat_numbers) as s(seat_number)
+    where r.pool_id=p_pool_id and r.payment_status='verified'
+      and r.ticket_number is not null and r.ticket_token is not null
+  ) e;
+
+  v_count := coalesce(array_length(v_entry_ids,1),0);
+  if v_count < v_winner_count then raise exception 'Not enough verified paid seats for all published winners'; end if;
+  select encode(digest(string_agg(x.entry_id::text || ':' || x.seat_number::text,',' order by x.ord),'sha256'),'hex')
+    into v_hash
+    from unnest(v_entry_ids,v_seat_numbers) with ordinality as x(entry_id,seat_number,ord);
+
+  for i in 1..v_winner_count loop
+    v_remaining := v_count - cardinality(v_selected_indexes);
+    v_limit := floor(4294967296::numeric / v_remaining) * v_remaining;
+    loop
+      v_entropy := gen_random_bytes(4);
+      v_candidate := get_byte(v_entropy,0)::numeric*16777216
+        + get_byte(v_entropy,1)::numeric*65536
+        + get_byte(v_entropy,2)::numeric*256
+        + get_byte(v_entropy,3)::numeric;
+      exit when v_candidate < v_limit;
+    end loop;
+    v_entropy_parts := array_append(v_entropy_parts,encode(v_entropy,'hex'));
+    v_pick := mod(v_candidate,v_remaining)::integer + 1;
+    v_candidate_index := 0;
+    v_selected_index := null;
+    for j in 1..v_count loop
+      if not (j = any(v_selected_indexes)) then
+        v_candidate_index := v_candidate_index + 1;
+        if v_candidate_index = v_pick then
+          v_selected_index := j;
+          exit;
+        end if;
+      end if;
+    end loop;
+    if v_selected_index is null then raise exception 'Secure winner selection failed'; end if;
+    v_selected_indexes := array_append(v_selected_indexes,v_selected_index);
+    v_winner_entry_ids := array_append(v_winner_entry_ids,v_entry_ids[v_selected_index]);
+    v_winner_seat_numbers := array_append(v_winner_seat_numbers,v_seat_numbers[v_selected_index]);
+    v_winner_user_ids := array_append(v_winner_user_ids,v_user_ids[v_selected_index]);
+
+    v_winner_prize := (v_pool.prize_structure -> (i-1) ->> 'prize_amount')::numeric;
+    if v_winner_prize is null or v_winner_prize <= 0 then raise exception 'Invalid published prize amount for winner %',i; end if;
+    insert into public.pool_winners(pool_id,winner_rank,entry_id,user_id,seat_number,prize_amount)
+      values(p_pool_id,i,v_entry_ids[v_selected_index],v_user_ids[v_selected_index],v_seat_numbers[v_selected_index],v_winner_prize);
+  end loop;
+
+  insert into public.pool_draw_audits (
+    pool_id,eligible_contribution_ids,eligible_seat_numbers,eligible_ticket_count,
+    eligible_set_sha256,entropy_hex,selection_index,winning_contribution_id,
+    winning_seat_number,winner_user_id,winning_entry_ids,winning_seat_numbers,winner_user_ids
+  ) values (
+    p_pool_id,v_entry_ids,v_seat_numbers,v_count,v_hash,array_to_string(v_entropy_parts,','),
+    v_selected_indexes[1]-1,v_winner_entry_ids[1],v_winner_seat_numbers[1],v_winner_user_ids[1],
+    v_winner_entry_ids,v_winner_seat_numbers,v_winner_user_ids
+  );
+
+  update public.pools set winner_id=v_winner_user_ids[1],status='completed',lifecycle_status='completed'
+    where id=p_pool_id;
+  return jsonb_build_object(
+    'success',true,'pool_id',p_pool_id,'winner_ids',v_winner_user_ids,
+    'winning_entry_ids',v_winner_entry_ids,'winning_seat_numbers',v_winner_seat_numbers,
+    'winner_count',v_winner_count,'eligible_ticket_count',v_count,
+    'eligible_set_sha256',v_hash,'entropy_hex',array_to_string(v_entropy_parts,','),
+    'algorithm','pgcrypto-gen_random_bytes-uint32-rejection-without-replacement-v1'
+  );
+end;
+$$;
+revoke all on function public.execute_pool_draw(uuid) from public, anon, authenticated;
+grant execute on function public.execute_pool_draw(uuid) to service_role;
