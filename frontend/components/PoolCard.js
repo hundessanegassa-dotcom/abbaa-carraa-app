@@ -10,13 +10,15 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
   useEffect(() => {
     let active = true;
     if (!pool?.id) return () => { active = false; };
-    fetch('/api/pools/seats?kind=regular&id=' + encodeURIComponent(pool.id))
+    const inventoryKind = pool.seat_inventory_kind || 'regular';
+    const inventoryId = pool.seat_inventory_id || pool.id;
+    fetch('/api/pools/seats?kind=' + encodeURIComponent(inventoryKind) + '&id=' + encodeURIComponent(inventoryId))
       .then(response => response.ok ? response.json() : Promise.reject(new Error('Seat inventory unavailable')))
       .then(result => { if (active) setSeatInventory(result.seats || []); })
       .catch(error => { console.warn('Pool seat inventory unavailable:', error.message); if (active) setSeatInventory([]); })
       .finally(() => { if (active) setSeatsLoading(false); });
     return () => { active = false; };
-  }, [pool?.id]);
+  }, [pool?.id, pool?.seat_inventory_kind, pool?.seat_inventory_id]);
 
   if (!pool) return null;
 
