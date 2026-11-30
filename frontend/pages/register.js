@@ -23,6 +23,7 @@ export default function Register() {
     fullName: '',
     email: '',
     phone: '',
+    password: '',
     agreeTerms: false
   });
   const [individualLoading, setIndividualLoading] = useState(false);
@@ -123,6 +124,10 @@ export default function Register() {
 
   const handleIndividualRegister = async (e) => {
     e.preventDefault();
+    if (individualForm.password.length < 8) {
+      toast.error('Choose a password with at least 8 characters');
+      return;
+    }
     if (!individualForm.agreeTerms) {
       toast.error('Please agree to the Terms and Conditions');
       return;
@@ -133,7 +138,7 @@ export default function Register() {
     try {
       const { data, error } = await supabase.auth.signUp({
         email: individualForm.email,
-        password: 'temporary_' + Math.random().toString(36).substring(2, 10),
+        password: individualForm.password,
         options: {
           data: {
             full_name: individualForm.fullName,
@@ -349,6 +354,20 @@ export default function Register() {
                 </div>
                 
                 <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Password *</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={individualForm.password}
+                    onChange={(e) => setIndividualForm({...individualForm, password: e.target.value})}
+                    className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
+                    placeholder="At least 8 characters"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Phone Number *</label>
                   <input
                     type="tel"
@@ -399,19 +418,19 @@ export default function Register() {
                 <span className="text-2xl">💰</span>
                 <div className="flex-1">
                   <p className="font-semibold text-gray-800 text-sm">Partner Commission Structure</p>
-                  <p className="text-xs text-gray-600">Earn 10% commission on every successful contribution from customers you bring or pools you create!</p>
+                  <p className="text-xs text-gray-600">Agent referrals earn a share of eligible, verified referral commission after charity allocation. Vendor and organization compensation follows their separate agreements.</p>
                   <div className="grid grid-cols-3 gap-2 mt-2">
                     <div className="bg-green-50 rounded p-2 text-center">
                       <p className="text-xs font-bold text-green-700">Agents</p>
-                      <p className="text-[10px] text-green-600">10% on referrals</p>
+                      <p className="text-[10px] text-green-600">Verified referrals</p>
                     </div>
                     <div className="bg-purple-50 rounded p-2 text-center">
                       <p className="text-xs font-bold text-purple-700">Vendors</p>
-                      <p className="text-[10px] text-purple-600">10% on pools</p>
+                      <p className="text-[10px] text-purple-600">Vendor terms</p>
                     </div>
                     <div className="bg-blue-50 rounded p-2 text-center">
                       <p className="text-xs font-bold text-blue-700">Organizations</p>
-                      <p className="text-[10px] text-blue-600">10% on pools</p>
+                      <p className="text-[10px] text-blue-600">Organization terms</p>
                     </div>
                   </div>
                 </div>
