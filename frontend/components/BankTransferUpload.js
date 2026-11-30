@@ -277,6 +277,8 @@ export default function BankTransferUpload({
         seats: seatNumbers,
         amount: amount,
         paymentMethod: selectedPaymentMethod,
+        paymentProofUrl: imageUrl,
+        reference: reference.trim(),
         submissionDate: new Date().toISOString(),
         verificationStatus: 'unverified',
         userEmail: user.email,
