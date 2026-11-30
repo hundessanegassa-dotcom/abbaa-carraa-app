@@ -9,13 +9,13 @@ export async function executeDraw(poolId) {
     if (!supabase) throw new Error('Database is not configured');
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || !session?.access_token) throw new Error('Please sign in as an administrator');
-    const response = await fetch('/api/admin/pools/draw', {
+    const response = await fetch('/api/admin/draws/execute', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: 'Bearer ' + session.access_token
       },
-      body: JSON.stringify({ poolId })
+      body: JSON.stringify({ programType: 'regular', poolId })
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Draw could not be completed');
