@@ -278,6 +278,7 @@ export default function CityPayment() {
         .from('city_vip_participants')
         .select('*')
         .eq('id', participant)
+        .eq('user_id', user.id)
         .single();
       
       setParticipantData(updatedParticipant);
@@ -308,33 +309,14 @@ export default function CityPayment() {
   if (ticketGenerated && participantData) {
     return (
       <div className="min-h-screen bg-gray-100 py-12">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            <button 
-              onClick={() => router.back()} 
-              className="text-gray-600 hover:text-gray-800 mb-4 inline-flex items-center gap-1"
-            >
-              ← Back
-            </button>
-            <div className="bg-white rounded-2xl shadow-xl p-6">
-              <h2 className="text-2xl font-bold text-center mb-6">🎫 Your City VIP Ticket</h2>
-              <CityTicket
-                participant={participantData}
-                cityName={cityName}
-                type="unverified"
-              />
-              <div className="text-center mt-6">
-                <p className="text-sm text-yellow-600">
-                  ⏳ This is an UNVERIFIED ticket. Your seats will be confirmed after admin verifies your payment.
-                </p>
-                <button
-                  onClick={() => router.push('/dashboard')}
-                  className="mt-4 bg-gray-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-gray-700"
-                >
-                  Go to Dashboard
-                </button>
-              </div>
-            </div>
+        <div className="container mx-auto px-4 max-w-2xl">
+          <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
+            <div className="text-5xl mb-4">⏳</div>
+            <h2 className="text-2xl font-bold mb-3">Payment proof submitted</h2>
+            <p className="text-amber-800 font-semibold">Awaiting admin verification</p>
+            <p className="text-sm text-gray-600 mt-2">Your official downloadable PNG ticket will be available only after your payment is verified.</p>
+            <p className="text-sm text-gray-500 mt-3">Reference: {participantData.reference || 'Not provided'}</p>
+            <button onClick={() => router.push('/dashboard')} className="mt-6 bg-gray-700 text-white px-6 py-2 rounded-lg font-semibold">Go to Dashboard</button>
           </div>
         </div>
       </div>
