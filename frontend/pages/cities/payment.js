@@ -150,7 +150,7 @@ const CityTicket = ({ participant, pool, cityName, type = 'unverified' }) => {
 
       <div className="text-center">
         <p className="text-sm text-amber-700">Ticket download is enabled only after your payment has been verified.</p>
-      </div>>
+      </div>
     </div>
   );
 };
