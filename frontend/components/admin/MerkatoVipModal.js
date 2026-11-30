@@ -132,6 +132,7 @@ export default function MerkatoVipModal({ isOpen, onClose, onSuccess, mode, pool
       const poolDataToSave = {
         tier: formData.tier,
         name: formData.name,
+        prize_description: formData.name,
         contribution_amount: formData.contribution_amount,
         prize_amount: formData.prize_amount,
         cash_equivalent_value: formData.cash_equivalent_value,
