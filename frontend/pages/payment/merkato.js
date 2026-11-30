@@ -33,10 +33,11 @@ export default function MerkatoPayment() {
     if (type && vipPools[type]) {
       if (isMounted.current) setPoolInfo(vipPools[type]);
     }
-    if (participant) {
-      fetchParticipantData();
-    }
-  }, [type, participant]);
+  }, [type]);
+  
+  useEffect(() => {
+    if (participant && user?.id) fetchParticipantData();
+  }, [participant, user?.id]);
 
   const checkUser = async () => {
     try {
@@ -54,16 +55,14 @@ export default function MerkatoPayment() {
 
   const fetchParticipantData = async () => {
     try {
-      const { data, error } = await supabase
-        .from('merkato_vip_participants')
-        .select('*')
-        .eq('id', participant)
-        .eq('user_id', user?.id)
-        .single();
-      
-      if (!error && data && isMounted.current) {
-        setParticipantData(data);
-      }
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch(`/api/payments/manual/submit?programType=merkato&participantId=${encodeURIComponent(participant)}`, {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const result = await response.json();
+      if (!response.ok || !result.participant) throw new Error(result.error || 'Participant record not found');
+      if (isMounted.current) setParticipantData(result.participant);
     } catch (error) {
       console.error('Error fetching participant:', error);
     }
