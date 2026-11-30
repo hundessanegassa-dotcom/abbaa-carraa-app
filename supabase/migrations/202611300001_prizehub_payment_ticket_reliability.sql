@@ -2176,3 +2176,67 @@ end;
 $$;
 revoke all on function public.allocate_pool_commission(uuid,uuid,uuid,numeric,text,text) from public,anon,authenticated;
 grant execute on function public.allocate_pool_commission(uuid,uuid,uuid,numeric,text,text) to service_role;
+
+
+-- Final Chapa finalizer: atomically book the verified contribution and its commission/charity split.
+create or replace function public.finalize_chapa_payment(
+  p_tx_ref text,
+  p_provider_status text,
+  p_provider_amount numeric,
+  p_provider_currency text,
+  p_provider_reference text,
+  p_provider_payload jsonb
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_tx public.payment_transactions%rowtype;
+  v_contribution_id uuid;
+  v_ticket_number text;
+  v_ticket_token uuid;
+  v_updated_seats integer;
+  v_allocation jsonb;
+begin
+  select * into v_tx from public.payment_transactions where tx_ref=p_tx_ref for update;
+  if not found then raise exception 'Unknown payment transaction'; end if;
+  if v_tx.status='completed' then
+    return jsonb_build_object('success',true,'already_finalized',true,'contribution_id',v_tx.contribution_id);
+  end if;
+  if p_provider_status<>'success' or upper(coalesce(p_provider_currency,''))<>'ETB'
+     or round(coalesce(p_provider_amount,0),2)<>round(v_tx.amount,2) then
+    update public.payment_transactions set status='failed',provider_reference=p_provider_reference,provider_payload=p_provider_payload where id=v_tx.id;
+    update public.pool_seats set status='available',reserved_by=null,reserved_until=null,reserved_at=null,updated_at=now()
+      where pool_id=v_tx.pool_id and seat_number=any(v_tx.seat_numbers) and status='reserved' and reserved_by=v_tx.user_id;
+    return jsonb_build_object('success',false,'error','Provider payment status, currency, or amount mismatch');
+  end if;
+  if cardinality(v_tx.seat_numbers)<1 then raise exception 'No seats are reserved for this payment'; end if;
+
+  v_ticket_number := 'PH-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+  v_ticket_token := gen_random_uuid();
+  insert into public.contributions(user_id,pool_id,amount,status,tx_ref,ticket_number,ticket_token,verified_at,seat_numbers)
+    values(v_tx.user_id,v_tx.pool_id,v_tx.amount,'completed',v_tx.tx_ref,v_ticket_number,v_ticket_token,now(),v_tx.seat_numbers)
+    returning id into v_contribution_id;
+
+  update public.pool_seats set status='taken',user_id=v_tx.user_id,reserved_by=null,
+    reserved_until=null,contribution_id=v_contribution_id,updated_at=now()
+    where pool_id=v_tx.pool_id and seat_number=any(v_tx.seat_numbers)
+      and status='reserved' and reserved_by=v_tx.user_id;
+  get diagnostics v_updated_seats=row_count;
+  if v_updated_seats<>cardinality(v_tx.seat_numbers) then
+    raise exception 'Seat reservation expired or changed before payment finalization';
+  end if;
+
+  update public.pools set current_amount=coalesce(current_amount,0)+v_tx.amount where id=v_tx.pool_id;
+  v_allocation := public.allocate_pool_commission(v_contribution_id,v_tx.pool_id,v_tx.user_id,v_tx.amount,'regular',null);
+  update public.payment_transactions set status='completed',provider_reference=p_provider_reference,
+    provider_payload=p_provider_payload,contribution_id=v_contribution_id,verified_at=now() where id=v_tx.id;
+
+  return jsonb_build_object('success',true,'already_finalized',false,
+    'contribution_id',v_contribution_id,'ticket_number',v_ticket_number,
+    'seat_numbers',v_tx.seat_numbers,'commission_allocation',v_allocation);
+end;
+$$;
+revoke all on function public.finalize_chapa_payment(text,text,numeric,text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.finalize_chapa_payment(text,text,numeric,text,text,jsonb) to service_role;
