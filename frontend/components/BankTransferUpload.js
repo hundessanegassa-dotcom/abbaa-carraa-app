@@ -22,7 +22,6 @@ export default function BankTransferUpload({
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('telebirr');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [reference, setReference] = useState('');
-  const [generatedTicket, setGeneratedTicket] = useState(null);
 
   useEffect(() => {
     return () => {
@@ -199,12 +198,6 @@ export default function BankTransferUpload({
     return { publicUrl, path: filePath };
   };
 
-  const generateTicketNumber = () => {
-    const prefix = poolId?.startsWith('merkato_') ? 'MK' : 'REG';
-    const timestamp = Date.now();
-    const random = Math.floor(Math.random() * 10000);
-    return `${prefix}-${timestamp}-${random}`;
-  };
 
   const handleUpload = async () => {
     if (sessionLoading) {
@@ -232,38 +225,15 @@ export default function BankTransferUpload({
       const imageUrl = uploadResult.publicUrl;
       toast.success('Screenshot uploaded!', { id: 'upload' });
 
-      const ticketData = {
+      const paymentSubmission = {
         paymentProofUrl: imageUrl,
         paymentProofPath: uploadResult.path,
-        poolName: poolId?.startsWith('merkato_') ? 'Merkato VIP Pool' : 'Regular Pool',
-        poolId: poolId,
-        seats: seatNumbers,
-        amount: amount,
         paymentMethod: selectedPaymentMethod,
-        paymentProofUrl: imageUrl,
-        paymentProofPath: uploadResult.path,
-        reference: reference.trim(),
-        submissionDate: new Date().toISOString(),
-        verificationStatus: 'unverified',
-        userEmail: user.email,
-        userName: userProfile?.full_name || user.email,
-        participant: {
-          user_name: userProfile?.full_name || user.email,
-          user_email: user.email,
-          phone: userProfile?.phone || '',
-          seat_numbers: seatNumbers,
-          ticket_number: ticketNumber,
-          contribution_amount: amount
-        }
+        reference: reference.trim()
       };
 
-      setGeneratedTicket(ticketData);
-      
-      toast.success('Payment proof submitted! Your unverified ticket is ready.');
-      
-      setTimeout(() => {
-        if (onSuccess && isMounted.current) onSuccess(ticketData);
-      }, 2000);
+      toast.success('Payment screenshot uploaded. Submitting it for admin verification.', { id: 'upload' });
+      if (onSuccess && isMounted.current) onSuccess(paymentSubmission);
       
     } catch (err) {
       console.error('Upload error:', err);
@@ -541,18 +511,7 @@ export default function BankTransferUpload({
           Your seats will be released if payment is not completed within {formatTime(timeLeft)}
         </p>
 
-        {/* Unverified Ticket Display */}
-        {generatedTicket && (
-          <div className="mt-6 pt-4 border-t border-gray-200">
-            <div className="bg-gray-50 rounded-lg p-4 text-center border border-gray-200">
-              <div className="text-3xl mb-2">🎫</div>
-              <p className="font-semibold text-gray-800">Unverified Ticket Generated!</p>
-              <p className="text-xs text-gray-600 mt-1">Ticket #: {generatedTicket.ticketNumber}</p>
-              <p className="text-xs text-gray-600">Seats: {generatedTicket.seats.join(', ')}</p>
-              <p className="text-xs text-yellow-600 mt-2">⏳ Pending verification. You will receive a verified ticket once admin approves.</p>
-            </div>
-          </div>
-        )}
+
       </div>
     </div>
   );
