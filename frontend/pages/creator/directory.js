@@ -8,7 +8,7 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import NoSSR from '../../components/NoSSR';
 
 export default function CreatorDirectory() {
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   const [creators, setCreators] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -17,19 +17,13 @@ export default function CreatorDirectory() {
   const [profile, setProfile] = useState(null);
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+      setLanguage('en');
     loadCreators();
     getUser();
   }, []);
 
-  const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
-  };
+  const toggleLanguage = () => setLanguage('en');
 
   const getUser = async () => {
     try {
