@@ -54,6 +54,7 @@ export default function CitiesPage() {
             nameEn: meta.name.split('|')[1]?.trim() || cityId,
             slogan: c.description || meta.slogan || 'Join City VIP and win big!',
             prize: `ETB ${(c.prize_amount || 1000000).toLocaleString()}`,
+            bannerUrl: c.banner_url || null,
             contribution: c.contribution_amount || 500,
             color: meta.color || 'from-gray-700 to-gray-900',
             icon: meta.icon || '🏙️',
@@ -74,6 +75,7 @@ export default function CitiesPage() {
               nameEn: meta.name.split('|')[1]?.trim() || cityId,
               slogan: p.description || meta.slogan || 'Join City VIP and win big!',
               prize: `ETB ${(p.target_amount || 1000000).toLocaleString()}`,
+              bannerUrl: p.banner_url || null,
               contribution: p.entry_fee || p.contribution_amount || 500,
               color: meta.color || 'from-gray-700 to-gray-900',
               icon: meta.icon || '🏙️',
@@ -152,11 +154,13 @@ export default function CitiesPage() {
           🏆 {city.prize}
         </div>
         <div>
-          <div className={`bg-gradient-to-r ${city.color} p-4 text-white text-center`}>
-            <div className="text-5xl mb-2">{city.icon}</div>
-            <h3 className="text-xl font-bold">{city.name}</h3>
-            <p className="text-xs opacity-80 mt-1">{city.nameEn}</p>
-          </div>
+          {city.bannerUrl ? <img src={city.bannerUrl} alt={city.name + ' City VIP banner'} className="w-full aspect-[16/5] object-cover" /> : (
+            <div className={`bg-gradient-to-r ${city.color} p-4 text-white text-center`}>
+              <div className="text-5xl mb-2">{city.icon}</div>
+              <h3 className="text-xl font-bold">{city.name}</h3>
+              <p className="text-xs opacity-80 mt-1">{city.nameEn}</p>
+            </div>
+          )}
           <div className="p-5">
             <p className="text-sm text-gray-700 mb-3 line-clamp-2">{city.slogan}</p>
             <div className="flex justify-around text-center text-xs mb-4">
