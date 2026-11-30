@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Please sign in before paying' });
 
-    const { poolId, first_name, last_name, phone_number } = req.body || {};
+    const { poolId, first_name, last_name, phone_number, seatNumbers } = req.body || {};
     if (!poolId || !first_name || !phone_number) {
       return res.status(400).json({ error: 'Pool, first name, and phone number are required' });
     }
@@ -21,12 +21,18 @@ export default async function handler(req, res) {
       return res.status(503).json({ error: 'Payment service is not configured' });
     }
 
+    const selectedSeats = Array.isArray(seatNumbers) ? seatNumbers.map(Number) : null;
+    if (selectedSeats && (selectedSeats.some(n => !Number.isSafeInteger(n) || n < 1) || new Set(selectedSeats).size !== selectedSeats.length)) {
+      return res.status(400).json({ error: 'Selected seat numbers are invalid' });
+    }
+
     const admin = getSupabaseAdmin();
     const txRef = 'PH-' + crypto.randomUUID();
     const { data: reservation, error: reserveError } = await admin.rpc('create_pending_chapa_payment', {
       p_tx_ref: txRef,
       p_user_id: user.id,
-      p_pool_id: poolId
+      p_pool_id: poolId,
+      p_seat_numbers: selectedSeats
     });
     if (reserveError) {
       return res.status(409).json({ error: reserveError.message || 'Unable to reserve a seat' });
@@ -66,7 +72,7 @@ export default async function handler(req, res) {
       .eq('tx_ref', txRef);
     if (updateError) return res.status(500).json({ error: 'Payment reservation was created but checkout could not be saved' });
 
-    return res.status(200).json({ success: true, checkout_url: checkoutUrl, tx_ref: txRef, amount: reservation.amount });
+    return res.status(200).json({ success: true, checkout_url: checkoutUrl, tx_ref: txRef, amount: reservation.amount, seat_numbers: reservation.seat_numbers });
   } catch (error) {
     console.error('Chapa initialization failed:', error);
     return res.status(error.status || 500).json({ error: error.message || 'Payment initialization failed' });
