@@ -305,11 +305,15 @@ export default function DrawWinner() {
                   <div className="text-6xl mb-3">🏆</div>
                   <h3 className="text-2xl font-bold text-gray-800">WINNER!</h3>
                   <p className="text-4xl font-bold text-green-600 my-3">{formatNumber(winner.prize)} ETB</p>
-                  <div className="bg-white rounded-lg p-4 mt-4">
-                    <p className="font-semibold">{winner.user_name || 'Anonymous Winner'}</p>
-                    <p className="text-gray-500 text-sm">{winner.user_email}</p>
-                    <p className="text-gray-400 text-xs mt-2">Ticket: {winner.ticketNumber}</p>
-                    {winner.seat_numbers && <p className="text-gray-400 text-xs">Seats: {winner.seat_numbers.join(', ')}</p>}
+                  <div className="bg-white rounded-lg p-4 mt-4 text-left">
+                    {(winner.winners || [winner]).map((entry, index) => (
+                      <div key={entry.contribution_id || entry.seat_number || index} className="py-2 border-b last:border-b-0">
+                        <p className="font-semibold">Winner {entry.winner_number || index + 1}</p>
+                        <p className="text-gray-700 text-sm">User ID: {entry.user_id || 'Not returned'}</p>
+                        <p className="text-green-700 text-sm font-semibold">Prize: ETB {formatNumber(Number(entry.prize_amount || winner.prize))}</p>
+                        <p className="text-gray-500 text-xs">Seat: {entry.seat_number || 'Not returned'}</p>
+                      </div>
+                    ))}
                   </div>
                   <p className="text-sm text-gray-500 mt-4">{winner.poolName}</p>
                 </div>
@@ -347,9 +351,21 @@ export default function DrawWinner() {
           <div className="bg-white rounded-lg p-6 max-w-md w-full">
             <div className="text-center mb-4"><div className="text-6xl mb-2">🏆</div><h2 className="text-2xl font-bold text-green-600">Winner Selected!</h2></div>
             <div className="space-y-3 mb-6">
-              <div className="border-b pb-2"><p className="text-sm text-gray-500">Winner</p><p className="font-semibold text-lg">{showWinnerDetails.winner?.user_name || 'Anonymous User'}</p></div>
-              <div className="border-b pb-2"><p className="text-sm text-gray-500">Prize Won</p><p className="font-semibold">{showWinnerDetails.poolName}</p><p className="text-sm text-green-600">{formatNumber(showWinnerDetails.prize)} ETB</p></div>
-              <div className="border-b pb-2"><p className="text-sm text-gray-500">Ticket Number</p><p className="text-sm font-mono">{showWinnerDetails.ticketNumber}</p></div>
+              <div className="border-b pb-2"><p className="text-sm text-gray-500">Pool</p><p className="font-semibold">{showWinnerDetails.poolName}</p></div>
+              <div className="border-b pb-2">
+                <p className="text-sm text-gray-500">Audited winners</p>
+                {(showWinnerDetails.winners || []).map((entry, index) => (
+                  <div key={entry.contribution_id || entry.seat_number || index} className="py-2">
+                    <p className="font-semibold">Winner {entry.winner_number || index + 1}</p>
+                    <p className="text-sm">User ID: {entry.user_id}</p>
+                    <p className="text-sm text-green-600">ETB {formatNumber(Number(entry.prize_amount || 0))}</p>
+                    <p className="text-xs text-gray-500">Seat {entry.seat_number}</p>
+                  </div>
+                ))}
+              </div>
+              {showWinnerDetails.audit?.eligible_set_sha256 && (
+                <div className="border-b pb-2"><p className="text-sm text-gray-500">Eligible-set SHA-256</p><p className="text-xs font-mono break-all">{showWinnerDetails.audit.eligible_set_sha256}</p></div>
+              )}
             </div>
             {showWinnerDetails.winners?.length > 1 && (
               <div className="mb-5 border-t pt-4">
