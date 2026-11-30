@@ -167,7 +167,7 @@ export default function TopCitySelector() {
       >
         <span>🌍</span>
         <span className="hidden sm:inline">
-          {currentCity ? currentCity.name : 'Select City'}
+          {currentCity ? currentCity.nameEn : 'Select City'}
         </span>
         <svg className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -212,7 +212,7 @@ export default function TopCitySelector() {
                   <span className="text-2xl">{city.icon}</span>
                   <div className="flex-1">
                     <div className="font-medium text-gray-800 group-hover:text-green-600 transition">
-                      {city.name} <span className="text-gray-400 text-xs">| {city.nameEn}</span>
+                      {city.nameEn}
                     </div>
                     <div className="text-xs text-gray-500">{city.region}</div>
                   </div>
