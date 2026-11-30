@@ -587,3 +587,13 @@ $$;
 revoke all on function public.ensure_city_vip_seat_inventory(text,text) from public,anon,authenticated;
 grant execute on function public.ensure_city_vip_seat_inventory(text,text) to service_role;
 
+-- Read-only seat availability views expose seat state without user IDs or private participant data.
+create or replace view public.pool_seat_availability as
+  select pool_id,seat_number,status,reserved_until from public.pool_seats;
+create or replace view public.city_vip_seat_availability as
+  select pool_id,seat_number,status,reserved_until from public.city_vip_seats;
+create or replace view public.merkato_vip_seat_availability as
+  select pool_id,seat_number,status,reserved_until from public.merkato_vip_seats;
+grant select on public.pool_seat_availability to anon,authenticated;
+grant select on public.city_vip_seat_availability to anon,authenticated;
+grant select on public.merkato_vip_seat_availability to anon,authenticated;
