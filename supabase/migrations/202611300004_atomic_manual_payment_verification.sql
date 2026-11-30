@@ -102,12 +102,15 @@ begin
       having count(distinct seat_number)=cardinality(v_seats)
       order by max(reserved_at) desc
       limit 1;
-    if v_seat_pool_id is null then raise exception 'City seat reservation could not be matched to this payment'; end if;
-    update public.city_vip_seats
-      set status=case when p_approved then 'taken' else 'available' end,
-          user_id=case when p_approved then v_user_id else null end,
-          reserved_by=null,reserved_until=null,reserved_at=null
-      where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=v_user_id;
+    if v_seat_pool_id is null then
+      if p_approved then raise exception 'City seat reservation could not be matched to this payment'; end if;
+    else
+      update public.city_vip_seats
+        set status=case when p_approved then 'taken' else 'available' end,
+            user_id=case when p_approved then v_user_id else null end,
+            reserved_by=null,reserved_until=null,reserved_at=null
+        where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=v_user_id;
+    end if;
     get diagnostics v_updated=row_count;
   else
     update public.merkato_vip_participants
@@ -124,12 +127,15 @@ begin
       having count(distinct seat_number)=cardinality(v_seats)
       order by max(reserved_at) desc
       limit 1;
-    if v_seat_pool_id is null then raise exception 'Merkato seat reservation could not be matched to this payment'; end if;
-    update public.merkato_vip_seats
-      set status=case when p_approved then 'taken' else 'available' end,
-          user_id=case when p_approved then v_user_id else null end,
-          reserved_by=null,reserved_until=null,reserved_at=null
-      where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=v_user_id;
+    if v_seat_pool_id is null then
+      if p_approved then raise exception 'Merkato seat reservation could not be matched to this payment'; end if;
+    else
+      update public.merkato_vip_seats
+        set status=case when p_approved then 'taken' else 'available' end,
+            user_id=case when p_approved then v_user_id else null end,
+            reserved_by=null,reserved_until=null,reserved_at=null
+        where pool_id=v_seat_pool_id and seat_number=any(v_seats) and reserved_by=v_user_id;
+    end if;
     get diagnostics v_updated=row_count;
   end if;
 
