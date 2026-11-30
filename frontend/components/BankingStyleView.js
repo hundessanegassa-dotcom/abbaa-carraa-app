@@ -12,7 +12,7 @@ export default function BankingStyleView({
   stats, 
   uniqueCities, 
   onRegisterClick,
-  language = 'am'
+  language = 'en'
 }) {
   const [showCityDropdown, setShowCityDropdown] = useState(false);
   const [citySearchTerm, setCitySearchTerm] = useState('');
