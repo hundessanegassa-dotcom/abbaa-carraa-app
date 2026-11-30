@@ -989,3 +989,8 @@ alter table public.merkato_vip_participants
 alter table public.regular_pool_participants
   add column if not exists verified_by uuid references auth.users(id),
   add column if not exists reference text;
+
+
+alter table public.pools add column if not exists banner_url text;
+alter table public.city_vip_config add column if not exists banner_url text;
+alter table public.merkato_vip_pools add column if not exists banner_url text;
