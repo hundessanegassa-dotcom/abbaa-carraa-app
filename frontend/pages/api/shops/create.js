@@ -40,6 +40,15 @@ export default async function handler(req, res) {
       p_user_agent: String(req.headers['user-agent'] || '').slice(0, 500)
     });
     if (error) return res.status(400).json({ error: error.message || 'Shop creation failed' });
+    const commissionRate = Number(body.customerCommissionRate || 0);
+    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100) {
+      return res.status(400).json({ error: 'Customer commission must be between 0 and 100 percent' });
+    }
+    const shopId = data?.shop?.id;
+    if (shopId) {
+      const { error: rateError } = await admin.from('shops').update({ customer_commission_rate: commissionRate }).eq('id', shopId).eq('owner_id', user.id);
+      if (rateError) throw rateError;
+    }
     return res.status(201).json(data);
   } catch (error) {
     console.error('Shop creation failed:', error);
