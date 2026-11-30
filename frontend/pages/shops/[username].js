@@ -16,6 +16,7 @@ export default function ShopPage() {
   const [isJoined, setIsJoined] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showDrawModal, setShowDrawModal] = useState(false);
+  const [seats, setSeats] = useState([]);
 
   useEffect(() => {
     if (username) {
@@ -34,6 +35,9 @@ export default function ShopPage() {
     const result = await getShopByUsername(username);
     if (result.success) {
       setShop(result.data);
+      const { data: seatData, error: seatError } = await supabase.from('shop_seats').select('seat_number,status').eq('shop_id', result.data.id).order('seat_number', { ascending: true });
+      if (seatError) console.error('Shop seat inventory could not be loaded:', seatError);
+      setSeats(seatData || []);
       // Check if user is joined
       if (user) {
         checkJoinStatus(result.data.id);
@@ -100,7 +104,11 @@ export default function ShopPage() {
         <div className="container mx-auto px-4 max-w-4xl">
           {/* Shop Header */}
           <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-            <div className="bg-gradient-to-r from-green-600 to-teal-600 h-32"></div>
+            {shop.banner_url ? (
+              <img src={shop.banner_url} alt={shop.shop_name + ' offer banner'} className="w-full aspect-[16/5] object-cover" />
+            ) : (
+              <div className="bg-gradient-to-r from-green-600 to-teal-600 h-32"></div>
+            )}
             <div className="relative px-6 pb-6">
               <div className="flex items-end -mt-16 gap-4">
                 <div className="w-24 h-24 rounded-full bg-white border-4 border-white shadow-xl flex items-center justify-center text-4xl overflow-hidden">
@@ -161,6 +169,34 @@ export default function ShopPage() {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Complete seat inventory: every numbered seat remains visible */}
+          <div className="mt-6 bg-white rounded-2xl shadow p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 className="text-lg font-bold text-gray-900">Offer Seat Inventory</h2>
+              <p className="text-sm text-gray-500">{seats.length} total seats</p>
+            </div>
+            <div className="flex flex-wrap gap-3 text-xs text-gray-600 mb-3">
+              <span>🟩 Available</span>
+              <span>🟨 Reserved / pending</span>
+              <span>⬛ Paid / taken</span>
+            </div>
+            {seats.length ? (
+              <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(38px, 1fr))' }}>
+                {seats.map(seat => {
+                  const taken = seat.status === 'taken';
+                  const pending = seat.status === 'reserved' || seat.status === 'pending_payment';
+                  return (
+                    <div key={seat.seat_number} title={'Seat ' + seat.seat_number + ': ' + seat.status} className={`rounded-md border px-1 py-2 text-center text-xs font-semibold ${taken ? 'bg-gray-800 text-white border-gray-800' : pending ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-green-50 text-green-800 border-green-200'}`}>
+                      {seat.seat_number}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-gray-500">Seat inventory will appear here after the shop migration is installed and seats are initialized.</p>
+            )}
           </div>
 
           {/* Actions */}
