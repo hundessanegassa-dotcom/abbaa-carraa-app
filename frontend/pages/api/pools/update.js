@@ -29,7 +29,7 @@ export default async function handler(req,res){
     }
 
     const body=req.body||{};
-    const sensitive=['target_amount','contribution_amount','entry_fee','total_seats','number_of_winners','cash_equivalent_value','prize_fulfillment_date','prize_description','prize_structure'];
+    const sensitive=['prize_name','description','image_url','banner_url','end_date','category','city','target_amount','contribution_amount','entry_fee','total_seats','number_of_winners','cash_equivalent_value','prize_fulfillment_date','prize_description','prize_structure'];
     if(hasParticipants){
       for(const key of sensitive){
         if(body[key]!==undefined){
@@ -40,6 +40,7 @@ export default async function handler(req,res){
         }
       }
     }
+    if(body.status!==undefined&&!['active','paused'].includes(body.status))return res.status(400).json({error:'Only active or paused status can be set manually; completion is reserved for the audited draw'});
     const patch={updated_at:new Date().toISOString()};
     for(const key of ['prize_name','description','image_url','banner_url','end_date','category','city','status']){
       if(body[key]!==undefined)patch[key]=body[key];
