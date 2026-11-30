@@ -92,7 +92,7 @@ export default function MyTicketsPage() {
       setMerkatoTickets(mrktError ? [] : (merkatoData || []));
       const { data: shopData, error: shopError } = await supabase
         .from('shop_tickets')
-        .select('*')
+        .select('*, shops(shop_name)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
       setShopTickets(shopError ? [] : (shopData || []));
