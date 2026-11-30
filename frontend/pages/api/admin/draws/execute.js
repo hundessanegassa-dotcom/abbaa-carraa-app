@@ -33,6 +33,10 @@ export default async function handler(req, res) {
       if (!/^[0-9a-f-]{36}$/i.test(String(poolId || ''))) return res.status(400).json({ error: 'A valid Merkato pool ID is required' });
       rpcName = 'execute_merkato_vip_draw';
       rpcArgs = { p_pool_id: poolId };
+    } else if (programType === 'shop') {
+      if (!/^[0-9a-f-]{36}$/i.test(String(poolId || ''))) return res.status(400).json({ error: 'A valid shop ID is required' });
+      rpcName = 'execute_shop_draw';
+      rpcArgs = { p_shop_id: poolId };
     } else {
       return res.status(400).json({ error: 'Unsupported draw program' });
     }
