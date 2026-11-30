@@ -22,6 +22,8 @@ export default function MerkatoSeat() {
   const [showTicket, setShowTicket] = useState(false);
   const [participantData, setParticipantData] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('telebirr');
+  const [paymentReference, setPaymentReference] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [language, setLanguage] = useState('am');
@@ -217,9 +219,15 @@ export default function MerkatoSeat() {
         .update({
           payment_status: 'pending_verification',
           payment_proof_url: publicUrl,
+          payment_method: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          reference: paymentReference.trim() || null,
           payment_submitted_at: new Date().toISOString()
         })
-        .eq('id', participantId);
+        .eq('id', participantId)
+        .eq('user_id', user.id)
+        .eq('payment_status', 'pending')
+        .select('id')
+        .single();
       
       if (updateError) throw updateError;
       const { error: reservationError } = await supabase.from('merkato_vip_seats')
@@ -375,6 +383,13 @@ export default function MerkatoSeat() {
                     <p className="font-semibold mt-2">🏦 CBE Bank: 1000601091686</p>
                     <p className="text-sm">{language === 'am' ? 'የሂሳብ ባለቤት:' : 'Account Name:'} NEGASSA HUNDESSA DUGA</p>
                   </div>
+                  <label className="block text-sm font-medium mb-1">Payment method</label>
+                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
+                    <option value="telebirr">TeleBirr</option>
+                    <option value="cbe">CBE Bank Transfer</option>
+                  </select>
+                  <label className="block text-sm font-medium mb-1">Transaction reference</label>
+                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} maxLength={120} className="w-full border rounded-lg px-3 py-2 mb-3" placeholder="Enter transaction ID if available" />
                   <div className="border-2 border-dashed rounded-xl p-4 text-center mb-4">
                     <input
                       type="file"
@@ -427,23 +442,10 @@ export default function MerkatoSeat() {
               <h2 className="text-2xl font-bold text-center mb-4">
                 🎫 {language === 'am' ? 'የእርስዎ ቲኬት' : 'Your Ticket'}
               </h2>
-              <TicketImage
-                participant={participantData}
-                pool={{
-                  prize_amount: poolInfo.prize,
-                  target_amount: poolInfo.prize,
-                  prize_name: poolInfo.name,
-                  drawDate: poolInfo.drawDate,
-                  name: 'Merkato VIP'
-                }}
-                isVerified={false}
-                seatNumbers={selectedSeats}
-                ticketNumber={participantData.ticket_number}
-                amount={participantData.contribution_amount}
-                createdAt={participantData.created_at}
-                poolType="merkato"
-                language={language}
-              />
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-center">
+                <p className="font-semibold text-amber-900">Payment proof submitted — awaiting admin verification</p>
+                <p className="text-sm text-amber-800 mt-1">Your official downloadable PNG ticket will be available only after payment verification.</p>
+              </div>
               <div className="text-center mt-4">
                 <p className="text-sm text-yellow-600">
                   ⏳ {language === 'am' ? 'ይህ ያልተረጋገጠ ቲኬት ነው. ክፍያዎ ከተረጋገጠ በኋላ መቀመጫዎችዎ ይረጋገጣሉ.' : 'This is an UNVERIFIED ticket. Your seats will be confirmed after payment verification.'}
