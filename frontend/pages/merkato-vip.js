@@ -178,7 +178,8 @@ export default function MerkatoVIP() {
         category: 'merkato_vip',
         seat_inventory_kind: 'merkato',
         seat_inventory_id: 'merkato_' + pool.tier,
-        tier: pool.tier
+        tier: pool.tier,
+        number_of_winners: pool.winner_count || 1
       }));
       setDbPools([...configured, ...legacy]);
     } catch (e) {
