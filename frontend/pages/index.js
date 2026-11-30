@@ -35,7 +35,7 @@ export default function Home() {
   const { mode, toggleMode } = useUIMode();
   const { isInTelegram, user: telegramUser } = useTelegram();
   
-  const [language, setLanguage] = useState('am');
+  const [language, setLanguage] = useState('en');
   const [pools, setPools] = useState([]);
   const [featuredPools, setFeaturedPools] = useState([]);
   const [stats, setStats] = useState({
@@ -196,10 +196,9 @@ export default function Home() {
 
   // Load language preference
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
+    localStorage.setItem('appLanguage', 'en');
+    localStorage.setItem('language', 'en');
+    setLanguage('en');
   }, []);
 
   // Auto-login with Telegram
@@ -296,9 +295,8 @@ export default function Home() {
   };
 
   const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
+    setLanguage('en');
+    localStorage.setItem('appLanguage', 'en');
   };
 
   const handleRegister = async (e) => {
@@ -366,7 +364,7 @@ export default function Home() {
     setProgramsDropdownOpen(false);
   };
 
-  const t = (am, en) => language === 'am' ? am : en;
+  const t = (am, en) => en;
 
   // ============================================
   // CITY VIP TIERS MODAL
@@ -545,12 +543,6 @@ export default function Home() {
             {activeView === 'banking' && <span className="ml-auto text-white">✓</span>}
           </button>
           <div className="border-t border-gray-100 my-1"></div>
-          <button 
-            onClick={() => { toggleLanguage(); setShowModeDrawer(false); }} 
-            className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-100 transition flex items-center gap-2"
-          >
-            <span>🌐</span> {language === 'am' ? 'Switch to English' : 'ወደ አማርኛ ቀይር'}
-          </button>
           <Link href="/become-creator" className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 hover:from-purple-200 hover:to-pink-200 transition flex items-center gap-2">
             <span>🏪</span> {t('Become Creator', 'Become Creator')}
           </Link>
