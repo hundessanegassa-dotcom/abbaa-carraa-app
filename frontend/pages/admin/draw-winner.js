@@ -30,6 +30,7 @@ export default function DrawWinner() {
   const [cityStats, setCityStats] = useState({});
   const [cities, setCities] = useState([]);
   const [regularPools, setRegularPools] = useState([]);
+  const [shopOffers, setShopOffers] = useState([]);
   
   // Pool types configuration
   const poolTypes = {
@@ -68,6 +69,7 @@ export default function DrawWinner() {
     if (isAdmin) {
       if (selectedProgram === 'merkato') loadMerkatoPools();
       else if (selectedProgram === 'city') loadCityData();
+      else if (selectedProgram === 'shop') loadShopOffers();
       else loadRegularPools();
     }
   }, [selectedProgram, isAdmin]);
@@ -76,7 +78,8 @@ export default function DrawWinner() {
     await Promise.all([
       loadMerkatoPools(),
       loadCityData(),
-      loadRegularPools()
+      loadRegularPools(),
+      loadShopOffers()
     ]);
   };
 
@@ -135,6 +138,18 @@ export default function DrawWinner() {
     }
   };
 
+  const loadShopOffers = async () => {
+    try {
+      const { data, error } = await supabase.from('shops').select('*')
+        .eq('status','active').eq('offers_paused',false).order('created_at',{ascending:false});
+      if (error) throw error;
+      setShopOffers((data||[]).filter(shop => shop.platform_fee_status !== 'due'));
+    } catch (error) {
+      console.error('Error loading shop offers for draw:',error);
+      setShopOffers([]);
+    }
+  };
+
   const executeSecureDraw = async payload => {
     setDrawing(true);
     const toastId = toast.loading('Running secure, audited draw...');
@@ -154,8 +169,8 @@ export default function DrawWinner() {
         user_id: first.user_id,
         user_name: first.full_name || first.user_name || 'Winner',
         user_email: first.email || first.user_email || '',
-        prize: Number(first.prize_amount || selectedPool?.prize_amount || selectedPool?.target_amount || 0),
-        poolName: selectedPool?.name || selectedPool?.prize_name || (selectedProgram === 'city' ? selectedCity : 'PrizeHub Pool'),
+        prize: Number(first.prize_amount || selectedPool?.prize_amount || selectedPool?.target_amount || selectedPool?.prize_value || 0),
+        poolName: selectedPool?.name || selectedPool?.prize_name || selectedPool?.shop_name || (selectedProgram === 'city' ? selectedCity : 'PrizeHub Pool'),
         ticketNumber: first.ticket_number || first.seat_number || draw.winning_seat_numbers?.[0] || 'Verified seat'
       };
       setWinner(winnerView);
@@ -183,6 +198,11 @@ export default function DrawWinner() {
     await executeSecureDraw({ programType: 'city', cityId: selectedCity, poolType: selectedPoolType });
   };
 
+  const drawShopWinner = async () => {
+    if (!selectedPool?.id) { toast.error('Please select an independent shop offer'); return; }
+    await executeSecureDraw({ programType: 'shop', poolId: selectedPool.id });
+  };
+
   const drawRegularWinner = async () => {
     if (!selectedPool?.id) { toast.error('Please select a regular pool'); return; }
     await executeSecureDraw({ programType: 'regular', poolId: selectedPool.id });
@@ -191,6 +211,7 @@ export default function DrawWinner() {
   const executeDraw = () => {
     if (selectedProgram === 'merkato') drawMerkatoWinner();
     else if (selectedProgram === 'city') drawCityWinner();
+    else if (selectedProgram === 'shop') drawShopWinner();
     else drawRegularWinner();
   };
 
@@ -238,7 +259,7 @@ export default function DrawWinner() {
             {/* Program Selection */}
             <div className="mb-6">
               <label className="block text-sm font-medium text-gray-700 mb-2">Select Program</label>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <button onClick={() => { setSelectedProgram('merkato'); setSelectedPool(null); setSelectedCity(null); setWinner(null); }} className={`p-3 rounded-xl text-center transition ${selectedProgram === 'merkato' ? 'bg-gradient-to-r from-yellow-500 to-orange-600 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                   <div className="text-2xl">🏪</div><div className="font-semibold text-sm">Merkato VIP</div>
                 </button>
@@ -247,6 +268,9 @@ export default function DrawWinner() {
                 </button>
                 <button onClick={() => { setSelectedProgram('regular'); setSelectedPool(null); setSelectedCity(null); setWinner(null); }} className={`p-3 rounded-xl text-center transition ${selectedProgram === 'regular' ? 'bg-gradient-to-r from-green-600 to-teal-600 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                   <div className="text-2xl">🏊</div><div className="font-semibold text-sm">Regular Pools</div>
+                </button>
+                <button onClick={() => { setSelectedProgram('shop'); setSelectedPool(null); setSelectedCity(null); setWinner(null); }} className={`p-3 rounded-xl text-center transition ${selectedProgram === 'shop' ? 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                  <div className="text-2xl">🛍️</div><div className="font-semibold text-sm">Shop Offers</div>
                 </button>
               </div>
             </div>
@@ -290,6 +314,18 @@ export default function DrawWinner() {
               </>
             )}
             
+            {selectedProgram === 'shop' && (
+              <div className="mb-6">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Select Independent Shop Offer</label>
+                <select onChange={e=>{const shop=shopOffers.find(item=>item.id===e.target.value);setSelectedPool(shop);setWinner(null);}} className="w-full border rounded-lg px-4 py-2">
+                  <option value="">-- Select a shop offer --</option>
+                  {shopOffers.map(shop=><option key={shop.id} value={shop.id}>{shop.shop_name} — {shop.offer_type} — ETB {formatNumber(shop.prize_value||0)}</option>)}
+                </select>
+                {shopOffers.length===0&&<p className="text-sm text-gray-500 mt-2">No active, unpaused shop offers are ready for a draw.</p>}
+                {selectedPool&&selectedProgram==='shop'&&<p className="text-xs text-slate-600 mt-2">Target: ETB {formatNumber((selectedPool.contribution_amount||0)*(selectedPool.total_seats||0))} • Winners: {selectedPool.number_of_winners||1}</p>}
+              </div>
+            )}
+
             {/* Regular Pools Selection */}
             {selectedProgram === 'regular' && (
               <div className="mb-6">
