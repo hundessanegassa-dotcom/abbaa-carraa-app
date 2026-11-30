@@ -197,7 +197,7 @@ begin
   ) values (
     p_pool_id, v_contribution_ids, v_seat_numbers,
     v_count, v_hash, v_entropy_log,
-    v_first_index - 1, v_first_contribution, v_first_seat, v_first_user
+    v_first_selection_index - 1, v_first_contribution, v_first_seat, v_first_user
   ) returning id into v_audit_id;
 
   for i in 0..jsonb_array_length(v_winners) - 1 loop
