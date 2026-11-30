@@ -1007,3 +1007,50 @@ alter table public.city_vip_config
 alter table public.merkato_vip_pools
   add column if not exists created_by uuid references auth.users(id),
   add column if not exists updated_by uuid references auth.users(id);
+
+
+-- Minimal public/owner access for shop storefronts; financial mutations remain server-only.
+alter table public.shops enable row level security;
+drop policy if exists "Active shops are publicly readable" on public.shops;
+create policy "Active shops are publicly readable" on public.shops
+for select to anon, authenticated
+using (status = 'active' or owner_id = auth.uid());
+
+alter table public.shop_participants enable row level security;
+drop policy if exists "Users read their own shop participation" on public.shop_participants;
+create policy "Users read their own shop participation" on public.shop_participants
+for select to authenticated using (user_id = auth.uid());
+
+alter table public.shop_tickets enable row level security;
+drop policy if exists "Users read their own shop tickets" on public.shop_tickets;
+create policy "Users read their own shop tickets" on public.shop_tickets
+for select to authenticated using (user_id = auth.uid());
+
+create or replace function public.is_current_user_platform_admin()
+returns boolean
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and (p.user_type = 'admin' or p.role = 'admin')
+  ) or exists (
+    select 1 from public.admins a
+    where a.user_id = auth.uid() and coalesce(a.is_active, true) = true
+  );
+$$;
+revoke all on function public.is_current_user_platform_admin() from public, anon;
+grant execute on function public.is_current_user_platform_admin() to authenticated;
+
+alter table public.city_vip_config enable row level security;
+drop policy if exists "Platform admins manage City VIP config" on public.city_vip_config;
+create policy "Platform admins manage City VIP config" on public.city_vip_config
+for all to authenticated using (public.is_current_user_platform_admin())
+with check (public.is_current_user_platform_admin());
+
+alter table public.merkato_vip_pools enable row level security;
+drop policy if exists "Platform admins manage Merkato VIP pools" on public.merkato_vip_pools;
+create policy "Platform admins manage Merkato VIP pools" on public.merkato_vip_pools
+for all to authenticated using (public.is_current_user_platform_admin())
+with check (public.is_current_user_platform_admin());
