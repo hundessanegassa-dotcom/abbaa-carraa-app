@@ -1173,7 +1173,15 @@ GRANT EXECUTE ON FUNCTION public.submit_manual_pool_payment_proof(text,uuid,uuid
 TO service_role;
 
 -- Payment screenshots must not be publicly readable or globally writable.
-UPDATE storage.buckets SET public = false WHERE id = 'payment-proofs';
+UPDATE storage.buckets
+SET public = false,
+    file_size_limit = 5242880,
+    allowed_mime_types = ARRAY['image/jpeg','image/png','image/webp']::text[]
+WHERE id = 'payment-proofs';
+
+-- Government ID and verification documents must never be public assets.
+UPDATE storage.buckets SET public = false
+WHERE id IN ('agent-documents','verification-docs');
 
 DROP POLICY IF EXISTS "Allow authenticated users to upload payment proofs" ON storage.objects;
 DROP POLICY IF EXISTS "Authenticated users upload payment proofs" ON storage.objects;
@@ -1200,6 +1208,40 @@ CREATE POLICY payment_proofs_select_owner_admin ON storage.objects
 FOR SELECT TO authenticated
 USING (
   bucket_id = 'payment-proofs'
+  AND (
+    (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    OR public.is_admin((SELECT auth.uid()))
+  )
+);
+
+DROP POLICY IF EXISTS agent_docs_insert ON storage.objects;
+DROP POLICY IF EXISTS agent_docs_select_admin ON storage.objects;
+DROP POLICY IF EXISTS agent_docs_select_owner ON storage.objects;
+CREATE POLICY agent_documents_upload_own ON storage.objects
+FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'agent-documents'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
+CREATE POLICY agent_documents_select_owner_admin ON storage.objects
+FOR SELECT TO authenticated
+USING (
+  bucket_id = 'agent-documents'
+  AND (
+    (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    OR public.is_admin((SELECT auth.uid()))
+  )
+);
+CREATE POLICY verification_documents_upload_own ON storage.objects
+FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'verification-docs'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
+CREATE POLICY verification_documents_select_owner_admin ON storage.objects
+FOR SELECT TO authenticated
+USING (
+  bucket_id = 'verification-docs'
   AND (
     (storage.foldername(name))[1] = (SELECT auth.uid())::text
     OR public.is_admin((SELECT auth.uid()))
