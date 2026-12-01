@@ -43,6 +43,7 @@ export default function CreatorApplication() {
     prize_amount: 100000,
     entry_fee: 100,
     total_seats: 2000,
+    fee_collection_threshold_amount: 100000,
     
     // Payment Details
     bank_name: '',
@@ -161,15 +162,16 @@ export default function CreatorApplication() {
   // Calculate everything when form changes
   useEffect(() => {
     calculateFinancials();
-  }, [formData.prize_amount, formData.entry_fee, formData.total_seats]);
+  }, [formData.prize_amount, formData.entry_fee, formData.total_seats, formData.fee_collection_threshold_amount]);
 
   const calculateFinancials = () => {
     const totalCollection = formData.total_seats * formData.entry_fee;
-    const platformFee = totalCollection * 0.10;
-    const charity = totalCollection * 0.02;
-    const tax = totalCollection * 0.02;
-    const totalDeductions = platformFee + charity + tax;
-    const remaining = totalCollection - totalDeductions;
+    const thresholdAmount = Math.max(0, Number(formData.fee_collection_threshold_amount) || 0);
+    const platformFee = totalCollection >= thresholdAmount ? totalCollection * 0.02 : 0;
+    const charity = 0;
+    const tax = 0;
+    const totalDeductions = platformFee;
+    const remaining = totalCollection - platformFee;
     const creatorEarnings = remaining - formData.prize_amount;
 
     setCalculation({
@@ -218,7 +220,7 @@ export default function CreatorApplication() {
       setFormData(prev => ({ ...prev, [name]: checked }));
     } else {
       const numValue = parseFloat(value);
-      if (name === 'prize_amount' || name === 'entry_fee' || name === 'total_seats') {
+      if (name === 'prize_amount' || name === 'entry_fee' || name === 'total_seats' || name === 'fee_collection_threshold_amount') {
         setFormData(prev => ({ ...prev, [name]: isNaN(numValue) ? 0 : numValue }));
       } else {
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -326,6 +328,7 @@ export default function CreatorApplication() {
           default_prize_amount: formData.prize_amount,
           default_entry_fee: formData.entry_fee,
           default_total_seats: formData.total_seats,
+          fee_collection_threshold_amount: formData.fee_collection_threshold_amount,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         })
@@ -592,6 +595,23 @@ export default function CreatorApplication() {
                       required
                     />
                   </div>
+                  {/* Platform fee threshold */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Platform fee threshold (ETB)
+                    </label>
+                    <input
+                      type="number"
+                      name="fee_collection_threshold_amount"
+                      value={formData.fee_collection_threshold_amount}
+                      onChange={handleInputChange}
+                      className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
+                      min="1"
+                      step="1000"
+                      required
+                    />
+                    <p className="text-xs text-gray-500 mt-1">The 2% platform fee applies when accumulated collection reaches this amount.</p>
+                  </div>
                 </div>
               </div>
 
@@ -602,7 +622,7 @@ export default function CreatorApplication() {
                 </h4>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ጠቅላላ ስብስብ', 'Total Collection')}</p>
+                    <p className="text-gray-500">Total Collection</p>
                     <p className="font-bold text-lg text-green-600">
                       ETB {calculation.total_collection.toLocaleString()}
                     </p>
@@ -611,21 +631,18 @@ export default function CreatorApplication() {
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('የመድረክ ክፍያ (10%)', 'Platform Fee (10%)')}</p>
+                    <p className="text-gray-500">Platform Fee (2% after threshold)</p>
                     <p className="font-bold text-lg text-orange-600">
                       ETB {calculation.platform_fee.toLocaleString()}
                     </p>
-                  </div>
-                  <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2%)')}</p>
-                    <p className="font-bold text-lg text-red-600">
-                      ETB {calculation.charity.toLocaleString()}
+                    <p className="text-xs text-gray-400">
+                      Threshold: ETB {Number(formData.fee_collection_threshold_amount).toLocaleString()}
                     </p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ግብር (2%)', 'Tax (2%)')}</p>
-                    <p className="font-bold text-lg text-red-600">
-                      ETB {calculation.tax.toLocaleString()}
+                  <div className="bg-white rounded-lg p-3 shadow-sm col-span-2">
+                    <p className="text-gray-500">Prize Budget</p>
+                    <p className="font-bold text-lg text-gray-800">
+                      ETB {Number(formData.prize_amount).toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm col-span-2">
