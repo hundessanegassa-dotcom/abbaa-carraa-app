@@ -19,7 +19,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ id: true, trigger_rate: 2, fee_rate: 2, locked: true });
     }
     if (req.method === 'PATCH') {
-      return res.status(409).json({ error: 'The independent-shop platform fee is fixed at 2% of the full offer target. Shop commission is configured separately by each shop.' });
+      return res.status(409).json({ error: 'The independent-shop platform fee is 2% of accumulated verified collections once they reach ETB 100,000. Customer commission remains optional and separate.' });
     }
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
