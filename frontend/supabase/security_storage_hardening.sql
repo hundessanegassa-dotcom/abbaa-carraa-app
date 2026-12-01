@@ -164,6 +164,12 @@ select
   (user_id = auth.uid()) as is_owned_by_current_user
 from public.merkato_vip_seats;
 
+-- Base seat tables are never directly readable by anonymous users.
+-- RLS still limits authenticated reads to the user's own seats or active admins.
+revoke all on public.pool_seats, public.city_vip_seats, public.merkato_vip_seats from public, anon;
+-- TRUNCATE bypasses RLS; DELETE/REFERENCES/TRIGGER are not required by the app.
+revoke delete, truncate, references, trigger on public.pool_seats, public.city_vip_seats, public.merkato_vip_seats from authenticated;
+
 revoke all on public.pool_seat_inventory from public, anon, authenticated;
 revoke all on public.city_vip_seat_inventory from public, anon, authenticated;
 revoke all on public.merkato_vip_seat_inventory from public, anon, authenticated;
