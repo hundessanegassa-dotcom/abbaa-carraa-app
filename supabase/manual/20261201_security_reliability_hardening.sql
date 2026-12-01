@@ -279,7 +279,7 @@ GRANT UPDATE (
   full_name, full_name_am, phone, location, address, address_am,
   city, city_am, profile_image, bio, bio_am, birth_date, gender,
   occupation, occupation_am, emergency_contact, emergency_phone,
-  telegram, instagram, twitter, facebook, user_type, agreement_accepted, updated_at
+  telegram, instagram, twitter, facebook, agreement_accepted, updated_at
 ) ON public.profiles TO authenticated;
 
 CREATE POLICY profiles_select_own_or_admin ON public.profiles
@@ -317,14 +317,22 @@ USING (
   public.is_admin((SELECT auth.uid()))
   OR (
     created_by = (SELECT auth.uid())
-    AND public.is_pool_creator((SELECT auth.uid()))
+    AND EXISTS (
+      SELECT 1 FROM public.pool_creators pc
+      WHERE pc.user_id = (SELECT auth.uid())
+        AND pc.verification_status = 'approved'
+    )
   )
 )
 WITH CHECK (
   public.is_admin((SELECT auth.uid()))
   OR (
     created_by = (SELECT auth.uid())
-    AND public.is_pool_creator((SELECT auth.uid()))
+    AND EXISTS (
+      SELECT 1 FROM public.pool_creators pc
+      WHERE pc.user_id = (SELECT auth.uid())
+        AND pc.verification_status = 'approved'
+    )
   )
 );
 
@@ -443,8 +451,16 @@ GRANT SELECT ON public.pool_seat_availability,
 TO anon, authenticated;
 
 -- Administrators may reconcile seat status after manual payment review.
-GRANT UPDATE ON TABLE public.pool_seats TO authenticated;
+GRANT UPDATE ON TABLE public.pool_seats, public.city_vip_seats, public.merkato_vip_seats TO authenticated;
 CREATE POLICY pool_seats_admin_update ON public.pool_seats
+FOR UPDATE TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
+CREATE POLICY city_vip_seats_admin_update ON public.city_vip_seats
+FOR UPDATE TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
+CREATE POLICY merkato_vip_seats_admin_update ON public.merkato_vip_seats
 FOR UPDATE TO authenticated
 USING (public.is_admin((SELECT auth.uid())))
 WITH CHECK (public.is_admin((SELECT auth.uid())));
@@ -515,6 +531,7 @@ BEGIN
     END IF;
     EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_select_owner_admin', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()))', t || '_insert_owner', t);
+    EXECUTE format('GRANT UPDATE ON TABLE public.%I TO authenticated', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid()))) WITH CHECK (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_update_owner_admin', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR DELETE TO authenticated USING (public.is_admin((SELECT auth.uid())))', t || '_admin_delete', t);
   END LOOP;
@@ -534,13 +551,7 @@ GRANT INSERT (
   telebirr_number, auto_fee_deduction, fee_collection_threshold,
   created_at, updated_at
 ) ON public.pool_creators TO authenticated;
-GRANT UPDATE (
-  full_name, business_name, business_type, phone, email, location, city, bio,
-  profile_image, shop_banner_url, digital_id_url, business_license_url,
-  default_prize_amount, default_entry_fee, default_total_seats,
-  bank_name, bank_account_number, bank_account_name,
-  telebirr_number, auto_fee_deduction, fee_collection_threshold, updated_at
-) ON public.pool_creators TO authenticated;
+GRANT UPDATE ON TABLE public.pool_creators TO authenticated;
 
 CREATE POLICY pool_creators_select_owner_admin ON public.pool_creators
 FOR SELECT TO authenticated
@@ -562,36 +573,24 @@ AS $func$
 BEGIN
   IF NOT public.is_admin((SELECT auth.uid())) THEN
     IF TG_TABLE_NAME = 'pool_creators' AND (
-      NEW.verification_status IS DISTINCT FROM OLD.verification_status OR
-      NEW.verified_at IS DISTINCT FROM OLD.verified_at OR
-      NEW.payment_details_verified IS DISTINCT FROM OLD.payment_details_verified OR
-      NEW.rating IS DISTINCT FROM OLD.rating OR
-      NEW.total_pools_created IS DISTINCT FROM OLD.total_pools_created OR
-      NEW.total_collected IS DISTINCT FROM OLD.total_collected OR
-      NEW.total_earnings IS DISTINCT FROM OLD.total_earnings OR
-      NEW.total_platform_fee_paid IS DISTINCT FROM OLD.total_platform_fee_paid OR
-      NEW.rejection_reason IS DISTINCT FROM OLD.rejection_reason OR
-      NEW.rejected_at IS DISTINCT FROM OLD.rejected_at
+      to_jsonb(NEW)->'verification_status' IS DISTINCT FROM to_jsonb(OLD)->'verification_status' OR
+      to_jsonb(NEW)->'verified_at' IS DISTINCT FROM to_jsonb(OLD)->'verified_at' OR
+      to_jsonb(NEW)->'payment_details_verified' IS DISTINCT FROM to_jsonb(OLD)->'payment_details_verified' OR
+      to_jsonb(NEW)->'rating' IS DISTINCT FROM to_jsonb(OLD)->'rating' OR
+      to_jsonb(NEW)->'total_pools_created' IS DISTINCT FROM to_jsonb(OLD)->'total_pools_created' OR
+      to_jsonb(NEW)->'total_collected' IS DISTINCT FROM to_jsonb(OLD)->'total_collected' OR
+      to_jsonb(NEW)->'total_earnings' IS DISTINCT FROM to_jsonb(OLD)->'total_earnings' OR
+      to_jsonb(NEW)->'total_platform_fee_paid' IS DISTINCT FROM to_jsonb(OLD)->'total_platform_fee_paid' OR
+      to_jsonb(NEW)->'rejection_reason' IS DISTINCT FROM to_jsonb(OLD)->'rejection_reason' OR
+      to_jsonb(NEW)->'rejected_at' IS DISTINCT FROM to_jsonb(OLD)->'rejected_at'
     ) THEN
       RAISE EXCEPTION 'Only an administrator can change creator approval or accounting fields';
-    ELSIF TG_TABLE_NAME = 'agents' AND (
-      NEW.is_approved IS DISTINCT FROM OLD.is_approved OR
-      NEW.verified IS DISTINCT FROM OLD.verified OR
-      NEW.status IS DISTINCT FROM OLD.status
+    ELSIF TG_TABLE_NAME IN ('agents','vendors','organizations') AND (
+      to_jsonb(NEW)->'is_approved' IS DISTINCT FROM to_jsonb(OLD)->'is_approved' OR
+      to_jsonb(NEW)->'verified' IS DISTINCT FROM to_jsonb(OLD)->'verified' OR
+      to_jsonb(NEW)->'status' IS DISTINCT FROM to_jsonb(OLD)->'status'
     ) THEN
-      RAISE EXCEPTION 'Only an administrator can change agent approval fields';
-    ELSIF TG_TABLE_NAME = 'vendors' AND (
-      NEW.is_approved IS DISTINCT FROM OLD.is_approved OR
-      NEW.verified IS DISTINCT FROM OLD.verified OR
-      NEW.status IS DISTINCT FROM OLD.status
-    ) THEN
-      RAISE EXCEPTION 'Only an administrator can change vendor approval fields';
-    ELSIF TG_TABLE_NAME = 'organizations' AND (
-      NEW.is_approved IS DISTINCT FROM OLD.is_approved OR
-      NEW.verified IS DISTINCT FROM OLD.verified OR
-      NEW.status IS DISTINCT FROM OLD.status
-    ) THEN
-      RAISE EXCEPTION 'Only an administrator can change organization approval fields';
+      RAISE EXCEPTION 'Only an administrator can change partner approval fields';
     END IF;
   END IF;
   RETURN NEW;
