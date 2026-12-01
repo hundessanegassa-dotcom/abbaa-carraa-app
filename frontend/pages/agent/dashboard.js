@@ -105,39 +105,19 @@ export default function AgentDashboard() {
         setAgentDetails(agent);
       }
 
-      // 2. Fetch all referrals from agent_referrals table
-      const { data: referralsData, error: referralsError } = await supabase
-        .from('agent_referrals')
-        .select(`
-          id,
-          customer_id,
-          program_type,
-          city_code,
-          assigned_via,
-          is_active,
-          first_contribution_amount,
-          total_contribution_amount,
-          assigned_at,
-          profiles:customer_id(full_name, email)
-        `)
-        .eq('agent_id', agent?.id);
-
-      if (referralsError) {
-        console.error('Referrals fetch error:', referralsError);
+      // 2. Load referrals and commissions through the server endpoint.
+      // It returns only referred users' public contact fields, not private profile data.
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const summaryResponse = await fetch('/api/referrals/summary', {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const summary = await summaryResponse.json();
+      if (!summaryResponse.ok || !summary.isAgent) {
+        throw new Error(summary.error || 'Approved agent referral data is unavailable');
       }
-
-      // 3. Fetch all commissions
-      const { data: commissionsData, error: commissionsError } = await supabase
-        .from('commissions')
-        .select('*')
-        .eq('agent_id', agent?.id)
-        .order('created_at', { ascending: false });
-
-      if (commissionsError) {
-        console.error('Commissions fetch error:', commissionsError);
-      }
-
-      setCommissions(commissionsData || []);
+      const referralsData = summary.referrals || [];
+      const commissionsData = summary.commissions || [];
 
       // 4. Calculate program stats
       const programStatsCalc = {
