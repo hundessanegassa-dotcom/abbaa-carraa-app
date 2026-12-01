@@ -139,21 +139,18 @@ export default function AgentDashboard() {
     );
   }
 
-  const charityAmount = stats.total_commission * 0.02;
-  const livesImpacted = Math.floor(charityAmount / 100);
-  const commissionRate = 10;
 
   return (
     <DashboardLayout 
       title={`Welcome, Agent ${profile?.full_name?.split(' ')[0] || ''}! 🤝`} 
-      subtitle="Create pools, earn 10% commission, deliver prizes" 
+      subtitle="Earn 10% on verified contributions from participants you refer" 
       icon="🤝" 
       bgGradient="from-yellow-600 to-orange-600" 
       user={user} 
       profile={profile}
     >
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         <div className="bg-white rounded-2xl shadow-md p-4 text-center hover:shadow-lg transition">
           <p className="text-gray-500 text-xs">Total Pools</p>
           <p className="text-2xl font-bold text-orange-600">{stats.total_pools}</p>
@@ -175,11 +172,6 @@ export default function AgentDashboard() {
         <div className="bg-white rounded-2xl shadow-md p-4 text-center">
           <p className="text-gray-500 text-xs">Paid Commission</p>
           <p className="text-2xl font-bold text-green-600">ETB {stats.paid_commission.toLocaleString()}</p>
-        </div>
-        <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white text-center">
-          <p className="text-xs opacity-90">Charity Impact</p>
-          <p className="text-2xl font-bold">💚 {livesImpacted}</p>
-          <p className="text-[10px] opacity-80">from {commissionRate}% commission</p>
         </div>
       </div>
 
@@ -366,12 +358,6 @@ export default function AgentDashboard() {
         </ul>
       </div>
 
-      {/* Charity Section */}
-      <div className="mt-6 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white">
-        <div className="flex items-center gap-2 mb-2"><span className="text-2xl">💚</span><h3 className="font-bold">Making a Difference</h3></div>
-        <p className="text-sm opacity-95">2% of your commissions support kidney & heart disease treatment in Ethiopia.</p>
-        {charityAmount > 0 && <p className="text-sm mt-2">Your contribution: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
-      </div>
     </DashboardLayout>
   );
 }
