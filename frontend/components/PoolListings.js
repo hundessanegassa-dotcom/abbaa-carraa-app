@@ -145,7 +145,7 @@ export default function PoolListings({
     fetchPools();
     return () => { cancelled = true; };
   }, [
-    autoLoad, currentPage, itemsPerPage, featuredFirst, sortBy, refreshTick,
+    autoLoad, currentPage, itemsPerPage, featuredFirst, sortBy, refreshTick, showPagination,
     selectedCategory, selectedCity, selectedStatus, searchQuery, showStats, language
   ]);
 
