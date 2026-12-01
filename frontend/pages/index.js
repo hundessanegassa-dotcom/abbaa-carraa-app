@@ -232,7 +232,7 @@ export default function Home() {
       // while aggregate counters are fetched independently.
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
-        .select('*')
+        .select('id, title, prize_name, prize_image, image_url, banner_url, entry_fee, contribution_amount, target_amount, current_amount, total_seats, required_collection, cash_equivalent_value, prize_fulfillment_date, number_of_winners, status, end_date, description, is_featured, created_at, category, city, participant_count')
         .eq('status', 'active')
         .order('is_featured', { ascending: false })
         .order('created_at', { ascending: false })
