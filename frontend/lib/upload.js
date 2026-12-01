@@ -187,12 +187,7 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
     throw new Error(`Failed to upload document: ${error.message}`);
   }
 
-  // Get public URL
-  const { data: { publicUrl } } = supabase.storage
-    .from('verification-docs')
-    .getPublicUrl(fileName);
-
-  return publicUrl;
+  return fileName;
 }
 
 /**
