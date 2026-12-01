@@ -117,7 +117,6 @@ export default function MerkatoVIP() {
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
-  const [paymentReference, setPaymentReference] = useState('');
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingUser, setCheckingUser] = useState(true);
@@ -335,7 +334,7 @@ export default function MerkatoVIP() {
     
     try {
       const compressedFile = await compressImage(selectedFile);
-      const fileName = `merkato-payments/${participantId}/${Date.now()}.jpg`;
+      const fileName = `${user.id}/merkato-payments/${participantId}_${Date.now()}.jpg`;
       
       const { error: uploadError } = await supabase.storage
         .from('payment-proofs')
@@ -354,8 +353,7 @@ export default function MerkatoVIP() {
         body: JSON.stringify({
           programType: 'merkato',
           participantId,
-          paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
-          reference: paymentReference.trim(),
+          paymentMethod,
           proofPath: fileName
         })
       });
@@ -592,10 +590,9 @@ export default function MerkatoVIP() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Payment method</label>
                   <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
                     <option value="telebirr">TeleBirr</option>
-                    <option value="cbe">CBE Bank Transfer</option>
+                    <option value="bank_transfer">Bank transfer</option>
                   </select>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Transaction reference</label>
-                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} maxLength={120} placeholder="Enter transaction ID if available" className="w-full border rounded-lg px-3 py-2 mb-3" />
+
                   
                   <div className="border-2 border-dashed rounded-lg p-4 text-center mb-4 hover:border-green-500 transition">
                     <input 
