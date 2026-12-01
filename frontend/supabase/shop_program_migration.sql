@@ -232,8 +232,10 @@ begin
     raise exception 'Select an active admin-configured Merkato offer';
   end if;
 
-  v_target := p_contribution_amount * p_total_seats;
-  v_fee := round(v_target * 0.02, 2);
+  -- Independent shops pay 2% of verified collections after the ETB 100,000 threshold.
+  -- Their optional customer commission remains entirely separate.
+  v_target := 100000;
+  v_fee := 0;
 
   insert into public.shops(
     owner_id, name, shop_name, shop_username, description,
@@ -397,12 +399,13 @@ begin
     raise exception 'Invalid shop payment proof submission';
   end if;
 
-  select count(*) into v_count
+  perform id
   from public.shop_tickets
   where id = any(p_ticket_ids) and shop_id = p_shop_id and user_id = p_user_id
     and payment_status = 'pending' and status = 'reserved'
     and reserved_until > now()
   for update;
+  get diagnostics v_count = row_count;
 
   if v_count <> cardinality(p_ticket_ids) then
     raise exception 'Shop seat reservation expired or is no longer valid';
@@ -455,10 +458,11 @@ begin
     raise exception 'Invalid shop payment verification request';
   end if;
 
-  select count(*) into v_count
+  perform id
   from public.shop_tickets
   where id = any(p_ticket_ids) and shop_id = p_shop_id and payment_status = 'pending'
   for update;
+  get diagnostics v_count = row_count;
   if v_count <> cardinality(p_ticket_ids) then
     raise exception 'One or more shop tickets are no longer pending verification';
   end if;
