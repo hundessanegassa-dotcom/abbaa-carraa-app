@@ -162,7 +162,6 @@ export default function CityPayment() {
   const [participantData, setParticipantData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [reference, setReference] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -225,10 +224,6 @@ export default function CityPayment() {
   };
 
   const handleSubmit = async () => {
-    if (!reference.trim()) {
-      toast.error('Please enter reference number');
-      return;
-    }
     if (!selectedFile) {
       toast.error('Please upload payment screenshot');
       return;
@@ -262,7 +257,6 @@ export default function CityPayment() {
           programType: 'city',
           participantId: participant,
           paymentMethod,
-          reference: reference.trim(),
           proofPath: fileName
         })
       });
@@ -304,8 +298,7 @@ export default function CityPayment() {
             <h2 className="text-2xl font-bold mb-3">Payment proof submitted</h2>
             <p className="text-amber-800 font-semibold">Awaiting admin verification</p>
             <p className="text-sm text-gray-600 mt-2">Your official downloadable PNG ticket will be available only after your payment is verified.</p>
-            <p className="text-sm text-gray-500 mt-3">Reference: {participantData.reference || 'Not provided'}</p>
-            <button onClick={() => router.push('/dashboard')} className="mt-6 bg-gray-700 text-white px-6 py-2 rounded-lg font-semibold">Go to Dashboard</button>
+                <button onClick={() => router.push('/dashboard')} className="mt-6 bg-gray-700 text-white px-6 py-2 rounded-lg font-semibold">Go to Dashboard</button>
           </div>
         </div>
       </div>
@@ -351,21 +344,10 @@ export default function CityPayment() {
                 ) : (
                   <p className="font-mono text-sm">🏦 CBE Bank: 1000601091686</p>
                 )}
-                <p className="text-xs text-gray-600 mt-2">Account Name: Negassa Hundessa. Pay the exact amount shown above, then upload the payment screenshot and transaction reference.</p>
+                <p className="text-xs text-gray-600 mt-2">Account Name: Negassa Hundessa. Pay the exact amount shown above, then upload the payment screenshot. A transaction reference is not required.</p>
               </div>
 
               <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Reference Number *</label>
-                  <input
-                    type="text"
-                    placeholder="Enter transaction ID"
-                    className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-500"
-                    value={reference}
-                    onChange={(e) => setReference(e.target.value)}
-                  />
-                </div>
-
                 <div>
                   <label className="block text-sm font-medium mb-1">Payment Screenshot (TeleBirr or Bank Transfer) *</label>
                   <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-gray-500 transition">
