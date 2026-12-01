@@ -9,8 +9,15 @@ export default async function handler(req, res) {
     ]);
     if (configured.error) throw configured.error;
     if (legacy.error) throw legacy.error;
+    const latestByTier = new Map();
+    for (const pool of configured.data || []) {
+      if (!latestByTier.has(pool.tier)) latestByTier.set(pool.tier, pool);
+    }
     res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=30');
-    return res.status(200).json({ configured: configured.data || [], legacy: legacy.data || [] });
+    return res.status(200).json({
+      configured: Array.from(latestByTier.values()),
+      legacy: legacy.data || []
+    });
   } catch (error) {
     console.error('Merkato VIP public data failed:', error);
     return res.status(503).json({ error: 'Merkato VIP programs are temporarily unavailable' });
