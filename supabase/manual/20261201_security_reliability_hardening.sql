@@ -624,6 +624,77 @@ GRANT UPDATE ON TABLE public.pool_creators, public.agents, public.vendors, publi
 ALTER TABLE public.commissions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.commissions FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.commissions TO authenticated;
+-- Referral attribution and agent commission fields used by the agent dashboard.
+ALTER TABLE public.agent_referrals
+  ADD COLUMN IF NOT EXISTS referral_record_id uuid REFERENCES public.referrals(id) ON DELETE SET NULL;
+
+ALTER TABLE public.commissions
+  ADD COLUMN IF NOT EXISTS agent_id uuid REFERENCES public.agents(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS participant_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS program_type text,
+  ADD COLUMN IF NOT EXISTS city_code text,
+  ADD COLUMN IF NOT EXISTS contribution_amount numeric,
+  ADD COLUMN IF NOT EXISTS referral_id uuid REFERENCES public.referrals(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS source_participant_id uuid;
+
+CREATE UNIQUE INDEX IF NOT EXISTS agents_referral_code_unique
+  ON public.agents(referral_code)
+  WHERE referral_code IS NOT NULL AND referral_code <> '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS commissions_agent_source_unique
+  ON public.commissions(agent_id,program_type,source_participant_id)
+  WHERE agent_id IS NOT NULL AND source_participant_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS agent_referrals_customer_program_idx
+  ON public.agent_referrals(customer_id,program_type,is_active,assigned_at DESC);
+CREATE INDEX IF NOT EXISTS commissions_agent_created_idx
+  ON public.commissions(agent_id,created_at DESC);
+
+ALTER TABLE public.agent_referrals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.agent_referrals FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.agent_referrals TO authenticated;
+CREATE POLICY agent_referrals_select_owner_admin ON public.agent_referrals
+FOR SELECT TO authenticated
+USING (
+  public.is_admin((SELECT auth.uid()))
+  OR EXISTS (
+    SELECT 1 FROM public.agents a
+    WHERE a.id=agent_referrals.agent_id AND a.user_id=(SELECT auth.uid())
+  )
+);
+
+ALTER TABLE public.customer_agent_assignments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.customer_agent_assignments FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.customer_agent_assignments TO authenticated;
+CREATE POLICY customer_agent_assignments_select_related ON public.customer_agent_assignments
+FOR SELECT TO authenticated
+USING (
+  customer_id=(SELECT auth.uid())
+  OR public.is_admin((SELECT auth.uid()))
+  OR EXISTS (
+    SELECT 1 FROM public.agents a
+    WHERE a.id=customer_agent_assignments.agent_id AND a.user_id=(SELECT auth.uid())
+  )
+);
+
+ALTER TABLE public.referrals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.referrals FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.referrals TO authenticated;
+CREATE POLICY referrals_select_participants_admin ON public.referrals
+FOR SELECT TO authenticated
+USING (
+  referrer_id=(SELECT auth.uid())
+  OR referred_user_id=(SELECT auth.uid())
+  OR public.is_admin((SELECT auth.uid()))
+);
+
+ALTER TABLE public.referral_earnings ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.referral_earnings FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.referral_earnings TO authenticated;
+CREATE POLICY referral_earnings_select_owner_admin ON public.referral_earnings
+FOR SELECT TO authenticated
+USING (user_id=(SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
 CREATE POLICY commissions_select_owner_admin ON public.commissions
 FOR SELECT TO authenticated
 USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
