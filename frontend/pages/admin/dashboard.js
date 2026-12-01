@@ -140,7 +140,7 @@ export default function AdminDashboard() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error('Please sign in again.');
-      const isObjectPath = bucket && typeof documentUrl === 'string' && !/^https?:\\/\\//i.test(documentUrl);
+      const isObjectPath = bucket && typeof documentUrl === 'string' && !documentUrl.startsWith('http://') && !documentUrl.startsWith('https://');
       const requestBody = isObjectPath ? { bucket, path: documentUrl } : { documentUrl };
       const response = await fetch('/api/admin/document-url', {
         method: 'POST',
