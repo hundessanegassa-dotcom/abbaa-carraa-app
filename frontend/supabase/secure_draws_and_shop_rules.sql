@@ -695,7 +695,7 @@ begin
     verification_hash, eligible_ticket_count
   )
   values (
-    p_shop_id, now(), v_shop.prize_value, v_shop.prize_description, v_winner.user_id, 'completed', now(),
+    p_shop_id, now(), v_shop.prize_value, v_shop.prize_name, v_winner.user_id, 'completed', now(),
     v_audit_id, v_winner.ticket_id, v_winner.ticket_number, v_seed, v_hash, v_eligible_count
   )
   returning id into v_draw_id;
