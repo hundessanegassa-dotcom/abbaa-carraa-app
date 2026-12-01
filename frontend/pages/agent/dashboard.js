@@ -211,7 +211,7 @@ export default function AgentDashboard() {
         .from('withdrawals')
         .select('*')
         .eq('agent_id', agent?.id)
-        .order('requested_at', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(10);
 
       setWithdrawalHistory(withdrawals || []);
@@ -277,9 +277,7 @@ export default function AgentDashboard() {
         payment_method: paymentMethod,
         account_number: paymentMethod === 'telebirr' ? accountInfo.account_phone : accountInfo.account_number,
         account_name: accountInfo.account_name,
-        account_phone: accountInfo.account_phone,
-        status: 'pending',
-        requested_at: new Date().toISOString()
+        created_at: new Date().toISOString()
       });
 
     if (error) {
