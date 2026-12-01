@@ -660,6 +660,19 @@ DROP TRIGGER IF EXISTS sync_commission_amount_fields_before_write ON public.comm
 CREATE TRIGGER sync_commission_amount_fields_before_write
 BEFORE INSERT OR UPDATE ON public.commissions
 FOR EACH ROW EXECUTE FUNCTION public.sync_commission_amount_fields();
+REVOKE ALL ON FUNCTION public.sync_commission_amount_fields() FROM PUBLIC, anon, authenticated;
+
+UPDATE public.commissions c
+SET commission_amount=COALESCE(c.commission_amount,c.amount,c.net_amount,0),
+    amount=COALESCE(c.amount,c.commission_amount,c.net_amount,0),
+    net_amount=COALESCE(c.net_amount,c.commission_amount,c.amount,0),
+    commission_type=COALESCE(c.commission_type,c.role,'agent');
+
+UPDATE public.commissions c
+SET agent_id=a.id
+FROM public.agents a
+WHERE c.user_id=a.user_id AND c.agent_id IS NULL
+  AND COALESCE(c.role,c.commission_type)='agent';
 
 CREATE OR REPLACE FUNCTION public.ensure_agent_referral_code()
 RETURNS trigger
