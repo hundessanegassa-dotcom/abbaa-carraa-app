@@ -727,7 +727,7 @@ grant execute on function public.ensure_merkato_vip_seat_inventory(uuid) to serv
 grant execute on function public.reserve_regular_pool_seats(uuid, uuid, integer[]) to service_role;
 grant execute on function public.reserve_merkato_vip_seats(uuid, text, uuid, integer[]) to service_role;
 grant execute on function public.reserve_city_vip_seats(text, text, uuid, integer[]) to service_role;
-grant execute on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text, text) to service_role;
+grant execute on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text) to service_role;
 grant execute on function public.verify_manual_pool_payment(text, uuid, uuid, boolean) to service_role;
 
 commit;
