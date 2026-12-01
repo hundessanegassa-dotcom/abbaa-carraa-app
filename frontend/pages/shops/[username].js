@@ -13,7 +13,6 @@ export default function ShopPage() {
   const [shop, setShop] = useState(null);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
-  const [isJoined, setIsJoined] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showDrawModal, setShowDrawModal] = useState(false);
   const [seats, setSeats] = useState([]);
@@ -40,47 +39,11 @@ export default function ShopPage() {
       const { data: seatData, error: seatError } = await supabase.from('shop_seat_inventory').select('seat_number,status').eq('shop_id', result.data.id).order('seat_number', { ascending: true });
       if (seatError) console.error('Shop seat inventory could not be loaded:', seatError);
       setSeats(seatData || []);
-      // Check if user is joined
-      if (user) {
-        checkJoinStatus(result.data.id);
-      }
     } else {
       toast.error('Shop not found');
       router.push('/');
     }
     setLoading(false);
-  };
-
-  const checkJoinStatus = async (shopId) => {
-    const { data } = await supabase
-      .from('shop_participants')
-      .select('id')
-      .eq('shop_id', shopId)
-      .eq('user_id', user.id)
-      .maybeSingle();
-    setIsJoined(!!data);
-  };
-
-  const handleJoinShop = async () => {
-    if (!user) {
-      localStorage.setItem('redirect_after_login', `/shops/${username}`);
-      router.push('/login');
-      return;
-    }
-
-    const result = await joinShop(shop.id, user.id);
-    if (result.success) {
-      setIsJoined(true);
-      toast.success('Successfully joined the shop!');
-    } else {
-      toast.error(result.error || 'Failed to join shop');
-    }
-  };
-
-  const toggleSeat = seatNumber => {
-    setSelectedSeats(prev => prev.includes(seatNumber)
-      ? prev.filter(number => number !== seatNumber)
-      : [...prev, seatNumber].sort((a, b) => a - b));
   };
 
   const handleBuyTicket = () => {
@@ -130,17 +93,7 @@ export default function ShopPage() {
                   <h1 className="text-2xl font-bold text-gray-800">{shop.shop_name}</h1>
                   <p className="text-gray-500">@{shop.shop_username}</p>
                 </div>
-                <button
-                  onClick={isJoined ? undefined : handleJoinShop}
-                  disabled={isJoined}
-                  className={`px-6 py-2 rounded-full font-semibold transition ${
-                    isJoined 
-                      ? 'bg-gray-200 text-gray-600 cursor-default' 
-                      : 'bg-green-600 hover:bg-green-700 text-white'
-                  }`}
-                >
-                  {isJoined ? 'Joined ✓' : 'Join Shop'}
-                </button>
+
               </div>
 
               <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
