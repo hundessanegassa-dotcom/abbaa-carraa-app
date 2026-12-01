@@ -60,6 +60,27 @@ create index if not exists shops_owner_created_idx
 create index if not exists shops_offer_status_idx
   on public.shops(offer_type, status, offers_paused);
 
+-- Public discovery exposes only the fields needed to view and pay for active offers.
+-- Internal fee balances are visible only to the authenticated shop owner.
+create or replace view public.public_shop_listings
+with (security_barrier = true)
+as
+select
+  id, shop_name, shop_username, description, prize_type, prize_value, prize_description,
+  city, category, shop_image_url, banner_url, status, total_participants, total_winners,
+  rating, offer_type, contribution_amount, total_seats, number_of_winners,
+  cash_equivalent_value, prize_fulfillment_date, customer_commission_rate,
+  (owner_id = auth.uid()) as is_owner,
+  case when owner_id = auth.uid() then platform_fee_amount else null end as platform_fee_amount,
+  case when owner_id = auth.uid() then platform_fee_due else null end as platform_fee_due,
+  offers_paused, bank_name, bank_account, bank_account_name, telebirr_number, payment_instructions
+from public.shops
+where status = 'active';
+
+revoke all on public.public_shop_listings from public;
+grant select on public.public_shop_listings to anon, authenticated;
+revoke select on public.shops from anon;
+
 alter table public.shops
   drop constraint if exists shops_offer_type_check;
 alter table public.shops
