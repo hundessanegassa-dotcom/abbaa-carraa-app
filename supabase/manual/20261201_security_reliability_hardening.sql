@@ -788,6 +788,198 @@ BEGIN
 END;
 $payment$;
 
+-- VIP participant creation locks the selected seats atomically. Tier prices and
+-- prize values are calculated server-side; browser-submitted totals are ignored.
+CREATE OR REPLACE FUNCTION public.reserve_vip_participant_seats()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $reserve$
+DECLARE
+  v_pool_id text;
+  v_seat_count integer;
+  v_contribution numeric;
+  v_prize numeric;
+  v_reserved integer;
+  v_email text;
+  v_name text;
+BEGIN
+  IF NEW.seat_numbers IS NULL OR cardinality(NEW.seat_numbers) < 1
+     OR cardinality(NEW.seat_numbers) > 5
+     OR cardinality(NEW.seat_numbers) <> (
+       SELECT count(DISTINCT x) FROM unnest(NEW.seat_numbers) AS x
+     ) THEN
+    RAISE EXCEPTION 'Choose between 1 and 5 unique seats';
+  END IF;
+
+  IF TG_TABLE_NAME = 'city_vip_participants' THEN
+    v_pool_id := 'city_' ||
+      trim(both '-' from regexp_replace(lower(trim(NEW.city)), '[^a-z0-9]+', '-', 'g')) ||
+      '_' || NEW.tier;
+  ELSE
+    v_pool_id := 'merkato_' || NEW.tier;
+  END IF;
+
+  CASE NEW.tier
+    WHEN 'silver' THEN v_contribution := 100; v_prize := 100000; v_seat_count := 1200;
+    WHEN 'gold' THEN v_contribution := 500; v_prize := 500000; v_seat_count := 1200;
+    WHEN 'platinum' THEN v_contribution := 1000; v_prize := 2000000; v_seat_count := 2400;
+    WHEN 'diamond' THEN v_contribution := 2500; v_prize := 5000000; v_seat_count := 2400;
+    WHEN 'royal' THEN v_contribution := 5000; v_prize := 10000000; v_seat_count := 2400;
+    ELSE RAISE EXCEPTION 'Invalid VIP tier';
+  END CASE;
+
+  IF EXISTS (SELECT 1 FROM unnest(NEW.seat_numbers) n WHERE n < 1 OR n > v_seat_count) THEN
+    RAISE EXCEPTION 'One or more selected seats are outside this tier inventory';
+  END IF;
+
+  SELECT email INTO v_email FROM auth.users WHERE id = NEW.user_id;
+  SELECT full_name INTO v_name FROM public.profiles WHERE id = NEW.user_id;
+  NEW.user_email := COALESCE(v_email, NEW.user_email);
+  NEW.user_name := COALESCE(v_name, NEW.user_name);
+  NEW.contribution_amount := v_contribution * cardinality(NEW.seat_numbers);
+  NEW.prize_amount := v_prize;
+  NEW.ticket_number := CASE
+    WHEN TG_TABLE_NAME = 'city_vip_participants' THEN 'CT-'
+    ELSE 'MK-'
+  END || upper(NEW.tier) || '-' || substr(replace(gen_random_uuid()::text,'-',''),1,12);
+  NEW.payment_status := 'pending';
+  NEW.status := 'active';
+
+  IF TG_TABLE_NAME = 'city_vip_participants' THEN
+    INSERT INTO public.city_vip_seats(pool_id,seat_number,status)
+    SELECT v_pool_id, n, 'available'
+    FROM generate_series(1,v_seat_count) AS n
+    ON CONFLICT (pool_id,seat_number) DO NOTHING;
+
+    PERFORM 1 FROM public.city_vip_seats
+    WHERE pool_id=v_pool_id AND seat_number=ANY(NEW.seat_numbers)
+    FOR UPDATE;
+
+    UPDATE public.city_vip_seats
+    SET status='reserved', user_id=NEW.user_id, reserved_by=NEW.user_id,
+        reserved_at=NOW(), reserved_until=NOW()+INTERVAL '30 minutes'
+    WHERE pool_id=v_pool_id
+      AND seat_number=ANY(NEW.seat_numbers)
+      AND (
+        status='available'
+        OR (status='reserved' AND reserved_until < NOW())
+      );
+  ELSE
+    INSERT INTO public.merkato_vip_seats(pool_id,seat_number,status)
+    SELECT v_pool_id, n, 'available'
+    FROM generate_series(1,v_seat_count) AS n
+    ON CONFLICT (pool_id,seat_number) DO NOTHING;
+
+    PERFORM 1 FROM public.merkato_vip_seats
+    WHERE pool_id=v_pool_id AND seat_number=ANY(NEW.seat_numbers)
+    FOR UPDATE;
+
+    UPDATE public.merkato_vip_seats
+    SET status='reserved', user_id=NEW.user_id, reserved_by=NEW.user_id,
+        reserved_at=NOW(), reserved_until=NOW()+INTERVAL '30 minutes',
+        updated_at=NOW()
+    WHERE pool_id=v_pool_id
+      AND seat_number=ANY(NEW.seat_numbers)
+      AND (
+        status='available'
+        OR (status='reserved' AND reserved_until < NOW())
+      );
+  END IF;
+
+  GET DIAGNOSTICS v_reserved = ROW_COUNT;
+  IF v_reserved <> cardinality(NEW.seat_numbers) THEN
+    RAISE EXCEPTION 'One or more selected seats have already been reserved';
+  END IF;
+
+  RETURN NEW;
+END;
+$reserve$;
+
+DROP TRIGGER IF EXISTS reserve_city_vip_seats_before_insert ON public.city_vip_participants;
+CREATE TRIGGER reserve_city_vip_seats_before_insert
+BEFORE INSERT ON public.city_vip_participants
+FOR EACH ROW EXECUTE FUNCTION public.reserve_vip_participant_seats();
+
+DROP TRIGGER IF EXISTS reserve_merkato_vip_seats_before_insert ON public.merkato_vip_participants;
+CREATE TRIGGER reserve_merkato_vip_seats_before_insert
+BEFORE INSERT ON public.merkato_vip_participants
+FOR EACH ROW EXECUTE FUNCTION public.reserve_vip_participant_seats();
+
+-- After manual admin review, lock verified seats permanently or release rejected seats.
+CREATE OR REPLACE FUNCTION public.sync_vip_seat_payment_status()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $sync$
+DECLARE
+  v_pool_id text;
+BEGIN
+  IF NEW.payment_status IS NOT DISTINCT FROM OLD.payment_status THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_TABLE_NAME = 'city_vip_participants' THEN
+    v_pool_id := 'city_' ||
+      trim(both '-' from regexp_replace(lower(trim(NEW.city)), '[^a-z0-9]+', '-', 'g')) ||
+      '_' || NEW.tier;
+    IF NEW.payment_status = 'verified' THEN
+      UPDATE public.city_vip_seats SET status='taken', reserved_until=NULL,
+        user_id=NEW.user_id, reserved_by=NEW.user_id
+      WHERE pool_id=v_pool_id AND seat_number=ANY(NEW.seat_numbers) AND reserved_by=NEW.user_id;
+    ELSIF NEW.payment_status = 'rejected' THEN
+      UPDATE public.city_vip_seats SET status='available', user_id=NULL,
+        reserved_by=NULL, reserved_at=NULL, reserved_until=NULL
+      WHERE pool_id=v_pool_id AND seat_number=ANY(NEW.seat_numbers) AND reserved_by=NEW.user_id;
+    END IF;
+  ELSE
+    v_pool_id := 'merkato_' || NEW.tier;
+    IF NEW.payment_status = 'verified' THEN
+      UPDATE public.merkato_vip_seats SET status='taken', reserved_until=NULL,
+        user_id=NEW.user_id, reserved_by=NEW.user_id, updated_at=NOW()
+      WHERE pool_id=v_pool_id AND seat_number=ANY(NEW.seat_numbers) AND reserved_by=NEW.user_id;
+    ELSIF NEW.payment_status = 'rejected' THEN
+      UPDATE public.merkato_vip_seats SET status='available', user_id=NULL,
+        reserved_by=NULL, reserved_at=NULL, reserved_until=NULL, updated_at=NOW()
+      WHERE pool_id=v_pool_id AND seat_number=ANY(NEW.seat_numbers) AND reserved_by=NEW.user_id;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$sync$;
+
+DROP TRIGGER IF EXISTS sync_city_vip_seat_payment_status ON public.city_vip_participants;
+CREATE TRIGGER sync_city_vip_seat_payment_status
+AFTER UPDATE OF payment_status ON public.city_vip_participants
+FOR EACH ROW EXECUTE FUNCTION public.sync_vip_seat_payment_status();
+
+DROP TRIGGER IF EXISTS sync_merkato_vip_seat_payment_status ON public.merkato_vip_participants;
+CREATE TRIGGER sync_merkato_vip_seat_payment_status
+AFTER UPDATE OF payment_status ON public.merkato_vip_participants
+FOR EACH ROW EXECUTE FUNCTION public.sync_vip_seat_payment_status();
+
+CREATE OR REPLACE FUNCTION public.cleanup_expired_vip_reservations()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $cleanup$
+BEGIN
+  UPDATE public.city_vip_seats
+  SET status='available', user_id=NULL, reserved_by=NULL,
+      reserved_at=NULL, reserved_until=NULL
+  WHERE status='reserved' AND reserved_until < NOW();
+
+  UPDATE public.merkato_vip_seats
+  SET status='available', user_id=NULL, reserved_by=NULL,
+      reserved_at=NULL, reserved_until=NULL, updated_at=NOW()
+  WHERE status='reserved' AND reserved_until < NOW();
+END;
+$cleanup$;
+
 REVOKE ALL ON FUNCTION public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text)
 FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text)
