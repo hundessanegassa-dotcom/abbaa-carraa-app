@@ -795,8 +795,10 @@ export default function AdminDashboard() {
     if (!showSeatView || !selectedSeatViewParticipant) return null;
     
     const seats = selectedSeatViewParticipant.seat_numbers || [];
-    const totalSeats = selectedSeatViewParticipant.pool_type === 'daily' ? 2400 : 
-                       selectedSeatViewParticipant.pool_type === 'weekly' ? 4800 : 9600;
+    const totalSeats = ['silver','gold'].includes(selectedSeatViewParticipant.tier) ? 1200
+      : ['platinum','diamond','royal'].includes(selectedSeatViewParticipant.tier) ? 2400
+      : selectedSeatViewParticipant.pool_type === 'daily' ? 2400
+      : selectedSeatViewParticipant.pool_type === 'weekly' ? 4800 : 9600;
     const participantName = selectedSeatViewParticipant.user_name || 'Unknown';
     const participantEmail = selectedSeatViewParticipant.user_email || 'No email';
     const amount = selectedSeatViewParticipant.contribution_amount || 0;
@@ -3053,9 +3055,9 @@ export default function AdminDashboard() {
               <button onClick={() => { setShowDocumentModal(false); setViewingDocument(null); }} className="text-gray-500 text-2xl">×</button>
             </div>
             <div className="p-4">
-              {viewingDocument && viewingDocument.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+              {viewingDocument && viewingDocument.match(/\.(jpg|jpeg|png|gif|webp)(?:\?|$)/i) ? (
                 <img src={viewingDocument} alt="Document" className="w-full rounded-lg" />
-              ) : viewingDocument && viewingDocument.match(/\.(pdf)$/i) ? (
+              ) : viewingDocument && viewingDocument.match(/\.(pdf)(?:\?|$)/i) ? (
                 <iframe src={viewingDocument} className="w-full h-[70vh]" title="Document" />
               ) : (
                 <div className="text-center py-12">
