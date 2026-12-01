@@ -12,14 +12,16 @@ export default async function handler(req, res) {
 
   const expectedSecret = process.env.TELEGRAM_WEBHOOK_SECRET;
   const suppliedSecret = req.headers['x-telegram-bot-api-secret-token'];
+  const expectedBytes = typeof expectedSecret === 'string' ? Buffer.from(expectedSecret, 'utf8') : Buffer.alloc(0);
+  const suppliedBytes = typeof suppliedSecret === 'string' ? Buffer.from(suppliedSecret, 'utf8') : Buffer.alloc(0);
+  const validConfiguredSecret =
+    typeof expectedSecret === 'string' &&
+    /^[A-Za-z0-9_-]{32,256}$/.test(expectedSecret);
+
   if (
-    !expectedSecret ||
-    typeof suppliedSecret !== 'string' ||
-    suppliedSecret.length !== expectedSecret.length ||
-    !timingSafeEqual(
-      Buffer.from(suppliedSecret),
-      Buffer.from(expectedSecret)
-    )
+    !validConfiguredSecret ||
+    suppliedBytes.length !== expectedBytes.length ||
+    !timingSafeEqual(suppliedBytes, expectedBytes)
   ) {
     return res.status(401).json({ error: 'Unauthorized webhook request' });
   }
