@@ -658,9 +658,9 @@ export default function AgentDashboard() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('bank')}
+                  onClick={() => setPaymentMethod('bank_transfer')}
                   className={`flex-1 py-2 rounded-lg border transition ${
-                    paymentMethod === 'bank' 
+                    paymentMethod === 'bank_transfer' 
                       ? 'border-green-500 bg-green-50 text-green-700' 
                       : 'border-gray-300 text-gray-600'
                   }`}
