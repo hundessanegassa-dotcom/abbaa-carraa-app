@@ -27,15 +27,16 @@ function amount(value, label = 'Amount') {
  * pools allocate the post-charity commission to the platform unless an
  * eligible, server-validated referral is recorded at contribution level.
  */
-export function calculateCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none') {
+export function calculateCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none', creatorCommissionRate = 0) {
   const prize = amount(targetAmount, 'Prize amount');
-  const grossCommission = prize * 0.20;
-  const charityContribution = grossCommission * 0.02;
+  const commissionRate = isAdmin ? 20 : amount(creatorCommissionRate, 'Shop commission rate');
+  if (commissionRate > 100) throw new RangeError('Shop commission rate cannot exceed 100%');
+
+  const grossCommission = prize * (commissionRate / 100);
+  const charityContribution = isAdmin ? grossCommission * 0.02 : 0;
   const netCommission = grossCommission - charityContribution;
-  // Pool-level estimates never pre-credit a creator. Referral shares are
-  // calculated only for each server-validated, completed, attributed payment.
-  const creatorCommission = 0;
-  const platformCommission = netCommission;
+  const creatorCommission = isAdmin ? 0 : netCommission;
+  const platformCommission = isAdmin ? netCommission : 0;
 
   return {
     targetAmount: prize,
@@ -47,11 +48,11 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     creatorCommission,
     platformCommission,
     totalCollection: prize + grossCommission,
-    creatorRate: 0,
+    creatorRate: isAdmin ? 0 : commissionRate,
     potentialReferralShare: netCommission * 0.50,
     platformRate: prize ? (platformCommission / prize) * 100 : 0,
-    totalCommissionRate: 20,
-    charityRateOfCommission: 2,
+    totalCommissionRate: commissionRate,
+    charityRateOfCommission: isAdmin ? 2 : 0,
     winnerPercentage: 100,
     creatorPercentage: prize ? (creatorCommission / prize) * 100 : 0,
     platformPercentage: prize ? (platformCommission / prize) * 100 : 0,
@@ -60,7 +61,6 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     isAdmin: Boolean(isAdmin)
   };
 }
-
 /**
  * Allocate the commission embedded in a verified contribution.
  * A contribution is part of the full pool collection (prize + 20% gross
@@ -128,14 +128,16 @@ export function calculateSeats(targetAmount, contributionAmount) {
   };
 }
 
-/** Calculate seats using the complete pool collection (prize + gross commission). */
-export function calculatePoolSeats(prizeAmount, contributionAmount) {
+/** Calculate seats using the prize plus the applicable admin or shop commission. */
+export function calculatePoolSeats(prizeAmount, contributionAmount, commissionRate = 20) {
   const prize = amount(prizeAmount, 'Prize amount');
   const contribution = amount(contributionAmount, 'Contribution amount');
   if (contribution <= 0) {
     return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection: prize * 1.2, overage: 0, contributionAmount: contribution };
   }
-  const requiredCollection = prize * 1.2;
+  const rate = amount(commissionRate, 'Commission rate');
+  if (rate > 100) throw new RangeError('Commission rate cannot exceed 100%');
+  const requiredCollection = prize * (1 + rate / 100);
   const seats = Math.ceil(requiredCollection / contribution);
   const totalCollection = seats * contribution;
   return {
