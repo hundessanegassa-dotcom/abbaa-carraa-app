@@ -20,7 +20,6 @@ export default function CitySeat() {
   const [participantId, setParticipantId] = useState(null);
   const [reservedAmount, setReservedAmount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
-  const [paymentReference, setPaymentReference] = useState('');
   const [showTicket, setShowTicket] = useState(false);
   const [participantData, setParticipantData] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -220,7 +219,6 @@ export default function CitySeat() {
           programType: 'city',
           participantId,
           paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
-          reference: paymentReference.trim(),
           proofPath: fileName
         })
       });
@@ -349,8 +347,6 @@ export default function CitySeat() {
                     <option value="telebirr">TeleBirr</option>
                     <option value="cbe">CBE Bank Transfer</option>
                   </select>
-                  <label className="block text-sm font-medium mb-1">Transaction reference</label>
-                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} maxLength={120} className="w-full border rounded-lg px-3 py-2 mb-3" placeholder="Enter transaction ID if available" />
                   <div className="border-2 border-dashed rounded-xl p-4 text-center mb-4">
                     <input
                       type="file"
