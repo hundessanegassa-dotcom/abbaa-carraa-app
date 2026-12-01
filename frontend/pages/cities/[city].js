@@ -45,6 +45,7 @@ export default function CityVip() {
   const [participantData, setParticipantData] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState('telebirr');
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cityInfo, setCityInfo] = useState(null);
@@ -284,7 +285,7 @@ export default function CityVip() {
       }
 
       // Payment proofs are stored under the authenticated user's folder.
-      const fileName = `city-payments/${user.id}/${participantId}_${Date.now()}.jpg`;
+      const fileName = `${user.id}/city-payments/${participantId}_${Date.now()}.jpg`;
       const { error: uploadError } = await supabase.storage
         .from('payment-proofs')
         .upload(fileName, compressedFile, { upsert: false, contentType: 'image/jpeg' });
@@ -639,6 +640,11 @@ export default function CityVip() {
                     <p className="font-semibold mt-2">🏦 CBE Bank: 1000601091686</p>
                     <p className="text-sm text-gray-600 mt-2">{'Account:'} Negassa Hundessa</p>
                   </div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Payment method</label>
+                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
+                    <option value="telebirr">TeleBirr</option>
+                    <option value="bank_transfer">Bank transfer</option>
+                  </select>
                   
                   <div className="border-2 border-dashed rounded-lg p-4 text-center mb-4 hover:border-green-500 transition">
                     <input 
