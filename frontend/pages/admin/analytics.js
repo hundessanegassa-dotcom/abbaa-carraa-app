@@ -120,12 +120,12 @@ export default function AdminAnalytics() {
 
       // Get contributions
       const { data: contributions } = await supabase.from('contributions').select('amount, created_at, status');
-      const totalContributions = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-      const charityFund = totalContributions * 0.02;
+      const totalContributions = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + Number(c.amount || 0), 0) || 0;
+      const charityFund = (pools || []).filter(p => Number(p.admin_commission_rate || 0) > 0 && (p.status === 'completed' || p.lifecycle_status === 'completed')).reduce((sum, p) => { const gross = Number(p.gross_commission_amount ?? (Number(p.target_amount || 0) * 0.20)); return sum + Number(p.charity_amount ?? (gross * 0.02)); }, 0);
 
       // Get commissions
       const { data: commissions } = await supabase.from('commissions').select('commission_amount, status');
-      const totalCommission = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
+      const totalCommission = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
 
       // Get Merkato VIP stats
       const { data: merkatoParticipants } = await supabase
