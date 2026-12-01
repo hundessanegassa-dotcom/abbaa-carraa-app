@@ -775,13 +775,12 @@ export default function AdminDashboard() {
     if (!showSeatView || !selectedSeatViewParticipant) return null;
     
     const seats = selectedSeatViewParticipant.seat_numbers || [];
-    const totalSeats = selectedSeatViewParticipant.pool_type === 'daily' ? 2400 : 
-                       selectedSeatViewParticipant.pool_type === 'weekly' ? 4800 : 9600;
+    const poolType = selectedSeatViewParticipant.pool_type || selectedSeatViewParticipant.tier || 'daily';
+    const totalSeats = poolType === 'daily' ? 2400 : poolType === 'weekly' ? 4800 : 9600;
     const participantName = selectedSeatViewParticipant.user_name || 'Unknown';
     const participantEmail = selectedSeatViewParticipant.user_email || 'No email';
     const amount = selectedSeatViewParticipant.contribution_amount || 0;
     const city = selectedSeatViewParticipant.city || 'Merkato';
-    const poolType = selectedSeatViewParticipant.pool_type || 'daily';
     const typeLabel = seatViewType === 'city' ? 'City VIP' : 'Merkato VIP';
     
     // Generate seat grid (theater style)
@@ -2096,7 +2095,7 @@ export default function AdminDashboard() {
                               <span className={`text-xs px-2 py-0.5 rounded-full ${participant.payment_status === 'verified' ? 'bg-green-100 text-green-700' : participant.payment_status === 'pending_verification' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-700'}`}>
                                 {participant.payment_status === 'verified' ? '✓ Verified' : participant.payment_status === 'pending_verification' ? '⏳ Pending' : 'Pending Payment'}
                               </span>
-                              <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full capitalize">{participant.pool_type}</span>
+                              <span className="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full capitalize">{participant.tier}</span>
                             </div>
                             <p className="text-sm text-gray-500">{participant.user_email}</p>
                             <p className="text-sm">🎟️ Seats: <span className="font-mono font-semibold">{participant.seat_numbers?.join(', ') || 'N/A'}</span></p>
