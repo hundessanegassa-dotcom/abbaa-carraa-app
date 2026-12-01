@@ -108,7 +108,7 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
   const uploadFile = async (file, folder) => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${user.id}_${Date.now()}.${fileExt}`;
-    const filePath = `${folder}/${fileName}`;
+    const filePath = `${user.id}/${folder}/${fileName}`;
     
     const { error: uploadError } = await supabase.storage
       .from('agent-documents')
