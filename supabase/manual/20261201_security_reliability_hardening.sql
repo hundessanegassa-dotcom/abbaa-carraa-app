@@ -223,16 +223,28 @@ $$;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.profiles TO authenticated;
+GRANT INSERT (
+  id, email, full_name, role, user_type, agreement_accepted, created_at, updated_at
+) ON public.profiles TO authenticated;
 GRANT UPDATE (
   full_name, full_name_am, phone, location, address, address_am,
   city, city_am, profile_image, bio, bio_am, birth_date, gender,
   occupation, occupation_am, emergency_contact, emergency_phone,
-  telegram, instagram, twitter, facebook, updated_at
+  telegram, instagram, twitter, facebook, agreement_accepted, updated_at
 ) ON public.profiles TO authenticated;
 
 CREATE POLICY profiles_select_own_or_admin ON public.profiles
 FOR SELECT TO authenticated
 USING (id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+CREATE POLICY profiles_insert_own_individual ON public.profiles
+FOR INSERT TO authenticated
+WITH CHECK (
+  id = (SELECT auth.uid())
+  AND COALESCE(role, 'individual') = 'individual'
+  AND COALESCE(user_type, 'individual') = 'individual'
+  AND COALESCE(agreement_accepted, false) = false
+);
 
 CREATE POLICY profiles_update_own_or_admin ON public.profiles
 FOR UPDATE TO authenticated
