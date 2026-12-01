@@ -411,7 +411,7 @@ BEGIN
         organization_type, registration_number, registration_document_url, city, region)
       ON public.organizations TO authenticated;
     END IF;
-    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_select_owner_admin', t || '_select_owner_admin', t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_select_owner_admin', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()))', t || '_insert_owner', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid()))) WITH CHECK (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_update_owner_admin', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR DELETE TO authenticated USING (public.is_admin((SELECT auth.uid())))', t || '_admin_delete', t);
