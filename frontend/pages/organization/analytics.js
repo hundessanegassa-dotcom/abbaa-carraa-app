@@ -43,9 +43,9 @@ export default function OrganizationAnalytics() {
         
         const { data: commissions } = await supabase
           .from('commissions')
-          .select('amount')
+          .select('commission_amount')
           .eq('organization_id', org.id);
-        setTotalCommission(commissions?.reduce((sum, c) => sum + c.amount, 0) || 0);
+        setTotalCommission(commissions?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0);
       }
     }
     setLoading(false);
