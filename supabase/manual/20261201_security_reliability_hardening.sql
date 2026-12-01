@@ -442,6 +442,13 @@ GRANT SELECT ON public.pool_seat_availability,
                 public.merkato_vip_seat_availability
 TO anon, authenticated;
 
+-- Administrators may reconcile seat status after manual payment review.
+GRANT UPDATE ON TABLE public.pool_seats TO authenticated;
+CREATE POLICY pool_seats_admin_update ON public.pool_seats
+FOR UPDATE TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
+
 -- VIP reservations are private to the reserving user/admin; writes are API-only.
 ALTER TABLE public.vip_seat_reservations ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.vip_seat_reservations FROM PUBLIC, anon, authenticated;
@@ -652,7 +659,7 @@ USING (public.is_admin((SELECT auth.uid())));
 
 ALTER TABLE public.admin_notifications ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.admin_notifications FROM PUBLIC, anon, authenticated;
-GRANT SELECT, UPDATE ON TABLE public.admin_notifications TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.admin_notifications TO authenticated;
 CREATE POLICY admin_notifications_admin_all ON public.admin_notifications
 FOR ALL TO authenticated
 USING (public.is_admin((SELECT auth.uid())))
@@ -662,6 +669,7 @@ WITH CHECK (public.is_admin((SELECT auth.uid())));
 ALTER TABLE public.withdrawals ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.withdrawals FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON TABLE public.withdrawals TO authenticated;
+GRANT UPDATE ON TABLE public.withdrawals TO authenticated;
 CREATE POLICY withdrawals_select_owner_admin ON public.withdrawals
 FOR SELECT TO authenticated
 USING (
@@ -686,6 +694,10 @@ WITH CHECK (
       AND a.status = 'approved'
   )
 );
+CREATE POLICY withdrawals_admin_update ON public.withdrawals
+FOR UPDATE TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
 
 -- ---------------------------------------------------------------------------
 -- 3. Harden callable helper functions and remove unsafe public RPCs.
