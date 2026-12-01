@@ -269,18 +269,19 @@ export default function AuthCallback() {
           return;
         }
 
-        // Complete the PKCE exchange explicitly before reading the session.
-        // Supabase OAuth redirects to this page with a one-time ?code= parameter.
+        // Supabase may already have exchanged the OAuth code during client initialization.
+        // Only exchange it manually if no session exists yet.
+        let { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+
         const authCode = typeof router.query.code === 'string' ? router.query.code : null;
-        if (authCode) {
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(authCode);
+        if (!session && authCode) {
+          const { data: exchangeData, error: exchangeError } =
+            await supabase.auth.exchangeCodeForSession(authCode);
           if (exchangeError) throw exchangeError;
+          session = exchangeData?.session || null;
         }
 
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) throw sessionError;
-        
         if (!session) {
           throw new Error('No Supabase session was created. Please restart sign-in.');
         }
@@ -364,7 +365,7 @@ export default function AuthCallback() {
     return () => {
       isMounted = false;
     };
-  }, [router.isReady, router.query, processIndividualUser, processPartnerUser, handleTelegramLogin]);
+  }, [router.isReady, processIndividualUser, processPartnerUser, handleTelegramLogin]);
 
   if (error) {
     return (
