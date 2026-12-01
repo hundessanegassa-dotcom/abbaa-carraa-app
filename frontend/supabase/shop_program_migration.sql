@@ -107,6 +107,10 @@ alter table public.shop_tickets
   add column if not exists base_amount numeric,
   add column if not exists commission_amount numeric not null default 0;
 
+create unique index if not exists shop_participants_shop_user_uidx
+  on public.shop_participants(shop_id, user_id)
+  where shop_id is not null and user_id is not null;
+
 create unique index if not exists shop_tickets_shop_seat_uidx
   on public.shop_tickets(shop_id, seat_number)
   where seat_number is not null;
