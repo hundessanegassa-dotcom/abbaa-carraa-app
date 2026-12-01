@@ -528,7 +528,11 @@ begin
      or p_payment_method is null
      or p_payment_method not in ('telebirr','bank_transfer')
      or p_proof_url is null
-     or position('/storage/v1/object/public/payment-proofs/' || p_user_id::text || '/' in p_proof_url) = 0 then
+     or length(p_proof_url) > 500
+     or split_part(p_proof_url, '/', 1) <> p_user_id::text
+     or p_proof_url like '%..%'
+     or left(p_proof_url, 1) = '/'
+     or position(chr(92) in p_proof_url) > 0 then
     raise exception 'Invalid payment proof submission';
   end if;
 
