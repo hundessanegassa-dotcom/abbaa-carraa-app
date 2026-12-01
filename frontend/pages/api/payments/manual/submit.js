@@ -64,13 +64,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Payment screenshot was not found in your upload' });
     }
 
-    const { data: publicData } = admin.storage.from('payment-proofs').getPublicUrl(proofPath);
     const { data, error } = await admin.rpc('submit_manual_pool_payment_proof', {
       p_program_type: programType,
       p_participant_id: participantId,
       p_user_id: user.id,
       p_payment_method: paymentMethod,
-      p_proof_url: publicData.publicUrl
+      p_proof_url: proofPath
     });
     if (error) {
       const message = String(error.message || '');
