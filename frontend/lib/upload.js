@@ -175,12 +175,15 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
   // Get file extension
   const fileExt = isPDF ? 'pdf' : 'jpg';
   
-  // Generate unique filename
-  const fileName = `${userId}/${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+  // Shop banners are public prize/marketing images; identity and license files are private.
+  const bucketName = folder === 'banners' ? 'pool-images' : 'applications';
+  const fileName = folder === 'banners'
+    ? `creators/${userId}/banners/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`
+    : `${userId}/${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
-  // Upload to Supabase Storage
+  // Upload to the correct public-image or private-application bucket.
   const { data, error } = await supabase.storage
-    .from('creator-documents')
+    .from(bucketName)
     .upload(fileName, uploadFile, {
       cacheControl: '3600',
       upsert: false,
@@ -193,11 +196,15 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
   }
 
   // Get public URL
-  const { data: { publicUrl } } = supabase.storage
-    .from('creator-documents')
-    .getPublicUrl(fileName);
+  if (bucketName === 'pool-images') {
+    const { data: { publicUrl } } = supabase.storage
+      .from(bucketName)
+      .getPublicUrl(fileName);
+    return publicUrl;
+  }
 
-  return publicUrl;
+  // Private documents are stored as an object key, not a public URL.
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/${bucketName}/${fileName.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 /**
