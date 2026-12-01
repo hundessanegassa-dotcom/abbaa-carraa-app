@@ -15,7 +15,6 @@ export default function GoogleLoginButton({ onSuccess, onError, className }) {
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
           queryParams: {
-            prompt: 'select_account',
             access_type: 'offline',
           },
         },

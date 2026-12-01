@@ -1,5 +1,5 @@
 // pages/auth/callback.js - COMPLETE WORKING VERSION
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import AgreementModal from '../../components/AgreementModal';
@@ -12,6 +12,7 @@ export default function AuthCallback() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [processingComplete, setProcessingComplete] = useState(false);
+  const callbackStarted = useRef(false);
 
   const getStoredRedirectUrl = () => {
     let redirectUrl = localStorage.getItem('abbaa_redirect_after_login');
@@ -255,6 +256,8 @@ export default function AuthCallback() {
     let isMounted = true;
 
     const handleCallback = async () => {
+      if (callbackStarted.current) return;
+      callbackStarted.current = true;
       try {
         // ✅ Check for Telegram login token first
         const { token, telegram_id } = router.query;
@@ -266,21 +269,26 @@ export default function AuthCallback() {
           return;
         }
 
-        // Get redirect URL from storage
-        const redirectUrl = getStoredRedirectUrl();
-        const isPoolVip = isPoolOrVipRedirect(redirectUrl);
-        
-        console.log('🟢 Callback - Redirect URL:', redirectUrl);
+        // Complete the PKCE exchange explicitly before reading the session.
+        // Supabase OAuth redirects to this page with a one-time ?code= parameter.
+        const authCode = typeof router.query.code === 'string' ? router.query.code : null;
+        if (authCode) {
+          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(authCode);
+          if (exchangeError) throw exchangeError;
+        }
 
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) throw sessionError;
         
         if (!session) {
-          toast.error('Sign in failed');
-          router.push('/login');
-          return;
+          throw new Error('No Supabase session was created. Please restart sign-in.');
         }
+
+        // Read and clear the saved destination only after a valid session exists.
+        const redirectUrl = getStoredRedirectUrl();
+        const isPoolVip = isPoolOrVipRedirect(redirectUrl);
+        console.log('🟢 Callback - Redirect URL:', redirectUrl);
 
         let pendingRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole') || 'individual';
         
@@ -356,7 +364,7 @@ export default function AuthCallback() {
     return () => {
       isMounted = false;
     };
-  }, [router, router.isReady, router.query, processIndividualUser, processPartnerUser, handleTelegramLogin, processingComplete]);
+  }, [router.isReady, router.query, processIndividualUser, processPartnerUser, handleTelegramLogin]);
 
   if (error) {
     return (
