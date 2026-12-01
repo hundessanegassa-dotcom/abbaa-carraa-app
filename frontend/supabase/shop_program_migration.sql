@@ -23,15 +23,34 @@ alter table public.shops
   add column if not exists bank_account text,
   add column if not exists bank_account_name text,
   add column if not exists telebirr_number text,
-  add column if not exists payment_instructions text;
+  add column if not exists payment_instructions text,
+  -- Compatibility fields used by the current shop APIs and fee workflow.
+  add column if not exists name text,
+  add column if not exists prize_name text,
+  add column if not exists image_url text,
+  add column if not exists ticket_price numeric not null default 0,
+  add column if not exists platform_fee_rate numeric not null default 2,
+  add column if not exists platform_fee_threshold numeric not null default 100000,
+  add column if not exists platform_fee_status text not null default 'not_due',
+  add column if not exists platform_fee_due numeric not null default 0,
+  add column if not exists platform_fee_paid numeric not null default 0,
+  add column if not exists fee_cycle_collected numeric not null default 0,
+  add column if not exists total_collected numeric not null default 0,
+  add column if not exists offers_paused boolean not null default false;
 
 update public.shops
-set shop_name = coalesce(shop_name, name),
-    prize_description = coalesce(prize_description, prize_name),
-    shop_image_url = coalesce(shop_image_url, image_url),
-    contribution_amount = coalesce(nullif(contribution_amount, 0), ticket_price, 0),
-    platform_fee_amount = coalesce(platform_fee_amount, platform_fee_due, 0)
-where shop_name is null or prize_description is null or shop_image_url is null;
+set name = coalesce(nullif(name, ''), shop_name),
+    prize_name = coalesce(nullif(prize_name, ''), prize_description),
+    image_url = coalesce(nullif(image_url, ''), shop_image_url),
+    ticket_price = coalesce(nullif(ticket_price, 0), contribution_amount, 0),
+    platform_fee_rate = coalesce(platform_fee_rate, 2),
+    platform_fee_threshold = coalesce(nullif(platform_fee_threshold, 0), 100000),
+    platform_fee_status = coalesce(platform_fee_status, 'not_due'),
+    platform_fee_due = coalesce(platform_fee_due, 0),
+    platform_fee_paid = coalesce(platform_fee_paid, 0),
+    fee_cycle_collected = coalesce(fee_cycle_collected, 0),
+    total_collected = coalesce(total_collected, 0),
+    offers_paused = coalesce(offers_paused, false);
 
 create unique index if not exists shops_shop_username_uidx
   on public.shops(lower(shop_username))
@@ -609,6 +628,15 @@ begin
   return new;
 end;
 $function$;
+
+-- Count each successfully verified contribution once toward the shop's 2% platform fee threshold.
+drop trigger if exists shop_tickets_record_collection_fee on public.shop_tickets;
+create trigger shop_tickets_record_collection_fee
+after insert or update of payment_status on public.shop_tickets
+for each row execute function public.record_shop_collection_and_platform_fee();
+
+-- Trigger functions are not public RPC endpoints; only the trigger may invoke this function.
+revoke all on function public.record_shop_collection_and_platform_fee() from public, anon, authenticated;
 
 -- Keep direct writes to shop money/seat tables server-side only.
 revoke all on public.shop_tickets from anon, authenticated;
