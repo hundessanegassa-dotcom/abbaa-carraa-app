@@ -120,7 +120,7 @@ export default function AgentApply() {
   const uploadFile = async (file, userId, type) => {
     const fileExt = 'jpg';
     const fileName = `${userId}_${type}_${Date.now()}.${fileExt}`;
-    const filePath = `agent-documents/${fileName}`;
+    const filePath = `${userId}/agent-documents/${fileName}`;
     
     const { error, data } = await supabase.storage
       .from('verification-docs')
@@ -131,11 +131,7 @@ export default function AgentApply() {
     
     if (error) throw error;
     
-    const { data: { publicUrl } } = supabase.storage
-      .from('verification-docs')
-      .getPublicUrl(filePath);
-    
-    return publicUrl;
+    return filePath;
   };
 
   const handleFileChange = async (e, field) => {
