@@ -15,13 +15,7 @@ const nextConfig = {
   serverRuntimeConfig: {
     supabaseTimeout: 30000,
   },
-  
-  api: {
-    responseLimit: '8mb',
-    bodyParser: {
-      sizeLimit: '10mb',
-    },
-  },
+
   
   images: {
     unoptimized: false,
