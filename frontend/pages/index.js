@@ -206,7 +206,7 @@ export default function Home() {
       // while aggregate counters are fetched independently.
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
-        .select('id, title, prize_name, prize_image, image_url, banner_url, entry_fee, contribution_amount, target_amount, current_amount, total_seats, required_collection, cash_equivalent_value, prize_fulfillment_date, number_of_winners, status, end_date, description, is_featured, created_at, category, city, participant_count')
+        .select('id, name, title_en, title_am, prize_name, prize, image_url, entry_fee, contribution_amount, target_amount, current_amount, total_seats, status, end_date, description, description_en, description_am, is_featured, created_at, category')
         .eq('status', 'active')
         .order('is_featured', { ascending: false })
         .order('created_at', { ascending: false })
@@ -214,7 +214,10 @@ export default function Home() {
 
       if (poolsError) throw poolsError;
 
-      const visiblePools = poolsData || [];
+      const visiblePools = (poolsData || []).map(pool => ({
+        ...pool,
+        title: pool.title_en || pool.name || pool.prize_name || 'Prize Pool'
+      }));
       setPools(visiblePools);
       setFeaturedPools(visiblePools.filter(pool => pool.is_featured).slice(0, 6));
       setLoading(false);
