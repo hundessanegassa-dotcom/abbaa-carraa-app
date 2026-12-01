@@ -164,7 +164,6 @@ begin
         else platform_fee_status
       end,
       platform_fee_due = case
-        when platform_fee_status = 'due' then platform_fee_due
         when v_fee_cycle >= v_threshold then round(v_fee_cycle * v_rate / 100, 2)
         else platform_fee_due
       end,
@@ -266,6 +265,11 @@ using (public.is_admin(auth.uid()));
 drop policy if exists city_vip_draws_select_admin on public.city_vip_draws;
 create policy city_vip_draws_select_admin
 on public.city_vip_draws for select to authenticated
+using (public.is_admin(auth.uid()));
+
+drop policy if exists merkato_vip_draws_select_admin on public.merkato_vip_draws;
+create policy merkato_vip_draws_select_admin
+on public.merkato_vip_draws for select to authenticated
 using (public.is_admin(auth.uid()));
 
 -- A deterministic SHA-256 ranking from a cryptographically random seed makes every draw auditable.
@@ -521,6 +525,7 @@ declare
   v_audit_id uuid;
   v_eligible_count integer;
   v_verified_seats integer;
+  v_distinct_users integer;
   v_winner_count integer;
   v_prize_each numeric;
   v_winner record;
@@ -550,6 +555,9 @@ begin
   if v_verified_seats < 1 then
     raise exception 'No verified Merkato tickets are eligible';
   end if;
+  if coalesce(v_pool.prize_amount, 0) <= 0 then
+    raise exception 'Merkato prize amount is not configured';
+  end if;
   if v_verified_seats < v_pool.total_seats
      and (v_pool.draw_time is null or timezone('Africa/Addis_Ababa', now()) < v_pool.draw_time) then
     raise exception 'Merkato pool has not reached its draw time or verified seat target';
@@ -561,7 +569,10 @@ begin
   where p.pool_id = p_pool_id and p.payment_status = 'verified'
     and coalesce(p.status, 'active') = 'active';
 
-  v_winner_count := greatest(1, least(coalesce(v_pool.winner_count, 1), 50));
+  select count(distinct user_id) into v_distinct_users
+  from public.merkato_vip_participants
+  where pool_id = p_pool_id and payment_status = 'verified' and coalesce(status, 'active') = 'active';
+  v_winner_count := greatest(1, least(coalesce(v_pool.winner_count, 1), 50, v_distinct_users));
   v_seed := encode(extensions.gen_random_bytes(32), 'hex');
 
   v_prize_each := round(coalesce(v_pool.prize_amount, 0)::numeric / v_winner_count, 2);
@@ -654,6 +665,9 @@ begin
   select * into v_shop from public.shops where id = p_shop_id for update;
   if not found or v_shop.status <> 'active' or v_shop.offers_paused is true then
     raise exception 'Shop offer is not active';
+  end if;
+  if coalesce(v_shop.prize_value, 0) <= 0 then
+    raise exception 'Shop prize value is not configured';
   end if;
   if v_shop.platform_fee_status = 'due' then
     raise exception 'Shop platform fee is due; verify the two-percent fee before drawing';
