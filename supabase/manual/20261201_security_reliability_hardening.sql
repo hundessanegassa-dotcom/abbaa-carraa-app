@@ -1027,6 +1027,11 @@ BEGIN
   NEW.user_name := COALESCE(v_name, NEW.user_name);
   NEW.contribution_amount := v_contribution * cardinality(NEW.seat_numbers);
   NEW.prize_amount := v_prize;
+  NEW.pool_type := CASE
+    WHEN NEW.tier IN ('silver','gold') THEN 'daily'
+    WHEN NEW.tier IN ('platinum','diamond') THEN 'weekly'
+    ELSE 'monthly'
+  END;
   NEW.ticket_number := CASE
     WHEN TG_TABLE_NAME = 'city_vip_participants' THEN 'CT-'
     ELSE 'MK-'
@@ -1147,6 +1152,133 @@ DROP TRIGGER IF EXISTS sync_merkato_vip_seat_payment_status ON public.merkato_vi
 CREATE TRIGGER sync_merkato_vip_seat_payment_status
 AFTER UPDATE OF payment_status ON public.merkato_vip_participants
 FOR EACH ROW EXECUTE FUNCTION public.sync_vip_seat_payment_status();
+
+-- Admin verification is one atomic transaction: seat state, participant status,
+-- contribution ledger, pool total, and threshold fee trigger move together.
+CREATE OR REPLACE FUNCTION public.verify_manual_pool_payment(
+  p_program_type text,
+  p_participant_id uuid,
+  p_admin_id uuid,
+  p_approved boolean
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $verify$
+DECLARE
+  v_user_id uuid;
+  v_pool_id uuid;
+  v_seats integer[];
+  v_amount numeric;
+  v_status text;
+  v_updated integer;
+BEGIN
+  IF p_program_type NOT IN ('regular','city','merkato')
+     OR p_participant_id IS NULL OR p_admin_id IS NULL
+     OR p_approved IS NULL THEN
+    RETURN jsonb_build_object('success',false,'error','Invalid payment verification request');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.admins a
+    WHERE a.user_id=p_admin_id AND a.is_active=true
+  ) AND NOT EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id=p_admin_id AND p.role='admin'
+  ) THEN
+    RAISE EXCEPTION 'Administrator access required';
+  END IF;
+
+  IF p_program_type='regular' THEN
+    SELECT user_id,pool_id,seat_numbers,contribution_amount,payment_status
+    INTO v_user_id,v_pool_id,v_seats,v_amount,v_status
+    FROM public.regular_pool_participants
+    WHERE id=p_participant_id
+    FOR UPDATE;
+  ELSIF p_program_type='city' THEN
+    SELECT user_id,seat_numbers,contribution_amount,payment_status
+    INTO v_user_id,v_seats,v_amount,v_status
+    FROM public.city_vip_participants
+    WHERE id=p_participant_id
+    FOR UPDATE;
+  ELSE
+    SELECT user_id,seat_numbers,contribution_amount,payment_status
+    INTO v_user_id,v_seats,v_amount,v_status
+    FROM public.merkato_vip_participants
+    WHERE id=p_participant_id
+    FOR UPDATE;
+  END IF;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success',false,'error','Participant was not found');
+  END IF;
+  IF v_status <> 'pending_verification' THEN
+    RETURN jsonb_build_object('success',false,'error','Only a payment awaiting verification can be reviewed');
+  END IF;
+  IF v_user_id IS NULL OR v_seats IS NULL OR cardinality(v_seats)=0 THEN
+    RETURN jsonb_build_object('success',false,'error','Participant seat reservation is invalid');
+  END IF;
+
+  IF p_program_type='regular' THEN
+    IF p_approved THEN
+      UPDATE public.pool_seats
+      SET status='taken',reserved_until=NULL,user_id=v_user_id,
+          reserved_by=v_user_id,updated_at=NOW()
+      WHERE pool_id=v_pool_id AND seat_number=ANY(v_seats)
+        AND status='reserved' AND reserved_by=v_user_id
+        AND reserved_until>NOW();
+      GET DIAGNOSTICS v_updated=ROW_COUNT;
+      IF v_updated <> cardinality(v_seats) THEN
+        RAISE EXCEPTION 'Regular seat reservation mismatch; payment cannot be approved';
+      END IF;
+
+      INSERT INTO public.contributions(user_id,pool_id,amount,status,created_at)
+      VALUES (v_user_id,v_pool_id,v_amount,'completed',NOW());
+    ELSE
+      UPDATE public.pool_seats
+      SET status='available',user_id=NULL,reserved_by=NULL,
+          reserved_at=NULL,reserved_until=NULL,updated_at=NOW()
+      WHERE pool_id=v_pool_id AND seat_number=ANY(v_seats)
+        AND reserved_by=v_user_id AND status='reserved';
+    END IF;
+
+    UPDATE public.regular_pool_participants
+    SET payment_status=CASE WHEN p_approved THEN 'verified' ELSE 'rejected' END,
+        status=CASE WHEN p_approved THEN 'active' ELSE 'cancelled' END
+    WHERE id=p_participant_id;
+  ELSIF p_program_type='city' THEN
+    UPDATE public.city_vip_participants
+    SET payment_status=CASE WHEN p_approved THEN 'verified' ELSE 'rejected' END,
+        status=CASE WHEN p_approved THEN 'active' ELSE 'cancelled' END
+    WHERE id=p_participant_id;
+  ELSE
+    UPDATE public.merkato_vip_participants
+    SET payment_status=CASE WHEN p_approved THEN 'verified' ELSE 'rejected' END,
+        status=CASE WHEN p_approved THEN 'active' ELSE 'cancelled' END
+    WHERE id=p_participant_id;
+  END IF;
+
+  INSERT INTO public.admin_notifications(type,title,message,reference_id)
+  VALUES (
+    'payment_reviewed',
+    CASE WHEN p_approved THEN 'Payment approved' ELSE 'Payment rejected' END,
+    'Admin reviewed participant payment ' || p_participant_id::text,
+    p_participant_id
+  );
+
+  RETURN jsonb_build_object(
+    'success',true,
+    'participant_id',p_participant_id,
+    'payment_status',CASE WHEN p_approved THEN 'verified' ELSE 'rejected' END
+  );
+END;
+$verify$;
+
+REVOKE ALL ON FUNCTION public.verify_manual_pool_payment(text,uuid,uuid,boolean)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_manual_pool_payment(text,uuid,uuid,boolean)
+TO service_role;
 
 CREATE OR REPLACE FUNCTION public.cleanup_expired_vip_reservations()
 RETURNS void
