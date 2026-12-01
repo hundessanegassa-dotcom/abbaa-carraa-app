@@ -1,8 +1,4 @@
 // scripts/setup-bot.js
-import dotenv from 'dotenv';
-
-dotenv.config({ path: '.env.local' });
-
 async function setupBot() {
   const { bot, setupBotCommands } = await import('../lib/bot.js');
   if (!bot) {
