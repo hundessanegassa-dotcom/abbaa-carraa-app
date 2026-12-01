@@ -26,11 +26,19 @@ export default async function handler(req, res) {
       throw error;
     }
     const { data: config, error: configError } = await admin.from('city_vip_config')
-      .select('total_seats')
+      .select('total_seats,daily_entry,weekly_entry,monthly_entry,daily_prize,weekly_prize,monthly_prize')
       .eq('city_id', cityId).single();
     if (configError) throw configError;
     const totalSeats = config.total_seats;
-    return res.status(200).json({ success: true, seats_created: Number(data || 0), total_seats: totalSeats });
+    const entryFee = poolType === 'daily' ? config.daily_entry : poolType === 'weekly' ? config.weekly_entry : config.monthly_entry;
+    const prize = poolType === 'daily' ? config.daily_prize : poolType === 'weekly' ? config.weekly_prize : config.monthly_prize;
+    return res.status(200).json({
+      success: true,
+      seats_created: Number(data || 0),
+      total_seats: totalSeats,
+      entry_fee: entryFee,
+      prize
+    });
   } catch (error) {
     console.error('City VIP inventory provisioning failed:', error);
     return res.status(503).json({ error: 'City VIP seat inventory is unavailable' });
