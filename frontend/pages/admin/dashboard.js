@@ -650,35 +650,50 @@ export default function AdminDashboard() {
     }
   }
 
-  async function verifyCityVipPayment(participantId, approved) {
+  async function verifyPayment(tableName, participantId, approved) {
     if (!confirm(approved ? 'Approve this payment?' : 'Reject this payment?')) return;
-    
-    const toastId = toast.loading(approved ? 'Approving payment...' : 'Rejecting payment...');
-    
-    try {
-      const { error } = await supabase
-        .from('city_vip_participants')
-        .update({ 
-          payment_status: approved ? 'verified' : 'rejected', 
-          verified_at: approved ? new Date().toISOString() : null, 
-          verified_by: user?.id, 
-          status: approved ? 'active' : 'cancelled' 
-        })
-        .eq('id', participantId);
-      
-      if (error) {
-        console.error('Verification error:', error);
-        toast.error(`Failed to ${approved ? 'approve' : 'reject'} payment`, { id: toastId });
-        return;
-      }
-      
-      toast.success(`Payment ${approved ? 'approved' : 'rejected'} successfully`, { id: toastId });
-      await loadCityVipData();
-      await loadMerkatoData();
-    } catch (error) { 
-      console.error('Verification error:', error);
-      toast.error('Failed to verify payment', { id: toastId });
+
+    const programType = tableName === 'regular_pool_participants' ? 'regular'
+      : tableName === 'city_vip_participants' ? 'city'
+      : tableName === 'merkato_vip_participants' ? 'merkato'
+      : null;
+    if (!programType) {
+      toast.error('Unknown payment program');
+      return;
     }
+
+    const toastId = toast.loading(approved ? 'Approving payment...' : 'Rejecting payment...');
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+
+      const response = await fetch('/api/admin/payments/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ tableName: programType, participantId, approved })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Payment review failed');
+
+      toast.success(approved ? 'Payment approved and seats confirmed' : 'Payment rejected and seats released', { id: toastId });
+      await Promise.all([
+        loadCityVipData(),
+        loadMerkatoData(),
+        loadRegularPoolData(),
+        loadStats(),
+        loadAllPools()
+      ]);
+    } catch (error) {
+      console.error('Atomic payment verification failed:', error);
+      toast.error(error.message || 'Payment review failed', { id: toastId });
+    }
+  }
+
+  async function verifyCityVipPayment(participantId, approved) {
+    return verifyPayment('city_vip_participants', participantId, approved);
   }
 
   // ============================================
