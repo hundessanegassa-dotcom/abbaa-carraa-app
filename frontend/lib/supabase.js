@@ -355,7 +355,8 @@ export async function getPlatformStats() {
       { data: organizations },
       { data: pools },
       { data: contributions },
-      { data: commissions }
+      { data: commissions },
+      { data: platformFees }
     ] = await Promise.all([
       supabase.from('profiles').select('*', { count: 'exact', head: true }),
       supabase.from('agents').select('*'),
@@ -363,13 +364,31 @@ export async function getPlatformStats() {
       supabase.from('organizations').select('*'),
       supabase.from('pools').select('*'),
       supabase.from('contributions').select('amount, status'),
-      supabase.from('commissions').select('commission_amount, status')
+      supabase.from('commissions').select('commission_amount, status'),
+      supabase.from('platform_fees').select('fee_amount, collection_status')
     ]);
     
     const totalVolume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
     const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
-    const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0) || 0;
+    const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
     
+    const completedAdminPools = (pools || []).filter(p =>
+      Number(p.admin_commission_rate || 0) > 0 &&
+      (p.status === 'completed' || p.lifecycle_status === 'completed')
+    );
+    const charityFund = completedAdminPools.reduce((sum, p) => {
+      const gross = Number(p.gross_commission_amount ?? (Number(p.target_amount || 0) * 0.20));
+      return sum + Number(p.charity_amount ?? (gross * 0.02));
+    }, 0);
+    const adminPoolNetCommission = completedAdminPools.reduce((sum, p) => {
+      const gross = Number(p.gross_commission_amount ?? (Number(p.target_amount || 0) * 0.20));
+      const charity = Number(p.charity_amount ?? (gross * 0.02));
+      return sum + Number(p.net_commission_amount ?? (gross - charity));
+    }, 0);
+    const paidShopFees = (platformFees || [])
+      .filter(f => ['paid','collected'].includes(f.collection_status))
+      .reduce((sum, f) => sum + Number(f.fee_amount || 0), 0);
+
     return {
       totalUsers: totalUsers || 0,
       totalAgents: agents?.length || 0,
@@ -381,8 +400,8 @@ export async function getPlatformStats() {
       totalVolume,
       totalCommissionPaid,
       pendingCommission,
-      platformRevenue: totalVolume * 0.10,
-      charityFund: totalVolume * 0.02
+      platformRevenue: adminPoolNetCommission + paidShopFees,
+      charityFund
     };
   } catch (error) {
     console.error('Error fetching platform stats:', error);
