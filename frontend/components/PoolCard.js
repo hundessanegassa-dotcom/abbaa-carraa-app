@@ -2,14 +2,18 @@
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 
-export default function PoolCard({ pool, featured = false, language = 'am' }) {
+export default function PoolCard({ pool, featured = false, language = 'am', showSeatInventory = false }) {
   const [imageError, setImageError] = useState(false);
   const [seatInventory, setSeatInventory] = useState([]);
-  const [seatsLoading, setSeatsLoading] = useState(true);
+  const [seatsLoading, setSeatsLoading] = useState(false);
   
   useEffect(() => {
     let active = true;
-    if (!pool?.id) return () => { active = false; };
+    if (!showSeatInventory || !pool?.id) {
+      setSeatsLoading(false);
+      return () => { active = false; };
+    }
+    setSeatsLoading(true);
     const inventoryKind = pool.seat_inventory_kind || 'regular';
     const inventoryId = pool.seat_inventory_id || pool.id;
     fetch('/api/pools/seats?kind=' + encodeURIComponent(inventoryKind) + '&id=' + encodeURIComponent(inventoryId))
@@ -18,7 +22,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
       .catch(error => { console.warn('Pool seat inventory unavailable:', error.message); if (active) setSeatInventory([]); })
       .finally(() => { if (active) setSeatsLoading(false); });
     return () => { active = false; };
-  }, [pool?.id, pool?.seat_inventory_kind, pool?.seat_inventory_id]);
+  }, [showSeatInventory, pool?.id, pool?.seat_inventory_kind, pool?.seat_inventory_id]);
 
   if (!pool) return null;
 
@@ -218,7 +222,7 @@ export default function PoolCard({ pool, featured = false, language = 'am' }) {
             </div>
           )}
 
-          {isActive && (
+          {isActive && showSeatInventory && (
             <div className="mb-3 rounded-lg border border-gray-200 p-2">
               <div className="flex justify-between text-[10px] text-gray-500 mb-1">
                 <span>{language === 'am' ? 'የመቀመጫ ሁኔታ' : 'Seat status'}</span>
