@@ -15,16 +15,18 @@ export default async function handler(req, res) {
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
     if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Platform Admin access required' });
-    const shopId = String(req.body?.shopId || '');
-    const paymentReference = String(req.body?.paymentReference || '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(shopId) || paymentReference.length < 3) {
-      return res.status(400).json({ error: 'Shop ID and payment reference are required' });
+    const feeId = String(req.body?.feeId || '');
+    const approved = req.body?.approved;
+    if (!/^[0-9a-f-]{36}$/i.test(feeId) || typeof approved !== 'boolean') {
+      return res.status(400).json({ error: 'A valid fee ID and approval decision are required' });
     }
-    const { data, error } = await admin.rpc('mark_shop_platform_fee_paid', {
-      p_shop_id: shopId, p_payment_reference: paymentReference, p_admin_id: user.id
+    const { data, error } = await admin.rpc('verify_shop_fee_payment', {
+      p_fee_id: feeId,
+      p_admin_id: user.id,
+      p_approved: approved
     });
     if (error) throw error;
-    if (!data?.success) return res.status(409).json({ error: 'Fee payment could not be confirmed' });
+    if (!data?.success) return res.status(409).json({ error: 'Fee payment could not be verified' });
     return res.status(200).json(data);
   } catch (error) {
     console.error('Shop fee verification failed:', error);
