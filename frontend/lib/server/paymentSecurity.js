@@ -22,31 +22,3 @@ export async function getAuthenticatedUser(req) {
   return data.user;
 }
 
-export async function verifyChapaTransaction(txRef) {
-  if (!process.env.CHAPA_SECRET_KEY) throw new Error('Chapa server key is not configured');
-  const response = await fetch('https://api.chapa.co/v1/transaction/verify/' + encodeURIComponent(txRef), {
-    method: 'GET',
-    headers: { Authorization: 'Bearer ' + process.env.CHAPA_SECRET_KEY }
-  });
-  const payload = await response.json();
-  if (!response.ok || !payload?.data) {
-    const error = new Error('Chapa could not verify this transaction');
-    error.status = 502;
-    throw error;
-  }
-  return payload.data;
-}
-
-export async function finalizeVerifiedPayment(admin, txRef, providerData) {
-  const rpcName = txRef.startsWith('PHS-') ? 'finalize_shop_chapa_payment' : 'finalize_chapa_payment';
-  const { data, error } = await admin.rpc(rpcName, {
-    p_tx_ref: txRef,
-    p_provider_status: providerData.status,
-    p_provider_amount: Number(providerData.amount),
-    p_provider_currency: providerData.currency,
-    p_provider_reference: providerData.reference || providerData.tx_ref || txRef,
-    p_provider_payload: providerData
-  });
-  if (error) throw error;
-  return data;
-}
