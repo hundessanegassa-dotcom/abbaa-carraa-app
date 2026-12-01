@@ -49,7 +49,7 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     platformCommission,
     totalCollection: prize + grossCommission,
     creatorRate: isAdmin ? 0 : commissionRate,
-    potentialReferralShare: netCommission * 0.50,
+    potentialReferralShare: (prize + grossCommission) * 0.10,
     platformRate: prize ? (platformCommission / prize) * 100 : 0,
     totalCommissionRate: commissionRate,
     charityRateOfCommission: isAdmin ? 2 : 0,
@@ -67,28 +67,18 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
  * commission), so its commission component is 20/120 of the paid amount.
  * The caller MUST establish referral attribution on the server.
  */
-export function calculateReferralCommission(contributionAmount, isReferred = false) {
-  const paidAmount = amount(contributionAmount, 'Contribution amount');
-  const grossCommission = paidAmount * (20 / 120);
-  const charityContribution = grossCommission * 0.02;
-  const netCommission = grossCommission - charityContribution;
-  const influencerCommission = isReferred ? netCommission * 0.50 : 0;
-  const platformCommission = netCommission - influencerCommission;
-
+export function calculateReferralCommission(contributionAmount, totalCommission = 0) {
+  const contribution = amount(contributionAmount, 'Referred contribution amount');
+  const grossCommission = amount(totalCommission, 'Available pool commission');
+  const referralCommission = contribution * 0.10;
   return {
-    contributionAmount: paidAmount,
     grossCommission,
-    charityContribution,
-    netCommission,
-    totalCommission: grossCommission,
-    influencerCommission,
-    platformCommission,
-    influencerRate: paidAmount ? (influencerCommission / paidAmount) * 100 : 0,
-    platformRate: paidAmount ? (platformCommission / paidAmount) * 100 : 0,
-    charityRateOfCommission: 2
+    referralCommission,
+    platformCommission: Math.max(0, grossCommission - referralCommission),
+    referralRate: 10,
+    contributionAmount: contribution
   };
 }
-
 /** Format the approved pool calculation for display. */
 export function formatCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none') {
   const calc = calculateCommission(targetAmount, isAdmin, programType, partnerRole);
