@@ -26,7 +26,6 @@ export default function PoolDetails() {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
-  const [paymentReference, setPaymentReference] = useState('');
   const [availableSeatsCount, setAvailableSeatsCount] = useState(0);
   const [language, setLanguage] = useState('en');
   
@@ -255,7 +254,6 @@ export default function PoolDetails() {
       setSelectedSeats(result.seat_numbers || seats);
       setShowSeatSelector(false);
       setShowPayment(true);
-      setPaymentReference('');
       setPaymentMethod('telebirr');
       toast.success('Seats reserved. Please transfer the exact amount and upload your proof.');
     } catch (error) {
@@ -333,7 +331,6 @@ export default function PoolDetails() {
           programType: 'regular',
           participantId,
           paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
-          reference: paymentReference.trim(),
           proofPath: fileName
         })
       });
@@ -487,9 +484,6 @@ export default function PoolDetails() {
                     <option value="telebirr">TeleBirr</option>
                     <option value="cbe">CBE Bank Transfer</option>
                   </select>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Transaction reference (if available)</label>
-                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} maxLength={120} placeholder="Enter TeleBirr or CBE transaction ID" className="w-full border rounded-lg px-3 py-2 mb-3" />
-                  
                   <div className="border-2 border-dashed rounded-lg p-4 text-center mb-4 hover:border-green-500 transition">
                     <input 
                       type="file" 
@@ -585,7 +579,6 @@ export default function PoolDetails() {
                       <div className="text-3xl mb-2">⏳</div>
                       <p className="font-semibold text-amber-900">Payment proof submitted — awaiting admin verification</p>
                       <p className="text-sm text-amber-800 mt-1">Your official downloadable PNG ticket will become available only after payment is verified.</p>
-                      <p className="text-xs text-amber-700 mt-2">Reference: {participantData.reference || 'Not provided'}</p>
                     </div>
                   )}
                   
