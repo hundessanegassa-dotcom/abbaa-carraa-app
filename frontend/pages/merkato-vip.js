@@ -112,6 +112,7 @@ export default function MerkatoVIP() {
   const [showTicket, setShowTicket] = useState(false);
   const [selectedTierId, setSelectedTierId] = useState(null);
   const [selectedTier, setSelectedTier] = useState(null);
+  const [selectedPoolId, setSelectedPoolId] = useState(null);
   const [participantId, setParticipantId] = useState(null);
   const [participantData, setParticipantData] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
@@ -183,7 +184,7 @@ export default function MerkatoVIP() {
         banner_url: pool.banner_url,
         category: 'merkato_vip',
         seat_inventory_kind: 'merkato',
-        seat_inventory_id: 'merkato_' + pool.tier,
+        seat_inventory_id: 'merkato_' + pool.tier + '_' + pool.id,
         tier: pool.tier,
         number_of_winners: pool.winner_count || 1
       }));
@@ -192,6 +193,12 @@ export default function MerkatoVIP() {
       console.error('Merkato pool loading failed:', e);
     }
   };
+
+  useEffect(() => {
+    if (!selectedTierId || !dbPools.length) return;
+    const pool = dbPools.find(item => item.seat_inventory_kind === 'merkato' && item.tier === selectedTierId);
+    if (pool?.id) setSelectedPoolId(pool.id);
+  }, [selectedTierId, dbPools]);
 
   const checkUser = async () => {
     setCheckingUser(true);
@@ -246,54 +253,59 @@ export default function MerkatoVIP() {
       router.push('/login');
       return;
     }
+    const pool = dbPools.find(item => item.seat_inventory_kind === 'merkato' && item.tier === tierId);
+    if (!pool?.id) {
+      toast.error('This Merkato pool is still loading. Please try again.');
+      fetchDbPools();
+      return;
+    }
+    setSelectedPoolId(pool.id);
     setSelectedTierId(tierId);
     setSelectedTier(MERKATO_TIERS[tierId]);
     setShowTiers(false);
     setShowSeats(true);
   };
 
-  const handleSeatsSelected = async ({ seats, totalAmount, seatCount, tier }) => {
-    const tierConfig = MERKATO_TIERS[tier];
+  const handleSeatsSelected = async ({ seats, tier }) => {
+    if (!selectedPoolId) {
+      toast.error('Merkato pool information is missing. Please reopen the pool.');
+      return;
+    }
     setLoading(true);
-    
+
     try {
-      const ticketNumber = `MK-${tier.toUpperCase()}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-      
-      const { data: participant, error } = await supabase
-        .from('merkato_vip_participants')
-        .insert({
-          user_id: user.id,
-          user_email: user.email,
-          user_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
-          tier: tier,
-          pool_type: tier,
-          seat_numbers: seats,
-          contribution_amount: totalAmount,
-          prize_amount: tierConfig?.prize || selectedTier?.prize || 1000000,
-          payment_status: 'pending',
-          ticket_number: ticketNumber,
-          status: 'active',
-          created_at: new Date().toISOString()
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+
+      const response = await fetch('/api/pools/reserve-merkato-seats', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          poolType: tier,
+          poolId: selectedPoolId,
+          seatNumbers: seats
         })
-        .select()
-        .single();
-      
-      if (error) throw error;
-      
-      setParticipantId(participant.id);
-      setSelectedSeats(seats);
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Could not reserve selected seats');
+      }
+
+      setParticipantId(result.participant_id);
+      setSelectedSeats(result.seat_numbers || seats);
       setShowSeats(false);
       setShowPayment(true);
-      
-      toast.success('Seats reserved! Please complete payment.');
-      
+      toast.success('Seats reserved. Please transfer the exact amount and upload your payment proof.');
     } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to reserve seats');
+      console.error('Merkato seat reservation failed:', error);
+      toast.error(error.message || 'Failed to reserve seats');
     } finally {
       setLoading(false);
     }
-  };
+  };;
 
   const compressImage = (file) => new Promise((resolve) => {
     const reader = new FileReader();
@@ -357,7 +369,7 @@ export default function MerkatoVIP() {
         body: JSON.stringify({
           programType: 'merkato',
           participantId,
-          paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          paymentMethod: ['cbe', 'bank_transfer'].includes(paymentMethod) ? 'bank_transfer' : 'telebirr',
           reference: paymentReference.trim(),
           proofPath: fileName
         })
@@ -551,13 +563,14 @@ export default function MerkatoVIP() {
           )}
 
           {/* Unified Theater Seat Selector */}
-          {showSeats && selectedTier && (
+          {showSeats && selectedTier && selectedPoolId && (
             <SeatSelector
               isOpen={showSeats}
               onClose={handleCloseSeats}
               onCancel={handleCloseSeats}
               programType="merkato"
               tierId={selectedTierId}
+              poolId={`merkato_${selectedTierId}_${selectedPoolId}`}
               entryFee={selectedTier.contribution}
               totalSeats={selectedTier.seats}
               maxSeats={5}
