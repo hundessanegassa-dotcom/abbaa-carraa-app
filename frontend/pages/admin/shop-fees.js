@@ -6,7 +6,6 @@ import { supabase } from '../../lib/supabase';
 export default function AdminShopFees() {
   const router=useRouter();
   const [session,setSession]=useState(null);
-  const [config,setConfig]=useState({trigger_rate:2,fee_rate:2});
   const [rows,setRows]=useState([]);
   const [loading,setLoading]=useState(true);
   const [saving,setSaving]=useState(false);
@@ -22,7 +21,7 @@ export default function AdminShopFees() {
     const cfgData=await cfg.json(); const ledgerData=await ledger.json();
     if(!cfg.ok) throw new Error(cfgData.error||'Could not load fee configuration');
     if(!ledger.ok) throw new Error(ledgerData.error||'Could not load fee ledger');
-    setConfig(cfgData); setRows(ledgerData.rows||[]);
+    setRows(ledgerData.rows||[]);
     setReferences(Object.fromEntries((ledgerData.rows||[]).map(row=>[row.shop_id,row.payment_reference||''])));
   };
 
@@ -38,20 +37,6 @@ export default function AdminShopFees() {
     }
     init(); return()=>{active=false;};
   },[router]);
-
-  const saveConfig=async()=>{
-    if(!session?.access_token)return;
-    setSaving(true);
-    try{
-      const response=await fetch('/api/admin/shop-fees/config',{
-        method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
-        body:JSON.stringify({triggerRate:Number(config.trigger_rate),feeRate:Number(config.fee_rate)})
-      });
-      const result=await response.json();if(!response.ok)throw new Error(result.error||'Save failed');
-      setConfig(result);alert('Shop fee rules saved.');
-    }catch(e){alert(e.message||'Could not save fee rules');}
-    finally{setSaving(false);}
-  };
 
   const verifyFee=async row=>{
     if(!session?.access_token)return;
@@ -79,17 +64,9 @@ export default function AdminShopFees() {
         </div>
         {error&&<p className="mt-4 p-3 rounded bg-red-50 text-red-700">{error}</p>}
         <section className="mt-6 bg-white border rounded-2xl p-6">
-          <h2 className="font-bold text-lg">Platform-controlled fee rules</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-            <label className="text-sm">Collection trigger (% of offer target)
-              <input type="number" min="0.01" max="100" step="0.01" value={config.trigger_rate} onChange={e=>setConfig(prev=>({...prev,trigger_rate:e.target.value}))} className="block w-full border rounded-lg px-3 py-2 mt-1"/>
-            </label>
-            <label className="text-sm">Platform fee (% of offer target)
-              <input type="number" min="0.01" max="100" step="0.01" value={config.fee_rate} onChange={e=>setConfig(prev=>({...prev,fee_rate:e.target.value}))} className="block w-full border rounded-lg px-3 py-2 mt-1"/>
-            </label>
-          </div>
-          <p className="text-xs text-slate-500 mt-3">Default: trigger at 2% of target and charge the full 2% of target. Shop owners cannot change these rates.</p>
-          <button onClick={saveConfig} disabled={saving} className="mt-4 rounded-lg bg-slate-900 text-white px-5 py-2 font-semibold disabled:opacity-50">{saving?'Saving…':'Save fee rules'}</button>
+          <h2 className="font-bold text-lg">Fixed independent-shop platform fee</h2>
+          <p className="text-slate-700 mt-3">The platform fee is <strong>2% of the shop's full collection target</strong>. It becomes due when verified collections reach <strong>2% of that same target</strong>.</p>
+          <p className="text-sm text-slate-600 mt-2">This rule is fixed and cannot be changed here. A shop may separately choose its own customer commission rate, or choose not to charge one.</p>
         </section>
         <section className="mt-8 bg-white border rounded-2xl p-6">
           <h2 className="font-bold text-lg">Fee ledger and shop reactivation</h2>
