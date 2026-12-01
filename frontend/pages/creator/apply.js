@@ -326,7 +326,6 @@ export default function CreatorApplication() {
           default_prize_amount: formData.prize_amount,
           default_entry_fee: formData.entry_fee,
           default_total_seats: formData.total_seats,
-          verification_status: 'pending',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         })
