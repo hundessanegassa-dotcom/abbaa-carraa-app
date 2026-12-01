@@ -357,6 +357,22 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
     EXECUTE format('GRANT SELECT ON TABLE public.%I TO authenticated', t);
+    IF t = 'regular_pool_participants' THEN
+      GRANT INSERT (
+        user_id, user_email, user_name, pool_id, pool_name, seat_numbers,
+        contribution_amount, prize_amount, ticket_number, created_at
+      ) ON public.regular_pool_participants TO authenticated;
+    ELSIF t = 'city_vip_participants' THEN
+      GRANT INSERT (
+        user_id, user_email, user_name, city, tier, pool_type, seat_numbers,
+        contribution_amount, prize_amount, ticket_number, created_at
+      ) ON public.city_vip_participants TO authenticated;
+    ELSE
+      GRANT INSERT (
+        user_id, user_email, user_name, tier, seat_numbers,
+        contribution_amount, prize_amount, ticket_number, created_at
+      ) ON public.merkato_vip_participants TO authenticated;
+    END IF;
     EXECUTE format(
       'CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))',
       t || '_select_own_or_admin', t
