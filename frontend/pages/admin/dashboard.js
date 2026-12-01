@@ -500,6 +500,23 @@ export default function AdminDashboard() {
     }
   }
 
+  async function configureTelegramWebhook() {
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/admin/telegram/setup-webhook', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Telegram setup failed');
+      toast.success('Telegram webhook configured successfully');
+    } catch (error) {
+      console.error('Telegram webhook setup failed:', error);
+      toast.error(error.message || 'Telegram webhook setup failed');
+    }
+  }
+
   async function loadAdminPaymentList(type) {
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
     if (sessionError || !session?.access_token) throw new Error('Please sign in again');
@@ -1850,6 +1867,15 @@ export default function AdminDashboard() {
       activeTab={activeTab}
       show3D={false}
     >
+      <div className="flex justify-end mb-4">
+        <button
+          type="button"
+          onClick={configureTelegramWebhook}
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+        >
+          Configure Telegram Login
+        </button>
+      </div>
       {/* Quick Stats - Pending Items Summary */}
       <div className="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-6 gap-3 mb-6">
         <div className="bg-yellow-50 rounded-xl p-3 text-center border border-yellow-200">
