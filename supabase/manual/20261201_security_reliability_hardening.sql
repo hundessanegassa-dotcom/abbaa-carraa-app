@@ -65,6 +65,8 @@ AS $$
 DECLARE
   v_pool_id uuid;
 BEGIN
+  PERFORM set_config('app.pool_aggregate_update', 'on', true);
+
   IF TG_OP = 'DELETE' THEN
     v_pool_id := OLD.pool_id;
   ELSE
@@ -300,27 +302,15 @@ WITH CHECK (id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
 
 -- Public pool discovery remains available; only approved owners/admins can mutate.
 ALTER TABLE public.pools ENABLE ROW LEVEL SECURITY;
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.pools FROM PUBLIC, anon;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.pools FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.pools TO anon, authenticated;
-GRANT INSERT, UPDATE, DELETE ON TABLE public.pools TO authenticated;
+GRANT UPDATE, DELETE ON TABLE public.pools TO authenticated;
 
 CREATE POLICY pools_public_read ON public.pools
 FOR SELECT TO anon, authenticated USING (true);
 
-CREATE POLICY pools_creator_or_admin_insert ON public.pools
-FOR INSERT TO authenticated
-WITH CHECK (
-  public.is_admin((SELECT auth.uid()))
-  OR (
-    created_by = (SELECT auth.uid())
-    AND EXISTS (
-      SELECT 1 FROM public.pool_creators pc
-      WHERE pc.user_id = (SELECT auth.uid())
-        AND pc.verification_status = 'approved'
-    )
-  )
-);
-
+-- Pool creation is performed by the authenticated server API using service role.
+-- Direct client INSERT is intentionally disabled.
 CREATE POLICY pools_creator_or_admin_update ON public.pools
 FOR UPDATE TO authenticated
 USING (
@@ -459,6 +449,34 @@ GRANT SELECT ON TABLE public.vip_seat_reservations TO authenticated;
 CREATE POLICY vip_reservations_select_own_or_admin ON public.vip_seat_reservations
 FOR SELECT TO authenticated
 USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+-- Only admins may change pool publication/settlement controls. The trusted
+-- contribution trigger uses a transaction-local flag solely for current_amount.
+CREATE OR REPLACE FUNCTION public.prevent_pool_control_tampering()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $
+BEGIN
+  IF NOT public.is_admin((SELECT auth.uid())) AND
+     current_setting('app.pool_aggregate_update', true) IS DISTINCT FROM 'on' AND (
+       NEW.status IS DISTINCT FROM OLD.status OR
+       NEW.lifecycle_status IS DISTINCT FROM OLD.lifecycle_status OR
+       NEW.is_featured IS DISTINCT FROM OLD.is_featured OR
+       NEW.winner_id IS DISTINCT FROM OLD.winner_id OR
+       NEW.admin_commission_rate IS DISTINCT FROM OLD.admin_commission_rate OR
+       NEW.current_amount IS DISTINCT FROM OLD.current_amount OR
+       NEW.created_by IS DISTINCT FROM OLD.created_by
+     ) THEN
+    RAISE EXCEPTION 'Only an administrator can change pool status, winner, featured, or accounting controls';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER protect_pool_control_fields
+BEFORE UPDATE ON public.pools
+FOR EACH ROW EXECUTE FUNCTION public.prevent_pool_control_tampering();
 
 -- Partner records: owner/admin access only; no public exposure of identity documents.
 DO $$
