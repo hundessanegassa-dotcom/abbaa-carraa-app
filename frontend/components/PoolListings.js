@@ -1,5 +1,5 @@
 // components/PoolListings.js - Full Pool Listings with Pagination, Filters & Advanced Features
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import PoolCard from './PoolCard';
 import PoolFilters from './PoolFilters';
@@ -19,7 +19,6 @@ export default function PoolListings({
   autoLoad = true
 }) {
   const [pools, setPools] = useState([]);
-  const [filteredPools, setFilteredPools] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
@@ -27,7 +26,6 @@ export default function PoolListings({
   const [totalPages, setTotalPages] = useState(0);
   const [totalPools, setTotalPools] = useState(0);
   const [viewMode, setViewMode] = useState('grid'); // grid, list, compact
-  const [filters, setFilters] = useState(initialFilters);
   const [sortBy, setSortBy] = useState('newest');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -54,141 +52,121 @@ export default function PoolListings({
   }, []);
 
   useEffect(() => {
-    if (autoLoad) {
-      fetchPools();
-    }
-  }, [filters, currentPage, sortBy]);
+    if (!autoLoad) return;
+    let cancelled = false;
 
-  // Intersection Observer for infinite scroll
-  useEffect(() => {
-    if (loadingMore) return;
-    
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && currentPage < totalPages) {
-          loadMorePools();
+    async function fetchPools() {
+      const isFirstPage = currentPage === 1;
+      if (isFirstPage) {
+        setLoading(true);
+        setError(null);
+        setPools([]);
+      } else {
+        setLoadingMore(true);
+      }
+
+      try {
+        // Fetch only fields needed by pool cards and filters; avoid transferring
+        // large/unused columns such as long descriptions or payment metadata.
+        const columns = [
+          'id', 'title', 'prize_name', 'prize_image', 'image_url', 'banner_url',
+          'entry_fee', 'contribution_amount', 'target_amount', 'current_amount',
+          'total_seats', 'required_collection', 'cash_equivalent_value',
+          'prize_fulfillment_date', 'number_of_winners', 'status', 'end_date',
+          'description', 'is_featured', 'created_at', 'category', 'city',
+          'participant_count', 'seat_inventory_kind', 'seat_inventory_id'
+        ].join(', ');
+
+        let query = supabase.from('pools').select(columns, { count: 'exact' });
+
+        if (selectedCategory !== 'all') query = query.eq('category', selectedCategory);
+        if (selectedCity !== 'all') query = query.eq('city', selectedCity);
+        if (selectedStatus !== 'all') query = query.eq('status', selectedStatus);
+        if (searchQuery.trim()) {
+          const safeSearch = searchQuery.trim().replace(/[,%()]/g, ' ');
+          query = query.or(`prize_name.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%`);
         }
-      },
-      { threshold: 0.1 }
-    );
 
-    if (lastElementRef.current) {
-      observer.observe(lastElementRef.current);
-    }
+        if (featuredFirst) query = query.order('is_featured', { ascending: false });
 
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, [currentPage, totalPages, loadingMore]);
-
-  async function fetchPools(reset = true) {
-    if (reset) {
-      setLoading(true);
-      setPools([]);
-    } else {
-      setLoadingMore(true);
-    }
-
-    try {
-      let query = supabase
-        .from('pools')
-        .select('*', { count: 'exact' });
-
-      // Apply filters
-      if (selectedCategory !== 'all') {
-        query = query.eq('category', selectedCategory);
-      }
-
-      if (selectedCity !== 'all') {
-        query = query.eq('city', selectedCity);
-      }
-
-      if (selectedStatus !== 'all') {
-        query = query.eq('status', selectedStatus);
-      }
-
-      // Search
-      if (searchQuery) {
-        query = query.or(`prize_name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`);
-      }
-
-      // Featured first
-      if (featuredFirst) {
-        query = query.order('is_featured', { ascending: false });
-      }
-
-      // Sort
-      switch (sortBy) {
-        case 'newest':
-          query = query.order('created_at', { ascending: false });
-          break;
-        case 'oldest':
-          query = query.order('created_at', { ascending: true });
-          break;
-        case 'prize_high':
-          query = query.order('target_amount', { ascending: false });
-          break;
-        case 'prize_low':
-          query = query.order('target_amount', { ascending: true });
-          break;
-        case 'popular':
-          query = query.order('participant_count', { ascending: false });
-          break;
-        case 'ending_soon':
-          query = query.order('end_date', { ascending: true });
-          break;
-        default:
-          query = query.order('created_at', { ascending: false });
-      }
-
-      // Pagination
-      const from = (currentPage - 1) * itemsPerPage;
-      const to = from + itemsPerPage - 1;
-      query = query.range(from, to);
-
-      const { data, error, count } = await query;
-
-      if (error) throw error;
-
-      // Calculate stats
-      if (reset) {
-        const { data: allData, error: statsError } = await supabase
-          .from('pools')
-          .select('status, is_featured');
-
-        if (!statsError && allData) {
-          const active = allData.filter(p => p.status === 'active').length;
-          const completed = allData.filter(p => p.status === 'completed').length;
-          const pending = allData.filter(p => p.status === 'pending').length;
-          const featured = allData.filter(p => p.is_featured).length;
-
-          setStats({
-            total: allData.length,
-            active,
-            completed,
-            pending,
-            featured
-          });
+        switch (sortBy) {
+          case 'oldest': query = query.order('created_at', { ascending: true }); break;
+          case 'prize_high': query = query.order('target_amount', { ascending: false }); break;
+          case 'prize_low': query = query.order('target_amount', { ascending: true }); break;
+          case 'popular': query = query.order('participant_count', { ascending: false }); break;
+          case 'ending_soon': query = query.order('end_date', { ascending: true }); break;
+          default: query = query.order('created_at', { ascending: false });
         }
+
+        const from = (currentPage - 1) * itemsPerPage;
+        const { data, error: queryError, count } = await query.range(from, from + itemsPerPage - 1);
+        if (queryError) throw queryError;
+        if (cancelled) return;
 
         setPools(data || []);
         setTotalPools(count || 0);
         setTotalPages(Math.ceil((count || 0) / itemsPerPage));
-      } else {
-        setPools(prev => [...prev, ...(data || [])]);
-      }
 
-    } catch (error) {
-      console.error('Error fetching pools:', error);
-      setError(error.message);
-      toast.error(language === 'am' ? 'ፑሎችን ማምጣት አልተቻለም' : 'Failed to load pools');
-    } finally {
-      setLoading(false);
-      setLoadingMore(false);
+        // Aggregate cards are secondary UI: fetch lightweight counts separately
+        // and never make the pool cards wait for a full-table download.
+        if (showStats && isFirstPage) {
+          const [total, active, completed, pending, featured] = await Promise.all([
+            supabase.from('pools').select('id', { count: 'exact', head: true }),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('is_featured', true)
+          ]);
+          if (!cancelled) {
+            setStats({
+              total: total.count || 0,
+              active: active.count || 0,
+              completed: completed.count || 0,
+              pending: pending.count || 0,
+              featured: featured.count || 0
+            });
+          }
+        }
+      } catch (fetchError) {
+        if (!cancelled) {
+          console.error('Error fetching pools:', fetchError);
+          setError(fetchError.message || 'Unable to load pools');
+          toast.error(language === 'am' ? 'ፑሎችን ማምጣት አልተቻለም' : 'Failed to load pools');
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
     }
-  }
+
+    fetchPools();
+    return () => { cancelled = true; };
+  }, [
+    autoLoad, currentPage, itemsPerPage, featuredFirst, sortBy,
+    selectedCategory, selectedCity, selectedStatus, searchQuery, showStats, language
+  ]);
+
+  // Intersection Observer for infinite scroll
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || loadingMore) return;
+    const node = lastElementRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && currentPage < totalPages && !loadingMore) {
+          setCurrentPage(page => page + 1);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(node);
+    observerRef.current = observer;
+    return () => observer.disconnect();
+  }, [currentPage, totalPages, loadingMore, pools.length]);
+
 
   const loadMorePools = () => {
     if (currentPage < totalPages && !loadingMore) {
@@ -197,25 +175,24 @@ export default function PoolListings({
   };
 
   const handleFilterChange = (newFilters) => {
-    setFilters(newFilters);
     setSelectedCategory(newFilters.category || 'all');
     setSelectedCity(newFilters.city || 'all');
     setSelectedStatus(newFilters.status || 'all');
     setSearchQuery(newFilters.search || '');
     setSortBy(newFilters.sort || 'newest');
     setCurrentPage(1);
-    fetchPools(true);
   };
 
   const handleSortChange = (newSort) => {
     setSortBy(newSort);
     setCurrentPage(1);
-    fetchPools(true);
   };
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    fetchPools(true);
+    setCurrentPage(1);
+    setError(null);
+    setIsRefreshing(true);
     setTimeout(() => setIsRefreshing(false), 1000);
   };
 
@@ -390,7 +367,6 @@ export default function PoolListings({
               setSelectedStatus('all');
               setSearchQuery('');
               setCurrentPage(1);
-              fetchPools(true);
             }}
             className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-xl font-semibold transition"
           >
@@ -446,7 +422,6 @@ export default function PoolListings({
           <button
             onClick={() => {
               setCurrentPage(prev => Math.max(1, prev - 1));
-              fetchPools(true);
             }}
             disabled={currentPage === 1}
             className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
@@ -473,8 +448,7 @@ export default function PoolListings({
                 key={pageNum}
                 onClick={() => {
                   setCurrentPage(pageNum);
-                  fetchPools(true);
-                }}
+                    }}
                 className={`px-4 py-2 rounded-lg transition ${
                   currentPage === pageNum
                     ? 'bg-green-600 text-white'
@@ -494,8 +468,7 @@ export default function PoolListings({
             <button
               onClick={() => {
                 setCurrentPage(totalPages);
-                fetchPools(true);
-              }}
+                          }}
               className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition"
             >
               {totalPages}
@@ -505,8 +478,7 @@ export default function PoolListings({
           <button
             onClick={() => {
               setCurrentPage(prev => Math.min(totalPages, prev + 1));
-              fetchPools(true);
-            }}
+                      }}
             disabled={currentPage === totalPages}
             className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
           >
