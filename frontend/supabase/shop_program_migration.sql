@@ -351,6 +351,20 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_shop_id::text, 0));
 
+  -- Remove expired unpaid ticket rows before reopening seats; the unique seat index
+  -- otherwise prevents a participant from reserving the same seat again.
+  delete from public.shop_tickets
+  where shop_id = p_shop_id and status = 'reserved'
+    and payment_status = 'pending'
+    and reserved_until is not null and reserved_until <= now();
+
+  delete from public.shop_participants sp
+  where sp.shop_id = p_shop_id
+    and not exists (
+      select 1 from public.shop_tickets t
+      where t.shop_id = sp.shop_id and t.user_id = sp.user_id
+    );
+
   update public.shop_seats
   set status = 'available', reserved_by = null, reserved_at = null,
       reserved_until = null, user_id = null, updated_at = now()
