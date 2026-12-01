@@ -68,24 +68,28 @@ export default function TelegramBotClient({ children }) {
         sessionStorage.setItem('telegram_init_data', webApp.initData);
         sessionStorage.setItem('telegram_user_id', user.id);
         
-        // ✅ Auto-login via API
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://abbaa-carraa-ethiopia.vercel.app';
-        fetch(`${appUrl}/api/auth/telegram`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            initData: webApp.initData,
-            user: user
+        // Verify Telegram's signed initData on the server, then establish a
+        // real Supabase Auth session through a one-time magic link.
+        const startedAt = Number(sessionStorage.getItem('telegram_auth_started_at') || 0);
+        if (!startedAt || Date.now() - startedAt > 5 * 60 * 1000) {
+          sessionStorage.setItem('telegram_auth_started_at', String(Date.now()));
+          fetch('/api/auth/telegram', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ initData: webApp.initData })
           })
-        })
-        .then(res => res.json())
-        .then(data => {
-          if (data.success) {
-            sessionStorage.setItem('telegram_session_token', data.sessionToken);
-            console.log('✅ Telegram user authenticated');
-          }
-        })
-        .catch(err => console.error('Telegram auth error:', err));
+          .then(async (response) => {
+            const data = await response.json();
+            if (!response.ok || !data.actionLink) {
+              throw new Error(data.error || 'Telegram authentication failed');
+            }
+            window.location.replace(data.actionLink);
+          })
+          .catch((error) => {
+            sessionStorage.removeItem('telegram_auth_started_at');
+            console.error('Telegram WebApp authentication failed:', error);
+          });
+        }
       }
       
       webApp.onEvent('themeChanged', () => {
