@@ -44,13 +44,25 @@ export default async function handler(req, res) {
   if (authError || !authData?.user) return res.status(401).json({ error: 'Invalid session' });
 
   const userId = authData.user.id;
-  const { data: adminRecord, error: adminError } = await supabaseAdmin
-    .from('admins').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
-  if (adminError) throw adminError;
-  if (!adminRecord) return res.status(403).json({ error: 'Administrator access required' });
-
   const object = extractObject(req.body?.documentUrl);
   if (!object) return res.status(400).json({ error: 'Unsupported document reference' });
+
+  const { data: storedObject, error: objectError } = await supabaseAdmin
+    .schema('storage').from('objects')
+    .select('owner')
+    .eq('bucket_id', object.bucket)
+    .eq('name', object.path)
+    .maybeSingle();
+  if (objectError) throw objectError;
+  if (!storedObject) return res.status(404).json({ error: 'Document unavailable' });
+
+  const isOwner = storedObject.owner === userId;
+  if (!isOwner) {
+    const { data: adminRecord, error: adminError } = await supabaseAdmin
+      .from('admins').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
+    if (adminError) throw adminError;
+    if (!adminRecord) return res.status(403).json({ error: 'Document access denied' });
+  }
 
   const { data, error } = await supabaseAdmin.storage
     .from(object.bucket)
