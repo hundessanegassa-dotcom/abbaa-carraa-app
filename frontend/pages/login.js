@@ -5,7 +5,6 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { useTelegram } from '../components/TelegramBotClient';
 import TelegramLoginButton from '../components/TelegramLoginButton';
 
 export default function Login() {
@@ -17,59 +16,6 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [partnerLoading, setPartnerLoading] = useState(false);
   
-  const { isInTelegram, user: telegramUser } = useTelegram();
-
-  // Check if already logged in via Telegram
-  useEffect(() => {
-    const sessionToken = sessionStorage.getItem('telegram_session_token');
-    if (sessionToken) {
-      const redirectPath = redirect || '/workspace';
-      router.push(redirectPath);
-      return;
-    }
-    
-    if (isInTelegram && telegramUser) {
-      handleTelegramLogin(telegramUser);
-    }
-  }, [isInTelegram, telegramUser]);
-
-  const handleTelegramLogin = async (telegramUser) => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/auth/telegram', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          telegram_id: telegramUser.id,
-          username: telegramUser.username,
-          first_name: telegramUser.first_name,
-          last_name: telegramUser.last_name,
-          init_data: sessionStorage.getItem('telegram_init_data')
-        })
-      });
-
-      const result = await response.json();
-      
-      if (result.success) {
-        sessionStorage.setItem('telegram_session_token', result.sessionToken);
-        toast.success(`Welcome ${telegramUser.first_name}! 🎉`);
-        
-        const redirectPath = redirect || 
-                           sessionStorage.getItem('redirectAfterLogin') || 
-                           '/dashboard';
-        sessionStorage.removeItem('redirectAfterLogin');
-        router.push(redirectPath);
-      } else {
-        throw new Error('Authentication failed');
-      }
-    } catch (error) {
-      console.error('Telegram login error:', error);
-      toast.error('Failed to login with Telegram');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleGoogleLogin = async () => {
     setLoading(true);
     
