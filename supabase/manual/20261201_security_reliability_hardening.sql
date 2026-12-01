@@ -661,6 +661,35 @@ CREATE TRIGGER sync_commission_amount_fields_before_write
 BEFORE INSERT OR UPDATE ON public.commissions
 FOR EACH ROW EXECUTE FUNCTION public.sync_commission_amount_fields();
 
+CREATE OR REPLACE FUNCTION public.ensure_agent_referral_code()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $agentcode$
+BEGIN
+  IF NEW.referral_code IS NULL OR btrim(NEW.referral_code) = '' THEN
+    LOOP
+      NEW.referral_code := substr(upper(replace(gen_random_uuid()::text,'-','')),1,8);
+      EXIT WHEN NOT EXISTS (
+        SELECT 1 FROM public.agents a WHERE a.referral_code=NEW.referral_code
+      );
+    END LOOP;
+  END IF;
+  RETURN NEW;
+END;
+$agentcode$;
+
+DROP TRIGGER IF EXISTS ensure_agent_referral_code_before_write ON public.agents;
+CREATE TRIGGER ensure_agent_referral_code_before_write
+BEFORE INSERT OR UPDATE OF referral_code ON public.agents
+FOR EACH ROW EXECUTE FUNCTION public.ensure_agent_referral_code();
+
+UPDATE public.agents
+SET referral_code=substr(upper(replace(gen_random_uuid()::text,'-','')),1,8)
+WHERE referral_code IS NULL OR btrim(referral_code)='';
+
+REVOKE ALL ON FUNCTION public.ensure_agent_referral_code() FROM PUBLIC, anon, authenticated;
+
 CREATE UNIQUE INDEX IF NOT EXISTS agents_referral_code_unique
   ON public.agents(referral_code)
   WHERE referral_code IS NOT NULL AND referral_code <> '';
