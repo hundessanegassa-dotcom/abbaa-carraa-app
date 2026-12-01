@@ -105,12 +105,7 @@ export default function VendorApply() {
       if (error) throw error;
 
       // Update profile
-      await supabase
-        .from('profiles')
-        .update({ user_type: 'vendor' })
-        .eq('id', user.id);
-
-      toast.success('Application submitted! Admin will review within 24-48 hours.');
+toast.success('Application submitted! Admin will review within 24-48 hours.');
       router.push('/vendor/dashboard');
     } catch (error) {
       console.error('Submit error:', error);
