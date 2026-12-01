@@ -232,7 +232,7 @@ begin
      or p_prize_value is null or p_prize_value <= 0
      or p_contribution_amount is null or p_contribution_amount <= 0
      or p_total_seats is null or p_total_seats < 1 or p_total_seats > 10000
-     or p_number_of_winners is null or p_number_of_winners < 1 or p_number_of_winners > p_total_seats
+     or p_number_of_winners is null or p_number_of_winners < 1 or p_number_of_winners > 50 or p_number_of_winners > p_total_seats
      or p_cash_equivalent_value is null or p_cash_equivalent_value <= 0
      or p_prize_fulfillment_date is null or p_prize_fulfillment_date < (now() at time zone 'Africa/Addis_Ababa')::date
      or coalesce(trim(p_agreement_version),'') = '' then
