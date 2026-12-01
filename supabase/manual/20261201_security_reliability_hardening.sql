@@ -1275,6 +1275,84 @@ FOR EACH ROW EXECUTE FUNCTION public.sync_vip_seat_payment_status();
 
 -- Admin verification is one atomic transaction: seat state, participant status,
 -- contribution ledger, pool total, and threshold fee trigger move together.
+-- A verified referred contribution creates a pending 10% agent commission.
+-- This is recorded once per source participant/payment, never for unverified proof.
+CREATE OR REPLACE FUNCTION public.record_agent_referral_commission(
+  p_customer_id uuid,
+  p_program_type text,
+  p_pool_id uuid,
+  p_amount numeric,
+  p_source_participant_id uuid,
+  p_city_code text DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $agentcommission$
+DECLARE
+  v_referral_id uuid;
+  v_agent_id uuid;
+  v_agent_user_id uuid;
+  v_referral_row_id uuid;
+BEGIN
+  IF p_customer_id IS NULL OR p_amount IS NULL OR p_amount <= 0
+     OR p_source_participant_id IS NULL
+     OR p_program_type NOT IN ('regular','city_vip','merkato_vip') THEN
+    RETURN;
+  END IF;
+
+  SELECT ar.id,ar.referral_record_id,ar.agent_id,a.user_id
+  INTO v_referral_row_id,v_referral_id,v_agent_id,v_agent_user_id
+  FROM public.agent_referrals ar
+  JOIN public.agents a ON a.id=ar.agent_id AND a.is_approved=true
+  WHERE ar.customer_id=p_customer_id
+    AND ar.is_active=true
+    AND ar.program_type IN ('all',p_program_type)
+    AND (ar.pool_id IS NULL OR ar.pool_id IS NOT DISTINCT FROM p_pool_id)
+    AND (ar.city_code IS NULL OR p_city_code IS NULL OR ar.city_code=p_city_code)
+  ORDER BY ar.assigned_at DESC
+  LIMIT 1
+  FOR UPDATE OF ar;
+
+  IF NOT FOUND OR v_agent_user_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.agent_referrals
+  SET first_contribution_amount=COALESCE(first_contribution_amount,p_amount),
+      total_contribution_amount=COALESCE(total_contribution_amount,0)+p_amount,
+      last_activity_at=NOW()
+  WHERE id=v_referral_row_id;
+
+  IF v_referral_id IS NOT NULL THEN
+    UPDATE public.referrals
+    SET status='confirmed',
+        amount=COALESCE(amount,0)+p_amount,
+        confirmed_at=COALESCE(confirmed_at,NOW())
+    WHERE id=v_referral_id;
+  END IF;
+
+  INSERT INTO public.commissions(
+    user_id,agent_id,pool_id,commission_amount,role,status,
+    participant_id,program_type,city_code,contribution_amount,
+    referral_id,source_participant_id,created_at
+  ) VALUES (
+    v_agent_user_id,v_agent_id,p_pool_id,ROUND(p_amount*0.10,2),'agent','pending',
+    p_customer_id,p_program_type,p_city_code,p_amount,
+    v_referral_id,p_source_participant_id,NOW()
+  )
+  ON CONFLICT (agent_id,program_type,source_participant_id)
+  WHERE agent_id IS NOT NULL AND source_participant_id IS NOT NULL
+  DO NOTHING;
+END;
+$agentcommission$;
+
+REVOKE ALL ON FUNCTION public.record_agent_referral_commission(uuid,text,uuid,numeric,uuid,text)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_agent_referral_commission(uuid,text,uuid,numeric,uuid,text)
+TO service_role;
+
 CREATE OR REPLACE FUNCTION public.verify_manual_pool_payment(
   p_program_type text,
   p_participant_id uuid,
@@ -1293,6 +1371,9 @@ DECLARE
   v_amount numeric;
   v_status text;
   v_updated integer;
+  v_city_name text;
+  v_city_code text;
+  v_program_code text;
 BEGIN
   IF p_program_type NOT IN ('regular','city','merkato')
      OR p_participant_id IS NULL OR p_admin_id IS NULL
@@ -1317,8 +1398,8 @@ BEGIN
     WHERE id=p_participant_id
     FOR UPDATE;
   ELSIF p_program_type='city' THEN
-    SELECT user_id,seat_numbers,contribution_amount,payment_status
-    INTO v_user_id,v_seats,v_amount,v_status
+    SELECT user_id,seat_numbers,contribution_amount,payment_status,city
+    INTO v_user_id,v_seats,v_amount,v_status,v_city_name
     FROM public.city_vip_participants
     WHERE id=p_participant_id
     FOR UPDATE;
@@ -1377,6 +1458,20 @@ BEGIN
     SET payment_status=CASE WHEN p_approved THEN 'verified' ELSE 'rejected' END,
         status=CASE WHEN p_approved THEN 'active' ELSE 'cancelled' END
     WHERE id=p_participant_id;
+  END IF;
+
+  IF p_approved THEN
+    v_program_code := CASE p_program_type
+      WHEN 'regular' THEN 'regular'
+      WHEN 'city' THEN 'city_vip'
+      ELSE 'merkato_vip'
+    END;
+    IF p_program_type='city' THEN
+      v_city_code := trim(both '-' from regexp_replace(lower(trim(v_city_name)), '[^a-z0-9]+', '-', 'g'));
+    END IF;
+    PERFORM public.record_agent_referral_commission(
+      v_user_id,v_program_code,v_pool_id,v_amount,p_participant_id,v_city_code
+    );
   END IF;
 
   INSERT INTO public.admin_notifications(type,title,message,reference_id)
