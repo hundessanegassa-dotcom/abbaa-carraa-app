@@ -691,7 +691,7 @@ WITH CHECK (
     SELECT 1 FROM public.agents a
     WHERE a.id = withdrawals.agent_id
       AND a.user_id = (SELECT auth.uid())
-      AND a.status = 'approved'
+      AND (a.is_approved = true OR a.status IN ('approved','active'))
   )
 );
 CREATE POLICY withdrawals_admin_update ON public.withdrawals
