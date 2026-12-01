@@ -656,7 +656,7 @@ begin
     raise exception 'Shop offer is not active';
   end if;
   if v_shop.platform_fee_status = 'due' then
-    raise exception 'Shop platform fee is due; verify the 2% fee before drawing';
+    raise exception 'Shop platform fee is due; verify the two-percent fee before drawing';
   end if;
 
   select count(*) into v_eligible_count
