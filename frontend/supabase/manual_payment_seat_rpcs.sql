@@ -11,6 +11,7 @@ alter table public.regular_pool_participants
   add column if not exists verified_by uuid references auth.users(id);
 
 alter table public.city_vip_participants
+  add column if not exists city_id text,
   add column if not exists payment_method text,
   add column if not exists verified_at timestamptz,
   add column if not exists verified_by uuid references auth.users(id);
@@ -20,6 +21,12 @@ alter table public.merkato_vip_participants
   add column if not exists payment_method text,
   add column if not exists verified_at timestamptz,
   add column if not exists verified_by uuid references auth.users(id);
+
+alter table public.city_vip_participants
+  drop constraint if exists city_vip_participants_tier_check;
+alter table public.city_vip_participants
+  add constraint city_vip_participants_tier_check
+  check (tier = any (array['silver','gold','platinum','diamond','royal','daily','weekly','monthly']::text[]));
 
 -- Merkato pools use daily/weekly/monthly, not City VIP's silver/gold/etc tiers.
 alter table public.merkato_vip_participants
@@ -32,6 +39,8 @@ create index if not exists regular_pool_participants_user_status_idx
   on public.regular_pool_participants(user_id, payment_status);
 create index if not exists city_vip_participants_city_tier_status_idx
   on public.city_vip_participants(city, tier, payment_status);
+create index if not exists city_vip_participants_city_id_period_idx
+  on public.city_vip_participants(city_id, pool_type, payment_status);
 create index if not exists merkato_vip_participants_tier_status_idx
   on public.merkato_vip_participants(tier, payment_status);
 create index if not exists merkato_vip_participants_pool_id_idx
@@ -308,10 +317,61 @@ begin
 end;
 $function$;
 
--- City VIP reservations use the same atomic seat-locking model as Regular and Merkato.
+-- Provision City VIP seat inventory from the active city configuration.
+create or replace function public.ensure_city_vip_seat_inventory(
+  p_city_id text,
+  p_pool_type text
+)
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_config public.city_vip_config%rowtype;
+  v_total_seats integer;
+  v_pool_id text;
+  v_inserted integer := 0;
+begin
+  if p_city_id is null or p_city_id !~ '^[a-z0-9-]{2,80}$'
+     or p_pool_type not in ('daily','weekly','monthly') then
+    raise exception 'Invalid City VIP inventory request';
+  end if;
+
+  select * into v_config
+  from public.city_vip_config
+  where city_id = p_city_id
+  for update;
+
+  if not found or v_config.is_active is not true then
+    raise exception 'City VIP is not active for this city';
+  end if;
+  if (p_pool_type = 'daily' and v_config.daily_pool_enabled is not true)
+     or (p_pool_type = 'weekly' and v_config.weekly_pool_enabled is not true)
+     or (p_pool_type = 'monthly' and v_config.monthly_pool_enabled is not true) then
+    raise exception 'This City VIP period is disabled';
+  end if;
+
+  v_total_seats := v_config.total_seats;
+  if v_total_seats is null or v_total_seats < 1 or v_total_seats > 10000 then
+    raise exception 'Invalid City VIP seat count';
+  end if;
+
+  v_pool_id := 'city_' || p_city_id || '_' || p_pool_type;
+  insert into public.city_vip_seats(pool_id, seat_number, status)
+  select v_pool_id, n, 'available'
+  from generate_series(1, v_total_seats) as n
+  on conflict (pool_id, seat_number) do nothing;
+
+  get diagnostics v_inserted = row_count;
+  return v_inserted;
+end;
+$function$;
+
+-- Reserve City VIP seats atomically and create the participant in the selected period.
 create or replace function public.reserve_city_vip_seats(
-  p_city text,
-  p_tier text,
+  p_city_id text,
+  p_pool_type text,
   p_user_id uuid,
   p_seat_numbers integer[]
 )
@@ -321,6 +381,7 @@ security definer
 set search_path = pg_catalog, public
 as $function$
 declare
+  v_config public.city_vip_config%rowtype;
   v_email text;
   v_full_name text;
   v_total_seats integer;
@@ -333,38 +394,55 @@ declare
   v_reserved integer;
   v_seat_count integer;
 begin
-  if p_user_id is null or p_city is null or length(trim(p_city)) < 2
-     or length(trim(p_city)) > 100
-     or p_tier not in ('silver','gold','platinum','diamond','royal')
-     or p_seat_numbers is null then
+  if p_user_id is null or p_city_id is null or p_city_id !~ '^[a-z0-9-]{2,80}$'
+     or p_pool_type not in ('daily','weekly','monthly') or p_seat_numbers is null then
     raise exception 'Invalid City VIP reservation request';
   end if;
 
   v_seat_count := cardinality(p_seat_numbers);
-  if v_seat_count < 1 or v_seat_count > 5
+  if v_seat_count < 1 or v_seat_count > 50
      or (select count(distinct x) from unnest(p_seat_numbers) as x) <> v_seat_count
      or exists (select 1 from unnest(p_seat_numbers) as x where x < 1) then
-    raise exception 'Choose between 1 and 5 unique positive City VIP seats';
+    raise exception 'Choose between 1 and 50 unique positive City VIP seats';
   end if;
 
-  select contribution, prize, seats
-    into v_contribution, v_prize, v_total_seats
-  from (values
-    ('silver',100::numeric,100000::numeric,1200),
-    ('gold',500::numeric,500000::numeric,1200),
-    ('platinum',1000::numeric,2000000::numeric,2400),
-    ('diamond',2500::numeric,5000000::numeric,2400),
-    ('royal',5000::numeric,10000000::numeric,2400)
-  ) as tiers(tier, contribution, prize, seats)
-  where tiers.tier = p_tier;
+  select * into v_config
+  from public.city_vip_config
+  where city_id = p_city_id
+  for update;
 
-  if v_total_seats is null or exists (select 1 from unnest(p_seat_numbers) as x where x > v_total_seats) then
+  if not found or v_config.is_active is not true then
+    raise exception 'City VIP is not active for this city';
+  end if;
+  if (p_pool_type = 'daily' and v_config.daily_pool_enabled is not true)
+     or (p_pool_type = 'weekly' and v_config.weekly_pool_enabled is not true)
+     or (p_pool_type = 'monthly' and v_config.monthly_pool_enabled is not true) then
+    raise exception 'This City VIP period is disabled';
+  end if;
+
+  v_total_seats := v_config.total_seats;
+  v_contribution := case p_pool_type
+    when 'daily' then v_config.daily_entry
+    when 'weekly' then v_config.weekly_entry
+    else v_config.monthly_entry
+  end;
+  v_prize := case p_pool_type
+    when 'daily' then v_config.daily_prize
+    when 'weekly' then v_config.weekly_prize
+    else v_config.monthly_prize
+  end;
+
+  if v_total_seats is null or v_total_seats < 1
+     or exists (select 1 from unnest(p_seat_numbers) as x where x > v_total_seats) then
     raise exception 'One or more City VIP seats are not available';
   end if;
+  if v_contribution is null or v_contribution <= 0 or v_prize is null or v_prize <= 0 then
+    raise exception 'City VIP entry amount or prize is not configured';
+  end if;
 
-  v_pool_id := 'city_' || lower(trim(p_city)) || '_' || p_tier;
-
+  v_pool_id := 'city_' || p_city_id || '_' || p_pool_type;
   perform pg_advisory_xact_lock(hashtextextended(v_pool_id, 0));
+  perform public.ensure_city_vip_seat_inventory(p_city_id, p_pool_type);
 
   select email, full_name into v_email, v_full_name
   from public.profiles where id = p_user_id;
@@ -372,30 +450,16 @@ begin
     raise exception 'Participant profile was not found';
   end if;
 
-  insert into public.city_vip_seats(pool_id, seat_number, status)
-  select v_pool_id, n, 'available'
-  from generate_series(1, v_total_seats) as n
-  on conflict (pool_id, seat_number) do nothing;
+  update public.city_vip_seats
+  set status = 'available', user_id = null, reserved_by = null,
+      reserved_at = null, reserved_until = null
+  where pool_id = v_pool_id and status = 'reserved'
+    and reserved_until is not null and reserved_until <= now();
 
   update public.city_vip_seats
-  set status = 'available',
-      user_id = null,
-      reserved_by = null,
-      reserved_at = null,
-      reserved_until = null
-  where pool_id = v_pool_id
-    and status = 'reserved'
-    and reserved_until is not null
-    and reserved_until <= now();
-
-  update public.city_vip_seats
-  set status = 'reserved',
-      user_id = p_user_id,
-      reserved_by = p_user_id,
-      reserved_at = now(),
-      reserved_until = now() + interval '10 minutes'
-  where pool_id = v_pool_id
-    and seat_number = any(p_seat_numbers)
+  set status = 'reserved', user_id = p_user_id, reserved_by = p_user_id,
+      reserved_at = now(), reserved_until = now() + interval '10 minutes'
+  where pool_id = v_pool_id and seat_number = any(p_seat_numbers)
     and (
       status = 'available'
       or (status = 'reserved' and reserved_by = p_user_id
@@ -408,16 +472,16 @@ begin
   end if;
 
   v_amount := v_contribution * v_seat_count;
-  v_ticket_number := 'CT-' || upper(p_tier) || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 12);
+  v_ticket_number := 'CITY-' || upper(p_pool_type) || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 12);
 
   insert into public.city_vip_participants(
-    user_id, user_email, user_name, city, tier, pool_type, seat_numbers,
-    contribution_amount, prize_amount, payment_status, ticket_number, status
+    user_id, user_email, user_name, city, city_id, tier, pool_type,
+    seat_numbers, contribution_amount, prize_amount, payment_status, ticket_number, status
   )
   values (
     p_user_id, v_email, coalesce(v_full_name, split_part(v_email, '@', 1)),
-    trim(p_city), p_tier, p_tier, p_seat_numbers,
-    v_amount, v_prize, 'pending', v_ticket_number, 'active'
+    v_config.city_name, p_city_id, p_pool_type, p_pool_type,
+    p_seat_numbers, v_amount, v_prize, 'pending', v_ticket_number, 'active'
   )
   returning id into v_participant_id;
 
@@ -467,7 +531,7 @@ begin
     where id = p_participant_id and user_id = p_user_id
     for update;
   elsif p_program_type = 'city' then
-    select payment_status, city, tier, seat_numbers into v_status, v_city, v_tier, v_seats
+    select payment_status, city_id, pool_type, seat_numbers into v_status, v_city_id, v_pool_type, v_seats
     from public.city_vip_participants
     where id = p_participant_id and user_id = p_user_id
     for update;
@@ -519,7 +583,7 @@ begin
     where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text and seat_number = any(v_seats) and reserved_by = p_user_id and status = 'reserved';
 
   elsif p_program_type = 'city' then
-    v_city_pool_id := 'city_' || lower(trim(v_city)) || '_' || v_tier;
+    v_city_pool_id := 'city_' || v_city_id || '_' || v_pool_type;
     select count(*) into v_reserved
     from public.city_vip_seats
     where pool_id = v_city_pool_id
@@ -579,7 +643,8 @@ declare
   v_pool_id uuid;
   v_tier text;
   v_merkato_pool_id uuid;
-  v_city text;
+  v_city_id text;
+  v_pool_type text;
   v_city_pool_id text;
   v_seats integer[];
   v_status text;
@@ -599,8 +664,8 @@ begin
     where id = p_participant_id
     for update;
   elsif p_program_type = 'city' then
-    select user_id, city, tier, seat_numbers, payment_status, contribution_amount
-      into v_user_id, v_city, v_tier, v_seats, v_status, v_amount
+    select user_id, city_id, pool_type, seat_numbers, payment_status, contribution_amount
+      into v_user_id, v_city_id, v_pool_type, v_seats, v_status, v_amount
     from public.city_vip_participants
     where id = p_participant_id
     for update;
@@ -684,7 +749,7 @@ begin
     where id = p_participant_id;
 
   else
-    v_city_pool_id := 'city_' || lower(trim(v_city)) || '_' || v_tier;
+    v_city_pool_id := 'city_' || v_city_id || '_' || v_pool_type;
     if p_approved then
       update public.city_vip_seats
       set status = 'taken', user_id = v_user_id, reserved_by = null,
@@ -719,6 +784,7 @@ $function$;
 revoke all on function public.ensure_merkato_vip_seat_inventory(uuid) from public, anon, authenticated;
 revoke all on function public.reserve_regular_pool_seats(uuid, uuid, integer[]) from public, anon, authenticated;
 revoke all on function public.reserve_merkato_vip_seats(uuid, text, uuid, integer[]) from public, anon, authenticated;
+revoke all on function public.ensure_city_vip_seat_inventory(text, text) from public, anon, authenticated;
 revoke all on function public.reserve_city_vip_seats(text, text, uuid, integer[]) from public, anon, authenticated;
 revoke all on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function public.verify_manual_pool_payment(text, uuid, uuid, boolean) from public, anon, authenticated;
@@ -726,6 +792,7 @@ revoke all on function public.verify_manual_pool_payment(text, uuid, uuid, boole
 grant execute on function public.ensure_merkato_vip_seat_inventory(uuid) to service_role;
 grant execute on function public.reserve_regular_pool_seats(uuid, uuid, integer[]) to service_role;
 grant execute on function public.reserve_merkato_vip_seats(uuid, text, uuid, integer[]) to service_role;
+grant execute on function public.ensure_city_vip_seat_inventory(text, text) to service_role;
 grant execute on function public.reserve_city_vip_seats(text, text, uuid, integer[]) to service_role;
 grant execute on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text) to service_role;
 grant execute on function public.verify_manual_pool_payment(text, uuid, uuid, boolean) to service_role;
