@@ -68,8 +68,6 @@ export default function Login() {
         if (!acceptance.ok) throw new Error('Your agreement acceptance could not be saved. Please try again.');
         const { error: profileAgreementError } = await supabase.from('profiles').update({
           agreement_accepted: true,
-          agreement_accepted_at: new Date().toISOString(),
-          agreement_version: '1.1-draft-2026-11-30',
           updated_at: new Date().toISOString()
         }).eq('id', data.user.id);
         if (profileAgreementError) throw profileAgreementError;
