@@ -11,7 +11,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog, public, auth
-as $
+as $function$
 begin
   if auth.uid() is not null
      and new.id = auth.uid()
@@ -21,7 +21,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists prevent_profile_privilege_assignment on public.profiles;
 create trigger prevent_profile_privilege_assignment
