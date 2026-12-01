@@ -445,14 +445,30 @@ export default function AdminDashboard() {
         supabase.from('organizations').select('*'),
         supabase.from('pools').select('*'),
         supabase.from('contributions').select('amount, status'),
-        supabase.from('commissions').select('commission_amount, status')
+        supabase.from('commissions').select('commission_amount, status'),
+        supabase.from('platform_fees').select('fee_amount, collection_status')
       ]);
       
       const total_volume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-      const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const platform_revenue = total_volume * 0.10;
-      const charity_total = total_volume * 0.02;
+      const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
+      const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
+      const completedAdminPools = (poolsData || []).filter(p =>
+        Number(p.admin_commission_rate || 0) > 0 &&
+        (p.status === 'completed' || p.lifecycle_status === 'completed')
+      );
+      const charity_total = completedAdminPools.reduce((sum, p) => {
+        const gross = Number(p.gross_commission_amount ?? (Number(p.target_amount || 0) * 0.20));
+        return sum + Number(p.charity_amount ?? (gross * 0.02));
+      }, 0);
+      const adminPoolNetCommission = completedAdminPools.reduce((sum, p) => {
+        const gross = Number(p.gross_commission_amount ?? (Number(p.target_amount || 0) * 0.20));
+        const charity = Number(p.charity_amount ?? (gross * 0.02));
+        return sum + Number(p.net_commission_amount ?? (gross - charity));
+      }, 0);
+      const paidShopFees = (platformFeesData || [])
+        .filter(f => ['paid','collected'].includes(f.collection_status))
+        .reduce((sum, f) => sum + Number(f.fee_amount || 0), 0);
+      const platform_revenue = adminPoolNetCommission + paidShopFees;
       
       if (!isMounted.current) return;
       setStats(prev => ({
@@ -1897,9 +1913,9 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-lg mb-4">💰 Financial Summary</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Total Volume:</span><span className="font-bold">ETB {stats.total_volume.toLocaleString()}</span></div>
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Platform Revenue (10%):</span><span className="font-bold text-blue-600">ETB {stats.platform_revenue.toLocaleString()}</span></div>
+                  <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Platform Revenue (admin commission + paid shop fees):</span><span className="font-bold text-blue-600">ETB {stats.platform_revenue.toLocaleString()}</span></div>
                   <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Commission Paid:</span><span className="font-bold text-yellow-600">ETB {stats.total_commission_paid.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">Charity Fund (2%):</span><span className="font-bold text-pink-600">ETB {Math.floor(stats.charity_total).toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">Charity (2% of admin commission):</span><span className="font-bold text-pink-600">ETB {Math.floor(stats.charity_total).toLocaleString()}</span></div>
                 </div>
               </div>
               
