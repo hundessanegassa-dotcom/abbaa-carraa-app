@@ -1,13 +1,11 @@
 // components/TelegramLoginButton.js
 import { useState } from 'react';
-import { useRouter } from 'next/router';
 import toast from 'react-hot-toast';
 import { useTelegram } from './TelegramBotClient';
 
 export default function TelegramLoginButton({ onSuccess, onError, className }) {
   const [loading, setLoading] = useState(false);
   const { isInTelegram, user } = useTelegram();
-  const router = useRouter();
 
   // ✅ CORRECT BOT USERNAME
   const BOT_USERNAME = 'abaa_carraa_ethiopia_bot';
@@ -17,53 +15,25 @@ export default function TelegramLoginButton({ onSuccess, onError, className }) {
     
     try {
       if (isInTelegram && user) {
+        const initData = sessionStorage.getItem('telegram_init_data');
+        if (!initData) throw new Error('Telegram did not provide a signed login payload');
+
         const response = await fetch('/api/auth/telegram', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            telegram_id: user.id,
-            username: user.username,
-            first_name: user.first_name,
-            last_name: user.last_name,
-            init_data: sessionStorage.getItem('telegram_init_data')
-          })
+          body: JSON.stringify({ initData })
         });
-
         const result = await response.json();
-        
-        if (result.success) {
-          sessionStorage.setItem('telegram_session_token', result.sessionToken);
-          toast.success(`Welcome ${user.first_name}! 🎉`);
-          
-          const redirectPath = sessionStorage.getItem('redirectAfterLogin') || '/dashboard';
-          sessionStorage.removeItem('redirectAfterLogin');
-          router.push(redirectPath);
-          
-          if (onSuccess) onSuccess(result);
-        } else {
-          throw new Error('Authentication failed');
+        if (!response.ok || !result.actionLink) {
+          throw new Error(result.error || 'Telegram authentication failed');
         }
+
+        if (onSuccess) onSuccess(result);
+        window.location.assign(result.actionLink);
       } else {
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://abbaa-carraa-ethiopia.vercel.app';
-        const currentPath = window.location.pathname;
-        sessionStorage.setItem('redirectAfterLogin', currentPath);
-        
-        // ✅ Open the CORRECT bot with login payload
+        sessionStorage.setItem('redirectAfterLogin', window.location.pathname + window.location.search);
         window.open(`https://t.me/${BOT_USERNAME}?start=login`, '_blank');
-        
-        toast.info('Please login in the Telegram bot and click "Return to App"');
-        
-        const checkLogin = setInterval(() => {
-          const sessionToken = sessionStorage.getItem('telegram_session_token');
-          if (sessionToken) {
-            clearInterval(checkLogin);
-            const redirectPath = sessionStorage.getItem('redirectAfterLogin') || '/dashboard';
-            router.push(redirectPath);
-            if (onSuccess) onSuccess();
-          }
-        }, 2000);
-        
-        setTimeout(() => clearInterval(checkLogin), 300000);
+        toast.info('Complete the login in Telegram, then choose “Return to App”.');
       }
     } catch (error) {
       console.error('Telegram login error:', error);
