@@ -189,6 +189,7 @@ begin
   elsif tg_table_name = 'merkato_vip_participants' then
     v_program_type := 'merkato_vip';
     v_pool_id := null;
+    v_program_pool_id := new.pool_id;
   else
     return new;
   end if;
