@@ -266,13 +266,10 @@ export default function MerkatoVIP() {
           user_email: user.email,
           user_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
           tier: tier,
-          pool_type: tier,
           seat_numbers: seats,
           contribution_amount: totalAmount,
           prize_amount: tierConfig?.prize || selectedTier?.prize || 1000000,
-          payment_status: 'pending',
           ticket_number: ticketNumber,
-          status: 'active',
           created_at: new Date().toISOString()
         })
         .select()
