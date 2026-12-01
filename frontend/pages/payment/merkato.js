@@ -87,7 +87,7 @@ export default function MerkatoPayment() {
         body: JSON.stringify({
           programType: 'merkato',
           participantId: participant,
-          paymentMethod: paymentSubmission.paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          paymentMethod: ['cbe', 'bank_transfer'].includes(paymentSubmission.paymentMethod) ? 'bank_transfer' : 'telebirr',
           proofPath: paymentSubmission.paymentProofPath
         })
       });
