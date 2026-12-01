@@ -300,8 +300,7 @@ export default function CityVip() {
         body: JSON.stringify({
           programType: 'city',
           participantId,
-          paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
-          reference: paymentReference?.trim() || null,
+          paymentMethod: 'telebirr',
           proofPath: fileName
         })
       });
