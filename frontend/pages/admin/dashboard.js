@@ -1008,34 +1008,22 @@ export default function AdminDashboard() {
             .eq('pool_id', poolId);
         }
         
-        await supabase
+        const { error: contributionError } = await supabase
           .from('contributions')
-          .insert({ 
-            user_id: userId, 
-            pool_id: poolId, 
-            amount: amount, 
-            status: 'completed', 
-            payment_method: 'bank_transfer', 
-            seat_numbers: seatNumbers, 
-            created_at: new Date().toISOString() 
+          .insert({
+            user_id: userId,
+            pool_id: poolId,
+            amount,
+            status: 'completed',
+            created_at: new Date().toISOString()
           });
-        
-        const { data: pool } = await supabase
-          .from('pools')
-          .select('current_amount')
-          .eq('id', poolId)
-          .single();
-        
-        await supabase
-          .from('pools')
-          .update({ current_amount: (pool?.current_amount || 0) + amount })
-          .eq('id', poolId);
+        if (contributionError) throw contributionError;
         
         toast.success('✅ Payment approved! Seats confirmed.', { id: toastId });
       } else {
         await supabase
           .from('bank_transfers')
-          .update({ status: 'rejected', rejected_at: new Date().toISOString() })
+          .update({ status: 'rejected' })
           .eq('id', transferId);
         
         if (seatNumbers && seatNumbers.length > 0) {
