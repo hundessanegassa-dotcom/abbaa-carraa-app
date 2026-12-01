@@ -614,6 +614,11 @@ GRANT SELECT ON TABLE public.commissions TO authenticated;
 CREATE POLICY commissions_select_owner_admin ON public.commissions
 FOR SELECT TO authenticated
 USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+GRANT UPDATE ON TABLE public.commissions TO authenticated;
+CREATE POLICY commissions_admin_update ON public.commissions
+FOR UPDATE TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
 
 ALTER TABLE public.platform_fees ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.platform_fees FROM PUBLIC, anon, authenticated;
@@ -628,6 +633,11 @@ USING (
       AND pc.user_id = (SELECT auth.uid())
   )
 );
+GRANT UPDATE ON TABLE public.platform_fees TO authenticated;
+CREATE POLICY platform_fees_admin_update ON public.platform_fees
+FOR UPDATE TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
 
 ALTER TABLE public.platform_earnings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.platform_earnings FROM PUBLIC, anon, authenticated;
