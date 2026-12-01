@@ -635,7 +635,31 @@ ALTER TABLE public.commissions
   ADD COLUMN IF NOT EXISTS city_code text,
   ADD COLUMN IF NOT EXISTS contribution_amount numeric,
   ADD COLUMN IF NOT EXISTS referral_id uuid REFERENCES public.referrals(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS source_participant_id uuid;
+  ADD COLUMN IF NOT EXISTS source_participant_id uuid,
+  ADD COLUMN IF NOT EXISTS amount numeric,
+  ADD COLUMN IF NOT EXISTS net_amount numeric,
+  ADD COLUMN IF NOT EXISTS commission_type text,
+  ADD COLUMN IF NOT EXISTS vendor_id uuid REFERENCES public.vendors(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS organization_id uuid REFERENCES public.organizations(id) ON DELETE SET NULL;
+
+CREATE OR REPLACE FUNCTION public.sync_commission_amount_fields()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $commissionfields$
+BEGIN
+  NEW.commission_amount := COALESCE(NEW.commission_amount,NEW.amount,0);
+  NEW.amount := COALESCE(NEW.amount,NEW.commission_amount,0);
+  NEW.net_amount := COALESCE(NEW.net_amount,NEW.commission_amount,NEW.amount,0);
+  NEW.commission_type := COALESCE(NEW.commission_type,NEW.role,'agent');
+  RETURN NEW;
+END;
+$commissionfields$;
+
+DROP TRIGGER IF EXISTS sync_commission_amount_fields_before_write ON public.commissions;
+CREATE TRIGGER sync_commission_amount_fields_before_write
+BEFORE INSERT OR UPDATE ON public.commissions
+FOR EACH ROW EXECUTE FUNCTION public.sync_commission_amount_fields();
 
 CREATE UNIQUE INDEX IF NOT EXISTS agents_referral_code_unique
   ON public.agents(referral_code)
