@@ -196,15 +196,13 @@ export default function Listings() {
     <NoSSR>
       <>
         <Head>
-          <title>{language === 'am' ? 'መደበኛ የእጣ መደቦች' : 'Regular Prize Pools'} - Abbaa Carraa</title>
+          <title>{'Regular Prize Pools'} - Abbaa Carraa</title>
           <meta name="description" content="Win cars, houses, machinery, electronics and more through community savings pools" />
         </Head>
 
         <DashboardLayout
-          title={language === 'am' ? '🏊 መደበኛ የእጣ መደቦች' : '🏊 Regular Prize Pools'}
-          subtitle={language === 'am' 
-            ? 'መኪና፣ ቤት፣ ማሽነሪ እና ኤሌክትሮኒክስ ለማሸነፍ ይቀላቀሉ' 
-            : 'Win Cars, Houses, Machinery & Electronics'}
+          title={'🏊 Regular Prize Pools'}
+          subtitle={'Win Cars, Houses, Machinery & Electronics'}
           icon="🏊"
           bgGradient="from-green-600 to-teal-500"
           user={user}
@@ -242,7 +240,7 @@ export default function Listings() {
             <div className="flex-1 max-w-sm">
               <input
                 type="text"
-                placeholder={language === 'am' ? '🔍 ፑሎችን ፈልግ...' : '🔍 Search pools...'}
+                placeholder={'🔍 Search pools...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full border rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-green-500"
@@ -252,37 +250,37 @@ export default function Listings() {
 
           <div className="flex flex-wrap items-center gap-3 mb-6">
             <span className="text-sm font-medium text-gray-600">
-              {language === 'am' ? 'ምድብ:' : 'Category:'}
+              {'Category:'}
             </span>
             <select
               value={filters.category}
               onChange={(e) => setFilters({ ...filters, category: e.target.value })}
               className="border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-green-500"
             >
-              <option value="all">{language === 'am' ? 'ሁሉም' : 'All'}</option>
+              <option value="all">{'All'}</option>
               {categories.filter(c => c !== 'all').map(cat => (
                 <option key={cat} value={cat}>{cat}</option>
               ))}
             </select>
 
             <span className="text-sm font-medium text-gray-600 ml-4">
-              {language === 'am' ? 'ደርድር:' : 'Sort:'}
+              {'Sort:'}
             </span>
             <select
               value={filters.sort}
               onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
               className="border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-green-500"
             >
-              <option value="newest">{language === 'am' ? 'አዲስ' : 'Newest'}</option>
-              <option value="oldest">{language === 'am' ? 'አሮጌ' : 'Oldest'}</option>
-              <option value="prize_high">{language === 'am' ? 'ሽልማት ከፍተኛ' : 'Prize: High'}</option>
-              <option value="prize_low">{language === 'am' ? 'ሽልማት ዝቅተኛ' : 'Prize: Low'}</option>
-              <option value="popular">{language === 'am' ? 'ታዋቂ' : 'Popular'}</option>
+              <option value="newest">{'Newest'}</option>
+              <option value="oldest">{'Oldest'}</option>
+              <option value="prize_high">{'Prize: High'}</option>
+              <option value="prize_low">{'Prize: Low'}</option>
+              <option value="popular">{'Popular'}</option>
             </select>
 
             <span className="text-sm text-gray-500 ml-auto">
-              {filteredPools.length} {language === 'am' ? 'ፑሎች' : 'pools'}
-              {searchTerm && ` (${language === 'am' ? 'ተገኘ' : 'found'})`}
+              {filteredPools.length} {'pools'}
+              {searchTerm && ` (${'found'})`}
             </span>
           </div>
 
@@ -303,7 +301,7 @@ export default function Listings() {
               <div className="text-center py-16 bg-white rounded-2xl shadow-md">
                 <div className="text-6xl mb-4">🏊</div>
                 <h3 className="text-xl font-semibold text-gray-600">
-                  {language === 'am' ? 'ምንም ፑሎች የሉም' : 'No pools available'}
+                  {'No pools available'}
                 </h3>
                 <p className="text-gray-400 mt-2">
                   {language === 'am' 
@@ -315,14 +313,14 @@ export default function Listings() {
                     onClick={() => setSearchTerm('')}
                     className="mt-4 text-green-600 hover:text-green-700 font-medium"
                   >
-                    {language === 'am' ? 'ፍለጋን አጽዳ' : 'Clear search'}
+                    {'Clear search'}
                   </button>
                 )}
                 <button
                   onClick={loadPools}
                   className="mt-4 ml-4 bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-semibold transition"
                 >
-                  🔄 {language === 'am' ? 'እንደገና ይሞክሩ' : 'Try Again'}
+                  🔄 {'Try Again'}
                 </button>
               </div>
             ) : viewMode === 'grid' ? (
@@ -380,7 +378,7 @@ export default function Listings() {
                           </div>
                           
                           <Link href={`/pools/${pool.id}`} className="mt-3 bg-white text-green-700 hover:bg-gray-100 text-center py-2.5 rounded-lg font-semibold text-sm transition transform hover:scale-105 active:scale-95 shadow-md">
-                            {language === 'am' ? '🎯 ይቀላቀሉ →' : '🎯 Join Pool →'}
+                            {'🎯 Join Pool →'}
                           </Link>
                         </div>
                       </div>
@@ -393,14 +391,10 @@ export default function Listings() {
 
           <div className="mt-8 bg-white rounded-2xl shadow-md p-4 text-center">
             <p className="text-sm text-gray-500">
-              {language === 'am' 
-                ? `📊 በአጠቃላይ ${pools.length} ንቁ ፑሎች • ${filteredPools.length} ከፍለጋዎ ጋር ይዛመዳሉ`
-                : `📊 ${pools.length} active pools • ${filteredPools.length} match your filters`}
+              {`📊 ${pools.length} active pools • ${filteredPools.length} match your filters`}
             </p>
             <p className="text-xs text-gray-400 mt-1">
-              {language === 'am' 
-                ? '💚 2% የኩላሊት እና የልብ ህሙማንን ይደግፋል'
-                : '💚 2% supports kidney & heart disease patients'}
+              {'💚 2% supports kidney & heart disease patients'}
             </p>
           </div>
         </DashboardLayout>

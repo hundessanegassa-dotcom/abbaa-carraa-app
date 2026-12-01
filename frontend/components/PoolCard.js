@@ -96,9 +96,9 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
 
   // Get status text based on language
   const getStatusText = () => {
-    if (isCompleted) return language === 'am' ? 'አሸንፏል' : 'Won';
-    if (isActive) return language === 'am' ? 'በስራ ላይ' : 'Live';
-    return language === 'am' ? 'አልቋል' : 'Ended';
+    if (isCompleted) return 'Won';
+    if (isActive) return 'Live';
+    return 'Ended';
   };
 
   const getStatusEmoji = () => {
@@ -126,14 +126,14 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-green-50 to-blue-50">
               <span className="text-6xl mb-1">{getPrizeEmoji()}</span>
-              <span className="text-xs text-gray-500 font-medium">{prize_name || (language === 'am' ? 'ሽልማት' : 'Prize')}</span>
+              <span className="text-xs text-gray-500 font-medium">{prize_name || ('Prize')}</span>
             </div>
           )}
           
           {/* Featured Badge */}
           {featured && (
             <div className="absolute top-3 left-3 bg-yellow-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg z-10">
-              ⭐ {language === 'am' ? 'ተለይቶ' : 'Featured'}
+              ⭐ {'Featured'}
             </div>
           )}
           
@@ -152,7 +152,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           {/* Days Left */}
           {daysLeft !== null && daysLeft > 0 && isActive && (
             <div className="absolute bottom-3 left-3 bg-black/70 text-white text-xs font-medium px-3 py-1.5 rounded-full shadow-lg backdrop-blur-sm z-10">
-              ⏰ {daysLeft} {language === 'am' ? 'ቀናት ቀርተዋል' : 'days left'}
+              ⏰ {daysLeft} {'days left'}
             </div>
           )}
         </div>
@@ -161,7 +161,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
         <div className="p-4 flex flex-col flex-grow">
           {/* Prize Name */}
           <h3 className="text-base font-bold text-gray-800 line-clamp-1 mb-1">
-            {prize_name || title || (language === 'am' ? 'ሽልማት' : 'Prize')}
+            {prize_name || title || ('Prize')}
           </h3>
           
           {/* Description */}
@@ -175,7 +175,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-3 mb-3 border border-green-100">
             <div className="flex items-center justify-between">
               <div className="text-center flex-1">
-                <div className="text-[10px] text-gray-500 font-medium">🎫 {language === 'am' ? 'ክፈል' : 'Pay'}</div>
+                <div className="text-[10px] text-gray-500 font-medium">🎫 {'Pay'}</div>
                 <div className="text-lg font-bold text-green-700">
                   ETB {formatCurrency(entryFee)}
                 </div>
@@ -184,7 +184,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
               <div className="text-2xl text-green-500 px-2">→</div>
               
               <div className="text-center flex-1">
-                <div className="text-[10px] text-gray-500 font-medium">🏆 {language === 'am' ? 'አሸንፍ' : 'Win'}</div>
+                <div className="text-[10px] text-gray-500 font-medium">🏆 {'Win'}</div>
                 <div className="text-lg font-bold text-orange-600">
                   ETB {formatCurrency(prizeAmount)}
                 </div>
@@ -196,7 +196,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           {isActive && (
             <div className="mb-3">
               <div className="flex justify-between text-[10px] text-gray-500 mb-1">
-                <span>{language === 'am' ? 'እድገት' : 'Progress'}</span>
+                <span>{'Progress'}</span>
                 <span>{Math.min(Math.round(progress), 100)}%</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
@@ -213,11 +213,11 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
             <div className="grid grid-cols-2 gap-2 text-[10px] text-gray-500 mb-3">
               <div className="flex items-center gap-1">
                 <span>👥</span>
-                <span>{current_amount ? Math.floor(current_amount / entryFee) : 0} {language === 'am' ? 'ተቀላቅለዋል' : 'joined'}</span>
+                <span>{current_amount ? Math.floor(current_amount / entryFee) : 0} {'joined'}</span>
               </div>
               <div className="flex items-center gap-1">
                 <span>🎯</span>
-                <span>{seatCount.toLocaleString()} {language === 'am' ? 'መቀመጫዎች' : 'seats'}</span>
+                <span>{seatCount.toLocaleString()} {'seats'}</span>
               </div>
             </div>
           )}
@@ -225,13 +225,13 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           {isActive && showSeatInventory && (
             <div className="mb-3 rounded-lg border border-gray-200 p-2">
               <div className="flex justify-between text-[10px] text-gray-500 mb-1">
-                <span>{language === 'am' ? 'የመቀመጫ ሁኔታ' : 'Seat status'}</span>
+                <span>{'Seat status'}</span>
                 <span>{seatInventory.length ? seatInventory.length.toLocaleString() : seatCount.toLocaleString()} / {seatCount.toLocaleString()}</span>
               </div>
               <div className="max-h-28 overflow-y-auto rounded bg-gray-50 p-2 text-[10px] leading-5 font-mono break-words">
                 {seatsLoading ? 'Loading seat numbers…' : seatInventory.length
                   ? seatInventory.map(seat => `${seat.seat_number}${seat.status === 'taken' ? '●' : seat.status === 'reserved' || seat.status === 'pending_payment' ? '◐' : '○'}`).join(' · ')
-                  : (language === 'am' ? 'የመቀመጫ ዝርዝር ገና አልተጫነም' : 'Seat inventory is not initialized yet')}
+                  : ('Seat inventory is not initialized yet')}
               </div>
               <p className="text-[9px] text-gray-400 mt-1">○ Available · ◐ Reserved · ● Paid</p>
             </div>
@@ -241,15 +241,15 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           <div className="mt-auto">
             {isCompleted ? (
               <div className="w-full bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-center py-2.5 rounded-xl font-semibold text-sm">
-                🏆 {language === 'am' ? 'አሸናፊ ታውቋል' : 'Winner Announced'}
+                🏆 {'Winner Announced'}
               </div>
             ) : isActive ? (
               <button className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white py-2.5 rounded-xl font-semibold text-sm transition-transform hover:scale-[1.02] active:scale-[0.98]">
-                🎯 {language === 'am' ? 'አሁን ይቀላቀሉ' : 'Join Now'} - ETB {formatCurrency(entryFee)}
+                🎯 {'Join Now'} - ETB {formatCurrency(entryFee)}
               </button>
             ) : (
               <div className="w-full bg-gray-400 text-white text-center py-2.5 rounded-xl font-semibold text-sm">
-                ⏳ {language === 'am' ? 'በቅርቡ ይገኛል' : 'Coming Soon'}
+                ⏳ {'Coming Soon'}
               </div>
             )}
           </div>
@@ -257,7 +257,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           {/* Footer - Bilingual */}
           {isActive && (
             <p className="text-center text-[8px] text-gray-400 mt-2">
-              💰 {language === 'am' ? 'የገንዘብ አማራጭ ዋስትና' : 'Cash equivalent guaranteed'}
+              💰 {'Cash equivalent guaranteed'}
               {cash_equivalent_value ? ` • ETB ${formatCurrency(Number(cash_equivalent_value))}` : ''}
               {prize_fulfillment_date ? ` • ${new Date(prize_fulfillment_date).toLocaleDateString()}` : ''}
               {number_of_winners ? ` • ${number_of_winners} winner(s)` : ''}

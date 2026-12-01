@@ -104,7 +104,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
             }
         } catch (error) {
             console.error('Error loading creator data:', error);
-            toast.error(language === 'am' ? 'ውሂብ መጫን አልተቻለም' : 'Failed to load data');
+            toast.error('Failed to load data');
         } finally {
             setLoading(false);
         }
@@ -150,12 +150,12 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
 
             if (error) throw error;
 
-            toast.success(language === 'am' ? '✅ የክፍያ መረጃ ተቀመጠ' : '✅ Payment settings saved');
+            toast.success('✅ Payment settings saved');
             setShowPaymentSettings(false);
             loadCreatorData();
         } catch (error) {
             console.error('Error saving payment settings:', error);
-            toast.error(language === 'am' ? 'መረጃ ማስቀመጥ አልተቻለም' : 'Failed to save settings');
+            toast.error('Failed to save settings');
         } finally {
             setIsSubmitting(false);
         }
@@ -163,7 +163,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
 
     const handleRequestPayout = async () => {
         if (!payoutAmount || parseFloat(payoutAmount) <= 0) {
-            toast.error(language === 'am' ? 'እባክዎ ትክክለኛ ገንዘብ ያስገቡ' : 'Please enter a valid amount');
+            toast.error('Please enter a valid amount');
             return;
         }
 
@@ -184,15 +184,13 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
 
             if (error) throw error;
 
-            toast.success(language === 'am' 
-                ? '✅ የገንዘብ መውጫ ጥያቄ ተልኳል' 
-                : '✅ Payout request submitted');
+            toast.success('✅ Payout request submitted');
             setShowPayoutModal(false);
             setPayoutAmount('');
             loadCreatorData();
         } catch (error) {
             console.error('Error requesting payout:', error);
-            toast.error(language === 'am' ? 'ጥያቄ መላክ አልተቻለም' : 'Failed to submit request');
+            toast.error('Failed to submit request');
         } finally {
             setIsSubmitting(false);
         }
@@ -212,12 +210,12 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
 
     const getStatusLabel = (status) => {
         const labels = {
-            'draft': language === 'am' ? 'ረቂቅ' : 'Draft',
-            'pending_approval': language === 'am' ? 'በጥቅስ ላይ' : 'Pending Approval',
-            'active': language === 'am' ? 'ንቁ' : 'Active',
-            'funded': language === 'am' ? 'ተሟልቷል' : 'Funded',
-            'completed': language === 'am' ? 'ተጠናቅቋል' : 'Completed',
-            'cancelled': language === 'am' ? 'ተሰርዟል' : 'Cancelled'
+            'draft': 'Draft',
+            'pending_approval': 'Pending Approval',
+            'active': 'Active',
+            'funded': 'Funded',
+            'completed': 'Completed',
+            'cancelled': 'Cancelled'
         };
         return labels[status] || status;
     };
@@ -235,18 +233,16 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
             <div className="bg-white rounded-2xl shadow-xl p-8 text-center">
                 <div className="text-6xl mb-4">🎯</div>
                 <h3 className="text-2xl font-bold text-gray-800 mb-2">
-                    {language === 'am' ? 'የራስዎን የእጣ ፑል ይፍጠሩ' : 'Create Your Own Prize Pool'}
+                    {'Create Your Own Prize Pool'}
                 </h3>
                 <p className="text-gray-600 mb-6">
-                    {language === 'am' 
-                        ? 'ሰዎች እንዲቀላቀሉ የራስዎን ፑል ይፍጠሩ እና 10% ኮሚሽን ያግኙ'
-                        : 'Create your own pool and earn 10% commission on every contribution'}
+                    {'Create your own pool and earn 10% commission on every contribution'}
                 </p>
                 <button
                     onClick={handleCreatePool}
                     className="bg-gradient-to-r from-green-500 to-teal-500 text-white px-8 py-3 rounded-xl font-bold shadow-lg hover:shadow-xl transition"
                 >
-                    {language === 'am' ? '🚀 አዲስ ፑል ፍጠር' : '🚀 Create New Pool'}
+                    {'🚀 Create New Pool'}
                 </button>
             </div>
         );
@@ -259,10 +255,10 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                 <div className="flex flex-wrap justify-between items-center gap-4">
                     <div>
                         <h2 className="text-2xl font-bold">
-                            {creator.business_name || (language === 'am' ? 'የእኔ የፑል መደብር' : 'My Pool Shop')}
+                            {creator.business_name || ('My Pool Shop')}
                         </h2>
                         <p className="opacity-80">
-                            {language === 'am' ? 'የፈጣሪ ዳሽቦርድ' : 'Creator Dashboard'}
+                            {'Creator Dashboard'}
                         </p>
                         <div className="flex gap-2 mt-2 flex-wrap">
                             <span className={`text-xs px-2 py-1 rounded-full ${
@@ -290,13 +286,13 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                             onClick={() => setShowPaymentSettings(true)}
                             className="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-xl text-sm font-semibold backdrop-blur-sm border border-white/20"
                         >
-                            💳 {language === 'am' ? 'ክፍያ ቅንብሮች' : 'Payment Settings'}
+                            💳 {'Payment Settings'}
                         </button>
                         <button
                             onClick={handleCreatePool}
                             className="bg-white text-green-700 hover:bg-gray-100 px-4 py-2 rounded-xl text-sm font-semibold"
                         >
-                            + {language === 'am' ? 'አዲስ ፑል' : 'New Pool'}
+                            + {'New Pool'}
                         </button>
                     </div>
                 </div>
@@ -306,27 +302,27 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                 <div className="bg-white rounded-2xl p-4 shadow-md text-center">
                     <p className="text-2xl font-bold text-green-600">{stats.totalPools}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ፑሎች' : 'Pools'}</p>
+                    <p className="text-xs text-gray-500">{'Pools'}</p>
                 </div>
                 <div className="bg-white rounded-2xl p-4 shadow-md text-center">
                     <p className="text-2xl font-bold text-blue-600">{stats.activePools}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ንቁ' : 'Active'}</p>
+                    <p className="text-xs text-gray-500">{'Active'}</p>
                 </div>
                 <div className="bg-white rounded-2xl p-4 shadow-md text-center">
                     <p className="text-2xl font-bold text-purple-600">{stats.totalParticipants}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ተሳታፊዎች' : 'Participants'}</p>
+                    <p className="text-xs text-gray-500">{'Participants'}</p>
                 </div>
                 <div className="bg-white rounded-2xl p-4 shadow-md text-center">
                     <p className="text-2xl font-bold text-yellow-600">ETB {stats.totalCollected.toLocaleString()}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ጠቅላላ ስብስብ' : 'Total Collected'}</p>
+                    <p className="text-xs text-gray-500">{'Total Collected'}</p>
                 </div>
                 <div className="bg-white rounded-2xl p-4 shadow-md text-center">
                     <p className="text-2xl font-bold text-green-600">ETB {stats.totalEarnings.toLocaleString()}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ገቢ' : 'Earnings'}</p>
+                    <p className="text-xs text-gray-500">{'Earnings'}</p>
                 </div>
                 <div className="bg-white rounded-2xl p-4 shadow-md text-center relative">
                     <p className="text-2xl font-bold text-orange-600">ETB {stats.pendingFees.toLocaleString()}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'በመጠበቅ ላይ' : 'Pending Fees'}</p>
+                    <p className="text-xs text-gray-500">{'Pending Fees'}</p>
                     {stats.pendingFees > 0 && (
                         <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse"></span>
                     )}
@@ -340,32 +336,32 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                     className="bg-gradient-to-r from-green-500 to-emerald-500 text-white p-4 rounded-2xl shadow-md hover:shadow-lg transition text-center"
                 >
                     <div className="text-3xl mb-1">📝</div>
-                    <p className="font-bold text-sm">{language === 'am' ? 'አዲስ ፑል' : 'New Pool'}</p>
-                    <p className="text-xs opacity-80">{language === 'am' ? 'ፑል ይፍጠሩ' : 'Create a pool'}</p>
+                    <p className="font-bold text-sm">{'New Pool'}</p>
+                    <p className="text-xs opacity-80">{'Create a pool'}</p>
                 </button>
                 <button
                     onClick={() => setShowPayoutModal(true)}
                     className="bg-gradient-to-r from-blue-500 to-indigo-500 text-white p-4 rounded-2xl shadow-md hover:shadow-lg transition text-center"
                 >
                     <div className="text-3xl mb-1">💳</div>
-                    <p className="font-bold text-sm">{language === 'am' ? 'ገንዘብ አውጡ' : 'Withdraw'}</p>
-                    <p className="text-xs opacity-80">{language === 'am' ? 'ገቢዎን ያውጡ' : 'Withdraw earnings'}</p>
+                    <p className="font-bold text-sm">{'Withdraw'}</p>
+                    <p className="text-xs opacity-80">{'Withdraw earnings'}</p>
                 </button>
                 <button
                     onClick={() => router.push('/creator/analytics')}
                     className="bg-gradient-to-r from-purple-500 to-pink-500 text-white p-4 rounded-2xl shadow-md hover:shadow-lg transition text-center"
                 >
                     <div className="text-3xl mb-1">📊</div>
-                    <p className="font-bold text-sm">{language === 'am' ? 'ትንታኔ' : 'Analytics'}</p>
-                    <p className="text-xs opacity-80">{language === 'am' ? 'አፈጻጸም ይመልከቱ' : 'View performance'}</p>
+                    <p className="font-bold text-sm">{'Analytics'}</p>
+                    <p className="text-xs opacity-80">{'View performance'}</p>
                 </button>
                 <button
                     onClick={() => router.push('/creator/pools')}
                     className="bg-gradient-to-r from-orange-500 to-red-500 text-white p-4 rounded-2xl shadow-md hover:shadow-lg transition text-center"
                 >
                     <div className="text-3xl mb-1">📋</div>
-                    <p className="font-bold text-sm">{language === 'am' ? 'ሁሉም ፑሎች' : 'All Pools'}</p>
-                    <p className="text-xs opacity-80">{language === 'am' ? 'ይመልከቱ' : 'View all'}</p>
+                    <p className="font-bold text-sm">{'All Pools'}</p>
+                    <p className="text-xs opacity-80">{'View all'}</p>
                 </button>
             </div>
 
@@ -373,22 +369,22 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
             <div className="bg-white rounded-2xl shadow-xl p-6">
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-bold text-gray-800">
-                        {language === 'am' ? '📋 የእኔ ፑሎች' : '📋 My Pools'}
+                        {'📋 My Pools'}
                     </h3>
                     <span className="text-sm text-gray-500">
-                        {myPools.length} {language === 'am' ? 'ፑሎች' : 'pools'}
+                        {myPools.length} {'pools'}
                     </span>
                 </div>
 
                 {myPools.length === 0 ? (
                     <div className="text-center py-12 text-gray-400">
                         <div className="text-5xl mb-3">📭</div>
-                        <p>{language === 'am' ? 'እስካሁን ምንም ፑል አልፈጠሩም' : 'No pools created yet'}</p>
+                        <p>{'No pools created yet'}</p>
                         <button
                             onClick={handleCreatePool}
                             className="mt-4 text-green-600 hover:text-green-700 font-semibold"
                         >
-                            {language === 'am' ? 'የመጀመሪያ ፑልዎን ይፍጠሩ →' : 'Create your first pool →'}
+                            {'Create your first pool →'}
                         </button>
                     </div>
                 ) : (
@@ -411,7 +407,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                         <div className="flex flex-wrap gap-3 mt-1 text-sm text-gray-500">
                                             <span>💰 ETB {pool.target_amount?.toLocaleString()}</span>
                                             <span>🎫 ETB {pool.entry_fee?.toLocaleString()}</span>
-                                            <span>👥 {pool.contributions?.filter(c => c.status === 'completed').length || 0} {language === 'am' ? 'ተሳታፊዎች' : 'participants'}</span>
+                                            <span>👥 {pool.contributions?.filter(c => c.status === 'completed').length || 0} {'participants'}</span>
                                             <span>📊 {Math.min(Math.round(((pool.current_amount || 0) / ((pool.required_collection || (pool.target_amount || 0) * 1.2) || 1)) * 100), 100)}%</span>
                                         </div>
                                         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1 max-w-xs">
@@ -422,19 +418,19 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                         </div>
                                         {pool.platform_fee_collected && (
                                             <p className="text-xs text-green-600 mt-1">
-                                                ✅ {language === 'am' ? 'ክፍያ ተሰብስቧል' : 'Fee collected'}
+                                                ✅ {'Fee collected'}
                                             </p>
                                         )}
                                     </div>
                                     <div className="flex gap-2">
                                         <Link href={`/pools/${pool.id}`} className="text-blue-600 hover:text-blue-700 text-sm font-medium">
-                                            {language === 'am' ? 'አሳይ' : 'View'}
+                                            {'View'}
                                         </Link>
                                         <button onClick={() => handleToggleFeatured(pool)} className={`text-sm font-medium ${pool.is_featured ? 'text-amber-700' : 'text-gray-600'}`}>
                                             {pool.is_featured ? '★ Unfeature' : '☆ Feature'}
                                         </button>
                                         <Link href={`/creator/pools/${pool.id}/manage`} className="text-green-600 hover:text-green-700 text-sm font-medium">
-                                            ⚙️ {language === 'am' ? 'አስተዳድር' : 'Manage'}
+                                            ⚙️ {'Manage'}
                                         </Link>
                                     </div>
                                 </div>
@@ -448,7 +444,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
             {recentActivity.length > 0 && (
                 <div className="bg-white rounded-2xl shadow-xl p-6">
                     <h3 className="text-xl font-bold text-gray-800 mb-4">
-                        {language === 'am' ? '🔄 የቅርብ እንቅስቃሴ' : '🔄 Recent Activity'}
+                        {'🔄 Recent Activity'}
                     </h3>
                     <div className="space-y-2 max-h-60 overflow-y-auto">
                         {recentActivity.map(activity => (
@@ -462,11 +458,11 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                 </span>
                                 <div className="flex-1">
                                     <p className="text-sm">
-                                        {activity.action === 'created' && (language === 'am' ? 'ፑል ተፈጥሯል' : 'Pool created')}
-                                        {activity.action === 'approved' && (language === 'am' ? 'ፑል ጸድቋል' : 'Pool approved')}
-                                        {activity.action === 'participant_joined' && (language === 'am' ? 'አዲስ ተሳታፊ ተቀላቅሏል' : 'New participant joined')}
-                                        {activity.action === 'fee_collected' && (language === 'am' ? 'ክፍያ ተሰብስቧል' : 'Fee collected')}
-                                        {activity.action === 'draw_completed' && (language === 'am' ? 'እጣ ተካሂዷል' : 'Draw completed')}
+                                        {activity.action === 'created' && ('Pool created')}
+                                        {activity.action === 'approved' && ('Pool approved')}
+                                        {activity.action === 'participant_joined' && ('New participant joined')}
+                                        {activity.action === 'fee_collected' && ('Fee collected')}
+                                        {activity.action === 'draw_completed' && ('Draw completed')}
                                     </p>
                                     <p className="text-xs text-gray-400">
                                         {new Date(activity.created_at).toLocaleString()}
@@ -484,7 +480,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                     <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
                         <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
                             <h2 className="text-xl font-bold">
-                                {language === 'am' ? '💳 የክፍያ ቅንብሮች' : '💳 Payment Settings'}
+                                {'💳 Payment Settings'}
                             </h2>
                             <button onClick={() => setShowPaymentSettings(false)} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
                         </div>
@@ -492,62 +488,60 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                             <form onSubmit={(e) => { e.preventDefault(); handleSavePaymentSettings(); }} className="space-y-4">
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '🏦 የባንክ ስም' : '🏦 Bank Name'}
+                                        {'🏦 Bank Name'}
                                     </label>
                                     <input
                                         type="text"
                                         value={paymentSettings.bank_name}
                                         onChange={(e) => setPaymentSettings({...paymentSettings, bank_name: e.target.value})}
                                         className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                                        placeholder={language === 'am' ? 'ለምሳሌ: CBE' : 'Example: CBE'}
+                                        placeholder={'Example: CBE'}
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '🔢 የባንክ ሂሳብ ቁጥር' : '🔢 Bank Account Number'}
+                                        {'🔢 Bank Account Number'}
                                     </label>
                                     <input
                                         type="text"
                                         value={paymentSettings.bank_account_number}
                                         onChange={(e) => setPaymentSettings({...paymentSettings, bank_account_number: e.target.value})}
                                         className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                                        placeholder={language === 'am' ? 'ሂሳብ ቁጥር ያስገቡ' : 'Enter account number'}
+                                        placeholder={'Enter account number'}
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '👤 የሂሳብ ባለቤት ስም' : '👤 Account Holder Name'}
+                                        {'👤 Account Holder Name'}
                                     </label>
                                     <input
                                         type="text"
                                         value={paymentSettings.bank_account_name}
                                         onChange={(e) => setPaymentSettings({...paymentSettings, bank_account_name: e.target.value})}
                                         className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                                        placeholder={language === 'am' ? 'ሙሉ ስም ያስገቡ' : 'Enter full name'}
+                                        placeholder={'Enter full name'}
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '📱 የቴሌብር ቁጥር' : '📱 TeleBirr Number'}
+                                        {'📱 TeleBirr Number'}
                                     </label>
                                     <input
                                         type="tel"
                                         value={paymentSettings.telebirr_number}
                                         onChange={(e) => setPaymentSettings({...paymentSettings, telebirr_number: e.target.value})}
                                         className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
-                                        placeholder={language === 'am' ? '09XXXXXXXX' : '09XXXXXXXX'}
+                                        placeholder={'09XXXXXXXX'}
                                     />
                                 </div>
                                 <div className="bg-gray-50 rounded-lg p-4">
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <p className="font-medium text-gray-700">
-                                                {language === 'am' ? '🔄 ራስ-ሰር ክፍያ መቀነስ' : '🔄 Auto Fee Deduction'}
+                                                {'🔄 Auto Fee Deduction'}
                                             </p>
                                             <p className="text-xs text-gray-500">
-                                                {language === 'am' 
-                                                    ? 'ክፍያውን በራስ-ሰር ከስብስብ ይቀንሱ' 
-                                                    : 'Automatically deduct fee from collection'}
+                                                {'Automatically deduct fee from collection'}
                                             </p>
                                         </div>
                                         <button
@@ -564,7 +558,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '📊 የክፍያ ማስጀመሪያ መቶኛ' : '📊 Fee Collection Threshold %'}
+                                        {'📊 Fee Collection Threshold %'}
                                     </label>
                                     <input
                                         type="number"
@@ -576,9 +570,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                         step="5"
                                     />
                                     <p className="text-xs text-gray-400 mt-1">
-                                        {language === 'am' 
-                                            ? `ክፍያ የሚሰበሰበው ከዚህ መቶኛ ላይ በሚደርስ ጊዜ ነው (አሁን: ${paymentSettings.fee_collection_threshold}%)`
-                                            : `Fee is collected when this percentage of target is reached (Current: ${paymentSettings.fee_collection_threshold}%)`}
+                                        {`Fee is collected when this percentage of target is reached (Current: ${paymentSettings.fee_collection_threshold}%)`}
                                     </p>
                                 </div>
                                 <button
@@ -587,8 +579,8 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                     className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white py-3 rounded-xl font-bold transition disabled:opacity-50"
                                 >
                                     {isSubmitting ? 
-                                        (language === 'am' ? 'በሂደት ላይ...' : 'Saving...') : 
-                                        (language === 'am' ? '💾 ቅንብሮችን አስቀምጥ' : '💾 Save Settings')}
+                                        ('Saving...') : 
+                                        ('💾 Save Settings')}
                                 </button>
                             </form>
                         </div>
@@ -602,19 +594,17 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                     <div className="bg-white rounded-2xl max-w-md w-full">
                         <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
                             <h2 className="text-xl font-bold">
-                                {language === 'am' ? '💳 ገንዘብ አውጡ' : '💳 Withdraw Funds'}
+                                {'💳 Withdraw Funds'}
                             </h2>
                             <button onClick={() => setShowPayoutModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
                         </div>
                         <div className="p-6">
                             <p className="text-sm text-gray-600 mb-4">
-                                {language === 'am' 
-                                    ? `በአሁኑ ጊዜ ETB ${stats.totalEarnings.toLocaleString()} ገቢ አለዎት`
-                                    : `You have ETB ${stats.totalEarnings.toLocaleString()} in earnings`}
+                                {`You have ETB ${stats.totalEarnings.toLocaleString()} in earnings`}
                             </p>
                             <div className="mb-4">
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    {language === 'am' ? '💰 መጠን (ETB)' : '💰 Amount (ETB)'}
+                                    {'💰 Amount (ETB)'}
                                 </label>
                                 <input
                                     type="number"
@@ -628,7 +618,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                             </div>
                             <div className="mb-4">
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    {language === 'am' ? '📱 የመውጫ ዘዴ' : '📱 Withdrawal Method'}
+                                    {'📱 Withdrawal Method'}
                                 </label>
                                 <select
                                     value={payoutMethod}
@@ -641,9 +631,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                             </div>
                             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
                                 <p className="text-xs text-yellow-800">
-                                    ⚠️ {language === 'am' 
-                                        ? 'ጥያቄዎ ከተረጋገጠ በኋላ በ24 ሰዓታት ውስጥ ይከናወናል'
-                                        : 'Your request will be processed within 24 hours after verification'}
+                                    ⚠️ {'Your request will be processed within 24 hours after verification'}
                                 </p>
                             </div>
                             <button
@@ -652,8 +640,8 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                 className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white py-3 rounded-xl font-bold transition disabled:opacity-50"
                             >
                                 {isSubmitting ? 
-                                    (language === 'am' ? 'በሂደት ላይ...' : 'Processing...') : 
-                                    (language === 'am' ? '📤 ጥያቄ ላክ' : '📤 Submit Request')}
+                                    ('Processing...') : 
+                                    ('📤 Submit Request')}
                             </button>
                         </div>
                     </div>

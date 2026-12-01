@@ -39,7 +39,7 @@ export default function MyTicketsPage() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) {
-        toast.error(language === 'am' ? 'እባክዎ መጀመሪያ ይግቡ' : 'Please login to view your tickets');
+        toast.error('Please login to view your tickets');
         router.push('/login?redirect=/tickets');
         return;
       }
@@ -118,7 +118,7 @@ export default function MyTicketsPage() {
   return (
     <>
       <Head>
-        <title>{language === 'am' ? 'የእኔ ቲኬቶች' : 'My Tickets'} - PrizeHub Ethiopia</title>
+        <title>{'My Tickets'} - PrizeHub Ethiopia</title>
       </Head>
       <Navbar language={language} setLanguage={setLanguage} />
 
@@ -126,12 +126,10 @@ export default function MyTicketsPage() {
         {/* Header */}
         <div className="text-center mb-10">
           <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
-            {language === 'am' ? '🎫 የእኔ የቲኬት ማከማቻ' : '🎫 My Tickets Storage'}
+            {'🎫 My Tickets Storage'}
           </h1>
           <p className="mt-2 text-gray-600 max-w-2xl mx-auto text-sm md:text-base">
-            {language === 'am'
-              ? 'የገዟቸውን ሁሉንም ንቁ እና ያለፉ ቲኬቶች እዚህ ማከማቻ ውስጥ ይመልከቱ። ቲኬትዎን በማንኛውም ጊዜ ማውረድ ወይም ለአስተዳዳሪ ማሳየት ይችላሉ።'
-              : 'View and manage all your purchased regular, City VIP, and Merkato VIP tickets in one secure repository.'}
+            {'View and manage all your purchased regular, City VIP, and Merkato VIP tickets in one secure repository.'}
           </p>
         </div>
 
@@ -143,18 +141,16 @@ export default function MyTicketsPage() {
           <div className="bg-white rounded-2xl shadow-md p-12 text-center max-w-md mx-auto">
             <span className="text-6xl">🎟️</span>
             <h3 className="text-xl font-bold text-gray-800 mt-4">
-              {language === 'am' ? 'ምንም ቲኬቶች የሉም' : 'No Tickets Found'}
+              {'No Tickets Found'}
             </h3>
             <p className="text-gray-500 mt-2 text-sm">
-              {language === 'am'
-                ? 'እስካሁን ምንም ቲኬት አልገዙም። በPrizeHub Ethiopia አሁን ይሳተፉ!'
-                : 'You have not bought any tickets yet. Join any active pool to secure your seats!'}
+              {'You have not bought any tickets yet. Join any active pool to secure your seats!'}
             </p>
             <Link
               href="/listings"
               className="mt-6 inline-block bg-green-600 hover:bg-green-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow transition active:scale-95"
             >
-              {language === 'am' ? 'የዕጣ ዝርዝሮችን እይ' : 'Browse Active Pools'}
+              {'Browse Active Pools'}
             </Link>
           </div>
         ) : (
@@ -163,7 +159,7 @@ export default function MyTicketsPage() {
             {regularTickets.length > 0 && (
               <div>
                 <h2 className="text-lg md:text-xl font-bold text-gray-800 border-l-4 border-green-500 pl-3 mb-4">
-                  🚗 {language === 'am' ? 'መደበኛ እጣዎች' : 'Regular Pools'}
+                  🚗 {'Regular Pools'}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {regularTickets.map((t) => (
@@ -187,7 +183,7 @@ export default function MyTicketsPage() {
                         </div>
                         <h3 className="font-bold text-gray-900 text-base mb-2">{t.pool_name || 'Regular Prize'}</h3>
                         <p className="text-xs text-gray-500">
-                          {language === 'am' ? 'የመረጡት መቀመጫዎች:' : 'Seats Booked:'}{' '}
+                          {'Seats Booked:'}{' '}
                           <span className="font-bold text-gray-900">
                             {Array.isArray(t.seat_numbers) ? t.seat_numbers.join(', ') : t.seat_numbers}
                           </span>
@@ -207,7 +203,7 @@ export default function MyTicketsPage() {
             {cityTickets.length > 0 && (
               <div>
                 <h2 className="text-lg md:text-xl font-bold text-gray-800 border-l-4 border-blue-500 pl-3 mb-4">
-                  🏙️ {language === 'am' ? 'የሲቲ ቪአይፒ' : 'City VIP Tickets'}
+                  🏙️ {'City VIP Tickets'}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {cityTickets.map((t) => (
@@ -233,7 +229,7 @@ export default function MyTicketsPage() {
                           {t.city} • <span className="capitalize text-blue-600">{t.tier} Tier</span>
                         </h3>
                         <p className="text-xs text-gray-500">
-                          {language === 'am' ? 'የመረጡት መቀመጫዎች:' : 'Seats Booked:'}{' '}
+                          {'Seats Booked:'}{' '}
                           <span className="font-bold text-gray-900">
                             {Array.isArray(t.seat_numbers) ? t.seat_numbers.join(', ') : t.seat_numbers}
                           </span>
@@ -253,7 +249,7 @@ export default function MyTicketsPage() {
             {merkatoTickets.length > 0 && (
               <div>
                 <h2 className="text-lg md:text-xl font-bold text-gray-800 border-l-4 border-yellow-500 pl-3 mb-4">
-                  🏪 {language === 'am' ? 'የመርካቶ ቪአይፒ' : 'Merkato VIP Tickets'}
+                  🏪 {'Merkato VIP Tickets'}
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {merkatoTickets.map((t) => (
@@ -279,7 +275,7 @@ export default function MyTicketsPage() {
                           Merkato • <span className="capitalize text-yellow-600">{t.tier} Tier</span>
                         </h3>
                         <p className="text-xs text-gray-500">
-                          {language === 'am' ? 'የመረጡት መቀመጫዎች:' : 'Seats Booked:'}{' '}
+                          {'Seats Booked:'}{' '}
                           <span className="font-bold text-gray-900">
                             {Array.isArray(t.seat_numbers) ? t.seat_numbers.join(', ') : t.seat_numbers}
                           </span>
@@ -321,7 +317,7 @@ export default function MyTicketsPage() {
             <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center rounded-t-3xl z-10">
               <div className="flex items-center gap-3">
                 <h2 className="text-xl font-bold">
-                  {language === 'am' ? '🎫 የእርስዎ ዲጂታል ቲኬት' : '🎫 Your Digital Ticket'}
+                  {'🎫 Your Digital Ticket'}
                 </h2>
                 <span
                   className={`px-2 py-1 rounded-full text-xs font-semibold ${
@@ -359,7 +355,7 @@ export default function MyTicketsPage() {
                 language={language}
                 onDownload={() => {
                   toast.success(
-                    language === 'am' ? '📥 ቲኬት እየተወረደ ነው...' : '📥 Downloading ticket to your device...'
+                    '📥 Downloading ticket to your device...'
                   );
                 }}
                 onClose={() => setSelectedTicket(null)}

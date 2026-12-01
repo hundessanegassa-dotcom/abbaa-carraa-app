@@ -17,40 +17,40 @@ export default function PoolFilters({
 }) {
   const { t } = useTranslation();
   const [categories, setCategories] = useState([
-    { value: 'all', label: 'All Categories', labelAm: 'ሁሉም ምድቦች', icon: '🎯' },
-    { value: 'vehicle', label: 'Vehicles', labelAm: 'ተሽከርካሪዎች', icon: '🚗' },
-    { value: 'machinery', label: 'Machinery', labelAm: 'ማሽኖች', icon: '🏭' },
-    { value: 'electronics', label: 'Electronics', labelAm: 'ኤሌክትሮኒክስ', icon: '💻' },
-    { value: 'property', label: 'Property', labelAm: 'ንብረት', icon: '🏠' },
-    { value: 'furniture', label: 'Furniture', labelAm: 'ቤት እቃዎች', icon: '🛋️' },
-    { value: 'cash', label: 'Cash Prizes', labelAm: 'የገንዘብ ሽልማቶች', icon: '💰' },
-    { value: 'other', label: 'Other', labelAm: 'ሌላ', icon: '🎁' }
+    { value: 'all', label: 'All Categories', icon: '🎯' },
+    { value: 'vehicle', label: 'Vehicles', icon: '🚗' },
+    { value: 'machinery', label: 'Machinery', icon: '🏭' },
+    { value: 'electronics', label: 'Electronics', icon: '💻' },
+    { value: 'property', label: 'Property', icon: '🏠' },
+    { value: 'furniture', label: 'Furniture', icon: '🛋️' },
+    { value: 'cash', label: 'Cash Prizes', icon: '💰' },
+    { value: 'other', label: 'Other', icon: '🎁' }
   ]);
   
   const [cities, setCities] = useState([]);
   const [creators, setCreators] = useState([
-    { value: 'all', label: 'All Creators', labelAm: 'ሁሉም ፈጣሪዎች', icon: '👥' },
-    { value: 'admin', label: 'Admin', labelAm: 'አስተዳዳሪ', icon: '👑' },
-    { value: 'agent', label: 'Agents', labelAm: 'ወኪሎች', icon: '🤝' },
-    { value: 'vendor', label: 'Vendors', labelAm: 'አቅራቢዎች', icon: '🏭' },
-    { value: 'organization', label: 'Organizations', labelAm: 'ድርጅቶች', icon: '🏢' },
-    { value: 'individual', label: 'Individuals', labelAm: 'ግለሰቦች', icon: '👤' }
+    { value: 'all', label: 'All Creators', icon: '👥' },
+    { value: 'admin', label: 'Admin', icon: '👑' },
+    { value: 'agent', label: 'Agents', icon: '🤝' },
+    { value: 'vendor', label: 'Vendors', icon: '🏭' },
+    { value: 'organization', label: 'Organizations', icon: '🏢' },
+    { value: 'individual', label: 'Individuals', icon: '👤' }
   ]);
 
   const [statuses, setStatuses] = useState([
-    { value: 'all', label: 'All Status', labelAm: 'ሁሉም ሁኔታ', icon: '📊' },
-    { value: 'active', label: 'Active', labelAm: 'ንቁ', icon: '🔴' },
-    { value: 'completed', label: 'Completed', labelAm: 'ተጠናቋል', icon: '✅' },
-    { value: 'pending', label: 'Pending', labelAm: 'በመጠባበቅ ላይ', icon: '⏳' }
+    { value: 'all', label: 'All Status', icon: '📊' },
+    { value: 'active', label: 'Active', icon: '🔴' },
+    { value: 'completed', label: 'Completed', icon: '✅' },
+    { value: 'pending', label: 'Pending', icon: '⏳' }
   ]);
 
   const [sortOptions, setSortOptions] = useState([
-    { value: 'newest', label: 'Newest First', labelAm: 'አዲስ በመጀመሪያ', icon: '🆕' },
-    { value: 'oldest', label: 'Oldest First', labelAm: 'አሮጌ በመጀመሪያ', icon: '📅' },
-    { value: 'prize_high', label: 'Highest Prize', labelAm: 'ከፍተኛ ሽልማት', icon: '🏆' },
-    { value: 'prize_low', label: 'Lowest Prize', labelAm: 'ዝቅተኛ ሽልማት', icon: '💎' },
-    { value: 'popular', label: 'Most Popular', labelAm: 'በጣም ታዋቂ', icon: '⭐' },
-    { value: 'ending_soon', label: 'Ending Soon', labelAm: 'በቅርቡ የሚያልቅ', icon: '⏰' }
+    { value: 'newest', label: 'Newest First', icon: '🆕' },
+    { value: 'oldest', label: 'Oldest First', icon: '📅' },
+    { value: 'prize_high', label: 'Highest Prize', icon: '🏆' },
+    { value: 'prize_low', label: 'Lowest Prize', icon: '💎' },
+    { value: 'popular', label: 'Most Popular', icon: '⭐' },
+    { value: 'ending_soon', label: 'Ending Soon', icon: '⏰' }
   ]);
 
   const [selectedCategory, setSelectedCategory] = useState(initialFilters.category || 'all');
@@ -157,7 +157,7 @@ export default function PoolFilters({
     setSelectedStatus('all');
     setSelectedSort('newest');
     setSearchQuery('');
-    toast.success(language === 'am' ? 'ማጣሪያዎች ተሰርዘዋል! ✅' : 'Filters cleared! ✅');
+    toast.success('Filters cleared! ✅');
   };
 
   const toggle3D = () => {
@@ -192,7 +192,7 @@ export default function PoolFilters({
         <div className="flex items-center gap-2">
           <span className="text-2xl">🔍</span>
           <h3 className="text-lg font-bold text-gray-800">
-            {language === 'am' ? 'ማጣሪያዎች' : 'Filters'}
+            {'Filters'}
           </h3>
           {activeFilterCount > 0 && (
             <span className="bg-green-600 text-white text-xs px-2 py-0.5 rounded-full">
@@ -228,7 +228,7 @@ export default function PoolFilters({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={language === 'am' ? '🔍 ፑሎችን ፈልግ...' : '🔍 Search pools...'}
+              placeholder={'🔍 Search pools...'}
               className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
             />
             {searchQuery && (
@@ -248,7 +248,7 @@ export default function PoolFilters({
         {/* Categories */}
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-2">
-            {language === 'am' ? '📂 ምድብ' : '📂 Category'}
+            {'📂 Category'}
           </label>
           <div className="flex flex-wrap gap-2">
             {categories.map(cat => (
@@ -272,7 +272,7 @@ export default function PoolFilters({
         {cities.length > 0 && (
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
-              {language === 'am' ? '📍 ከተማ' : '📍 City'}
+              {'📍 City'}
             </label>
             <div className="flex flex-wrap gap-2">
               <button
@@ -283,7 +283,7 @@ export default function PoolFilters({
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
-                🌍 {language === 'am' ? 'ሁሉም ከተሞች' : 'All Cities'}
+                🌍 {'All Cities'}
               </button>
               {cities.slice(0, 10).map(city => (
                 <button
@@ -314,7 +314,7 @@ export default function PoolFilters({
           {/* Creator Type */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
-              {language === 'am' ? '👤 ፈጣሪ' : '👤 Creator'}
+              {'👤 Creator'}
             </label>
             <div className="flex flex-wrap gap-2">
               {creators.map(creator => (
@@ -337,7 +337,7 @@ export default function PoolFilters({
           {/* Status */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
-              {language === 'am' ? '📊 ሁኔታ' : '📊 Status'}
+              {'📊 Status'}
             </label>
             <div className="flex flex-wrap gap-2">
               {statuses.map(status => (
@@ -362,7 +362,7 @@ export default function PoolFilters({
         {showSort && (
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">
-              {language === 'am' ? '📊 ደርድር' : '📊 Sort By'}
+              {'📊 Sort By'}
             </label>
             <div className="flex flex-wrap gap-2">
               {sortOptions.map(option => (
@@ -390,7 +390,7 @@ export default function PoolFilters({
               onClick={resetFilters}
               className="text-red-600 hover:text-red-700 text-sm font-medium transition flex items-center gap-1"
             >
-              🗑️ {language === 'am' ? 'ሁሉንም ማጣሪያዎች አጥፋ' : 'Clear All Filters'} ({activeFilterCount})
+              🗑️ {'Clear All Filters'} ({activeFilterCount})
             </button>
           )}
           
@@ -410,7 +410,7 @@ export default function PoolFilters({
             }}
             className="ml-auto bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded-lg text-sm font-medium transition"
           >
-            {language === 'am' ? '✔ ተግብር' : '✔ Apply'}
+            {'✔ Apply'}
           </button>
         </div>
       </div>
@@ -457,7 +457,7 @@ export default function PoolFilters({
       {/* Results Count */}
       {onFilterChange && (
         <div className="mt-3 text-xs text-gray-400 text-center">
-          {language === 'am' ? 'ፑሎችን ለማጣራት ከላይ ያሉትን ማጣሪያዎች ይጠቀሙ' : 'Use filters above to find the perfect pool'}
+          {'Use filters above to find the perfect pool'}
         </div>
       )}
     </div>

@@ -42,7 +42,7 @@ export default function CreatePool() {
     }, []);
 
     const toggleLanguage = () => {
-        const newLang = language === 'am' ? 'en' : 'am';
+        const newLang = 'am';
         setLanguage(newLang);
         localStorage.setItem('appLanguage', newLang);
     };
@@ -69,9 +69,7 @@ export default function CreatePool() {
             }
 
             if (!creatorData) {
-                toast.error(language === 'am' 
-                    ? 'እባክዎ መጀመሪያ እንደ ፈጣሪ ይመዝገቡ' 
-                    : 'Please register as a creator first');
+                toast.error('Please register as a creator first');
                 router.push('/creator/apply');
                 return;
             }
@@ -118,13 +116,13 @@ export default function CreatePool() {
         try {
             // Validate form
             if (!formData.prize_name || !formData.target_amount || !formData.entry_fee) {
-                toast.error(language === 'am' ? 'እባክዎ ሁሉንም አስፈላጊ መረጃዎች ይሙሉ' : 'Please fill in all required fields');
+                toast.error('Please fill in all required fields');
                 setSubmitting(false);
                 return;
             }
 
             if (!formData.terms_accepted) {
-                toast.error(language === 'am' ? 'ውሎችን መቀበል አለብዎት' : 'You must accept the terms');
+                toast.error('You must accept the terms');
                 setSubmitting(false);
                 return;
             }
@@ -178,7 +176,7 @@ export default function CreatePool() {
 
             if (poolError) {
                 console.error('Pool creation error:', poolError);
-                toast.error(language === 'am' ? 'ፑል መፍጠር አልተቻለም' : 'Failed to create pool');
+                toast.error('Failed to create pool');
                 setSubmitting(false);
                 return;
             }
@@ -206,36 +204,32 @@ export default function CreatePool() {
                     status: 'pending'
                 });
 
-            toast.success(language === 'am' 
-                ? '✅ ፑል ተፈጥሯል! ለማጽደቅ ለአስተዳዳሪዎች ተልኳል' 
-                : '✅ Pool created! Submitted for admin approval');
+            toast.success('✅ Pool created! Submitted for admin approval');
 
             router.push('/creator/dashboard');
 
         } catch (error) {
             console.error('Error creating pool:', error);
-            toast.error(language === 'am' ? 'ፑል መፍጠር አልተቻለም' : 'Failed to create pool');
+            toast.error('Failed to create pool');
         } finally {
             setSubmitting(false);
         }
     };
 
     if (loading) {
-        return <LoadingSpinner fullPage message={language === 'am' ? 'በመጫን ላይ...' : 'Loading...'} />;
+        return <LoadingSpinner fullPage message={'Loading...'} />;
     }
 
     return (
         <NoSSR>
             <>
                 <Head>
-                    <title>{language === 'am' ? 'አዲስ ፑል ፍጠር' : 'Create New Pool'} - Abbaa Carraa</title>
+                    <title>{'Create New Pool'} - Abbaa Carraa</title>
                 </Head>
 
                 <DashboardLayout
-                    title={language === 'am' ? '🚀 አዲስ የእጣ ፑል ፍጠር' : '🚀 Create New Prize Pool'}
-                    subtitle={language === 'am' 
-                        ? 'የራስዎን ፑል ይፍጠሩ እና 10% ኮሚሽን ያግኙ'
-                        : 'Create your own pool and earn 10% commission'}
+                    title={'🚀 Create New Prize Pool'}
+                    subtitle={'Create your own pool and earn 10% commission'}
                     icon="🚀"
                     bgGradient="from-green-600 to-teal-500"
                     user={user}
@@ -251,13 +245,13 @@ export default function CreatePool() {
                                     <span className="text-2xl">💡</span>
                                     <div>
                                         <h4 className="font-bold text-green-800">
-                                            {language === 'am' ? 'እንዴት እንደሚሰራ' : 'How It Works'}
+                                            {'How It Works'}
                                         </h4>
                                         <ul className="text-sm text-green-700 space-y-1 mt-1">
-                                            <li>✅ {language === 'am' ? 'ፑልዎን ይፍጠሩ - ሽልማት፣ የመግቢያ ክፍያ እና መቀመጫዎችን ይምረጡ' : 'Create your pool - set prize, entry fee, and seats'}</li>
-                                            <li>✅ {language === 'am' ? 'ሰዎች ይቀላቀሉ - ተሳታፊዎች መቀመጫ ይገዛሉ' : 'People join - participants buy seats'}</li>
-                                            <li>✅ {language === 'am' ? '10% ኮሚሽን - ከጠቅላላ ስብስብ 10% ያገኛሉ' : '10% commission - earn from total collection'}</li>
-                                            <li>✅ {language === 'am' ? 'እጣ ይወስዱ - የፑልዎን አሸናፊ ይሳሉ' : 'Draw the winner - select the winner of your pool'}</li>
+                                            <li>✅ {'Create your pool - set prize, entry fee, and seats'}</li>
+                                            <li>✅ {'People join - participants buy seats'}</li>
+                                            <li>✅ {'10% commission - earn from total collection'}</li>
+                                            <li>✅ {'Draw the winner - select the winner of your pool'}</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -267,14 +261,14 @@ export default function CreatePool() {
                                 {/* Prize Name */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '🏆 የሽልማት ስም' : '🏆 Prize Name'} *
+                                        {'🏆 Prize Name'} *
                                     </label>
                                     <input
                                         type="text"
                                         name="prize_name"
                                         value={formData.prize_name}
                                         onChange={handleInputChange}
-                                        placeholder={language === 'am' ? 'ለምሳሌ: አዲስ መኪና' : 'Example: New Car'}
+                                        placeholder={'Example: New Car'}
                                         className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
                                         required
                                     />
@@ -283,14 +277,14 @@ export default function CreatePool() {
                                 {/* Description */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '📝 መግለጫ' : '📝 Description'}
+                                        {'📝 Description'}
                                     </label>
                                     <textarea
                                         name="description"
                                         value={formData.description}
                                         onChange={handleInputChange}
                                         rows="3"
-                                        placeholder={language === 'am' ? 'ስለ ሽልማት ይግለጹ...' : 'Describe the prize...'}
+                                        placeholder={'Describe the prize...'}
                                         className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
                                     />
                                 </div>
@@ -299,7 +293,7 @@ export default function CreatePool() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            {language === 'am' ? '💰 ጠቅላላ ሽልማት (ETB)' : '💰 Prize Amount (ETB)'} *
+                                            {'💰 Prize Amount (ETB)'} *
                                         </label>
                                         <input
                                             type="number"
@@ -315,7 +309,7 @@ export default function CreatePool() {
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            {language === 'am' ? '🎫 የመግቢያ ክፍያ (ETB)' : '🎫 Entry Fee (ETB)'} *
+                                            {'🎫 Entry Fee (ETB)'} *
                                         </label>
                                         <input
                                             type="number"
@@ -329,9 +323,7 @@ export default function CreatePool() {
                                             step="10"
                                         />
                                         <p className="text-xs text-gray-400 mt-1">
-                                            {language === 'am' 
-                                                ? `በግምት ${formData.target_amount && formData.entry_fee ? Math.floor(parseFloat(formData.target_amount) * 1.2 / parseFloat(formData.entry_fee)) : '?'} መቀመጫዎች`
-                                                : `Approximately ${formData.target_amount && formData.entry_fee ? Math.floor(parseFloat(formData.target_amount) * 1.2 / parseFloat(formData.entry_fee)) : '?'} seats`}
+                                            {`Approximately ${formData.target_amount && formData.entry_fee ? Math.floor(parseFloat(formData.target_amount) * 1.2 / parseFloat(formData.entry_fee)) : '?'} seats`}
                                         </p>
                                     </div>
                                 </div>
@@ -340,7 +332,7 @@ export default function CreatePool() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            {language === 'am' ? '📅 የመጀመሪያ ቀን' : '📅 Start Date'}
+                                            {'📅 Start Date'}
                                         </label>
                                         <input
                                             type="datetime-local"
@@ -352,7 +344,7 @@ export default function CreatePool() {
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            {language === 'am' ? '📅 የማብቂያ ቀን' : '📅 End Date'}
+                                            {'📅 End Date'}
                                         </label>
                                         <input
                                             type="datetime-local"
@@ -367,7 +359,7 @@ export default function CreatePool() {
                                 {/* Draw Date */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '🎯 የእጣ ቀን' : '🎯 Draw Date'}
+                                        {'🎯 Draw Date'}
                                     </label>
                                     <input
                                         type="datetime-local"
@@ -381,7 +373,7 @@ export default function CreatePool() {
                                 {/* Prize Image */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '🖼️ የሽልማት ምስል' : '🖼️ Prize Image'}
+                                        {'🖼️ Prize Image'}
                                     </label>
                                     <div className="flex items-center gap-4">
                                         <input
@@ -398,14 +390,14 @@ export default function CreatePool() {
                                         )}
                                     </div>
                                     <p className="text-xs text-gray-400 mt-1">
-                                        {language === 'am' ? 'ከፍተኛ 5MB (JPEG, PNG)' : 'Max 5MB (JPEG, PNG)'}
+                                        {'Max 5MB (JPEG, PNG)'}
                                     </p>
                                 </div>
 
                                 {/* Category */}
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                                        {language === 'am' ? '📂 ምድብ' : '📂 Category'}
+                                        {'📂 Category'}
                                     </label>
                                     <select
                                         name="category"
@@ -413,30 +405,28 @@ export default function CreatePool() {
                                         onChange={handleInputChange}
                                         className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
                                     >
-                                        <option value="general">{language === 'am' ? 'አጠቃላይ' : 'General'}</option>
-                                        <option value="cars">{language === 'am' ? 'መኪናዎች' : 'Cars'}</option>
-                                        <option value="houses">{language === 'am' ? 'ቤቶች' : 'Houses'}</option>
-                                        <option value="electronics">{language === 'am' ? 'ኤሌክትሮኒክስ' : 'Electronics'}</option>
-                                        <option value="machinery">{language === 'am' ? 'ማሽነሪ' : 'Machinery'}</option>
-                                        <option value="cash">{language === 'am' ? 'ጥሬ ገንዘብ' : 'Cash'}</option>
+                                        <option value="general">{'General'}</option>
+                                        <option value="cars">{'Cars'}</option>
+                                        <option value="houses">{'Houses'}</option>
+                                        <option value="electronics">{'Electronics'}</option>
+                                        <option value="machinery">{'Machinery'}</option>
+                                        <option value="cash">{'Cash'}</option>
                                     </select>
                                 </div>
 
                                 {/* Custom Payment Configurations */}
                                 <div className="border-t border-gray-200 pt-6">
                                     <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                        <span>🏦</span> {language === 'am' ? 'የራስዎ የክፍያ አካውንቶች (አማራጭ)' : 'Your Custom Payment Accounts (Optional)'}
+                                        <span>🏦</span> {'Your Custom Payment Accounts (Optional)'}
                                     </h3>
                                     <p className="text-xs text-gray-500 mb-4">
-                                        {language === 'am'
-                                            ? 'ባዶ ከቀረ ክፍያ ወደ ዋናው የPrizeHub Ethiopia አካውንት ይላካል። የራስዎን ካስገቡ ግን ተጠቃሚዎች በቀጥታ ወደ እርስዎ ይልካሉ።'
-                                            : 'If left blank, contributions go to the official PrizeHub Ethiopia accounts. If provided, members will pay directly to your custom details.'}
+                                        {'If left blank, contributions go to the official PrizeHub Ethiopia accounts. If provided, members will pay directly to your custom details.'}
                                     </p>
                                     <div className="space-y-4">
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div>
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                                    {language === 'am' ? 'የባንክ ስም' : 'Bank Name'}
+                                                    {'Bank Name'}
                                                 </label>
                                                 <input
                                                     type="text"
@@ -449,7 +439,7 @@ export default function CreatePool() {
                                             </div>
                                             <div>
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                                    {language === 'am' ? 'የባንክ አካውንት ቁጥር / CBE Birr ቁጥር' : 'Bank Account / CBE Birr Number'}
+                                                    {'Bank Account / CBE Birr Number'}
                                                 </label>
                                                 <input
                                                     type="text"
@@ -463,7 +453,7 @@ export default function CreatePool() {
                                         </div>
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">
-                                                {language === 'am' ? 'የቴሌብር ስልክ ቁጥር' : 'Custom Telebirr Mobile Number'}
+                                                {'Custom Telebirr Mobile Number'}
                                             </label>
                                             <input
                                                 type="text"
@@ -489,12 +479,10 @@ export default function CreatePool() {
                                         />
                                         <div>
                                             <label className="text-sm text-gray-700 font-medium">
-                                                {language === 'am' ? 'ውሎችን ተቀብያለሁ' : 'I accept the terms'}
+                                                {'I accept the terms'}
                                             </label>
                                             <p className="text-xs text-gray-500">
-                                                {language === 'am' 
-                                                    ? '10% ኮሚሽን ከጠቅላላ ስብስብ ላይ ለመድረክ እንደሚከፈል ተስማምቻለሁ'
-                                                    : 'I agree to pay 10% commission from total collection to the platform'}
+                                                {'I agree to pay 10% commission from total collection to the platform'}
                                             </p>
                                         </div>
                                     </div>
@@ -509,10 +497,10 @@ export default function CreatePool() {
                                     {submitting ? (
                                         <div className="flex items-center justify-center gap-2">
                                             <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                                            {language === 'am' ? 'በሂደት ላይ...' : 'Processing...'}
+                                            {'Processing...'}
                                         </div>
                                     ) : (
-                                        language === 'am' ? '🚀 ፑል ፍጠር' : '🚀 Create Pool'
+                                        '🚀 Create Pool'
                                     )}
                                 </button>
                             </form>

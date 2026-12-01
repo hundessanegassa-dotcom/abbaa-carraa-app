@@ -17,11 +17,11 @@ import { getCityData, getAllCities, addUnlistedCity, updateCityData } from '../.
 // Helper function to get draw schedule text
 function getDrawScheduleText(tierId, language) {
   const schedules = {
-    silver: { en: 'Daily Draw', am: 'ዕለታዊ እጣ' },
-    gold: { en: 'Daily Draw', am: 'ዕለታዊ እጣ' },
-    platinum: { en: 'Weekly Draw', am: 'ሳምንታዊ እጣ' },
-    diamond: { en: 'Weekly Draw', am: 'ሳምንታዊ እጣ' },
-    royal: { en: 'Monthly Draw', am: 'ወርሃዊ እጣ' }
+    silver: { en: 'Daily Draw' },
+    gold: { en: 'Daily Draw' },
+    platinum: { en: 'Weekly Draw' },
+    diamond: { en: 'Weekly Draw' },
+    royal: { en: 'Monthly Draw' }
   };
   return schedules[tierId]?.[language] || schedules.silver[language];
 }
@@ -93,7 +93,7 @@ export default function CityVip() {
   }, [participantId, paymentSubmitted]);
 
   const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
+    const newLang = 'am';
     setLanguage(newLang);
     localStorage.setItem('appLanguage', newLang);
   };
@@ -160,9 +160,7 @@ export default function CityVip() {
       if (participant?.payment_status === 'verified') {
         setTicketVerified(true);
         toast.success(
-          language === 'am' 
-            ? '✅ ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ያውርዱ' 
-            : '✅ Your ticket is verified! Download your verified ticket'
+          '✅ Your ticket is verified! Download your verified ticket'
         );
         const { data: updatedParticipant } = await supabase
           .from('city_vip_participants')
@@ -185,7 +183,7 @@ export default function CityVip() {
       const redirectUrl = `/cities/${city}?tier=${tierId}`;
       localStorage.setItem('abbaa_redirect_after_login', redirectUrl);
       sessionStorage.setItem('redirectAfterLogin', redirectUrl);
-      toast.loading(language === 'am' ? 'እባክዎ ወደ ስርዓት ይግቡ...' : 'Please login...');
+      toast.loading('Please login...');
       router.push('/login');
       return;
     }
@@ -229,11 +227,11 @@ export default function CityVip() {
       setShowSeats(false);
       setShowPayment(true);
       
-      toast.success(language === 'am' ? 'መቀመጫዎች ተይዘዋል! እባክዎ ክፍያ ይፈጽሙ' : 'Seats reserved! Please complete payment.');
+      toast.success('Seats reserved! Please complete payment.');
       
     } catch (error) {
       console.error('Error:', error);
-      toast.error(language === 'am' ? 'መቀመጫዎችን ማስያዝ አልተቻለም' : 'Failed to reserve seats');
+      toast.error('Failed to reserve seats');
     } finally {
       setLoading(false);
     }
@@ -273,12 +271,12 @@ export default function CityVip() {
 
   const handlePaymentSubmit = async () => {
     if (!selectedFile) {
-      toast.error(language === 'am' ? 'እባክዎ የክፍያ ማስረጃ ይስቀሉ' : 'Please upload payment screenshot');
+      toast.error('Please upload payment screenshot');
       return;
     }
     
     setIsSubmitting(true);
-    const loadingToast = toast.loading(language === 'am' ? 'የክፍያ ማስረጃ በላይናላይ ላይ እየተሰቀለ ነው...' : 'Uploading payment screenshot...');
+    const loadingToast = toast.loading('Uploading payment screenshot...');
     
     try {
       const compressedFile = await compressImage(selectedFile);
@@ -316,11 +314,11 @@ export default function CityVip() {
       setShowPayment(false);
       setShowTicket(true);
       
-      toast.success(language === 'am' ? 'ክፍያ ተልኳል! ያልተረጋገጠ ቲኬትዎ ዝግጁ ነው' : 'Payment submitted! Your unverified ticket is ready', { id: loadingToast });
+      toast.success('Payment submitted! Your unverified ticket is ready', { id: loadingToast });
       
     } catch (error) {
       console.error('Payment error:', error);
-      toast.error(error.message || (language === 'am' ? 'ክፍያ መላክ አልተቻለም' : 'Failed to submit payment'), { id: loadingToast });
+      toast.error(error.message || ('Failed to submit payment'), { id: loadingToast });
     } finally {
       setIsSubmitting(false);
     }
@@ -355,7 +353,7 @@ export default function CityVip() {
       image_url: tier.image_url,
       end_date: '2026-12-31T23:59:59',
       is_featured: tier.tier >= 4,
-      description: `${getDrawScheduleText(tierId, language)} ${language === 'am' ? 'እጣ' : 'Draw'} - ${language === 'am' ? 'እስከ' : 'Up to'} ETB ${tier.prize.toLocaleString()}`
+      description: `${getDrawScheduleText(tierId, language)} ${'Draw'} - ${'Up to'} ETB ${tier.prize.toLocaleString()}`
     };
   };
 
@@ -441,7 +439,7 @@ export default function CityVip() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-500">{language === 'am' ? 'ከተማ በመጫን ላይ...' : 'Loading city...'}</p>
+          <p className="mt-4 text-gray-500">{'Loading city...'}</p>
         </div>
       </div>
     );
@@ -452,7 +450,7 @@ export default function CityVip() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-500">{language === 'am' ? 'ከተማ በመጫን ላይ...' : 'Loading city...'}</p>
+          <p className="mt-4 text-gray-500">{'Loading city...'}</p>
         </div>
       </div>
     );
@@ -478,7 +476,7 @@ export default function CityVip() {
               </Link>
               <div className="flex items-center gap-3">
                 <button onClick={toggleLanguage} className="bg-gray-700 text-white px-3 py-1 rounded-lg text-xs">
-                  {language === 'am' ? '🇬🇧 English' : '🇪🇹 አማርኛ'}
+                  {'🇬🇧 English'}
                 </button>
                 <TopCitySelector />
               </div>
@@ -510,7 +508,7 @@ export default function CityVip() {
                   <div className="sticky top-0 bg-white p-3 border-b">
                     <input 
                       type="text" 
-                      placeholder={language === 'am' ? 'ከተማ ፈልግ...' : 'Search city...'} 
+                      placeholder={'Search city...'} 
                       className="w-full border rounded-lg px-4 py-2" 
                       value={citySearchTerm}
                       onChange={(e) => setCitySearchTerm(e.target.value)}
@@ -543,16 +541,14 @@ export default function CityVip() {
               <p className="text-gray-300 text-sm mt-1">{cityInfo.slogan}</p>
             )}
             <div className="text-emerald-300 font-bold text-lg mt-2">
-              {language === 'am' 
-                ? '✨ ዛሬ የከተማችንን ተሳታፊ ሚሊየነር እናድርገው! ✨'
-                : '✨ Let\'s make our city participant a millionaire today! ✨'}
+              {'✨ Let\'s make our city participant a millionaire today! ✨'}
             </div>
             <p className="text-gray-200 mt-2">
-              {language === 'am' ? 'እስከ 10 ሚሊዮን ብር ለማሸነፍ መቀመጫዎን ይምረጡ' : 'Select your seat to win up to 10 Million ETB'}
+              {'Select your seat to win up to 10 Million ETB'}
             </p>
             {cityInfo.isUnlisted && (
               <div className="mt-3 inline-block bg-yellow-500/20 text-yellow-300 px-4 py-1 rounded-full text-sm border border-yellow-500/30">
-                🆕 {language === 'am' ? 'አዲስ ከተማ ተጨምሯል!' : 'New city added!'}
+                🆕 {'New city added!'}
               </div>
             )}
           </div>
@@ -564,25 +560,25 @@ export default function CityVip() {
                 {cityInfo.businesses !== 'N/A' && (
                   <div className="bg-white rounded-xl p-4 text-center shadow-sm border">
                     <p className="text-2xl font-bold text-gray-800">{cityInfo.businesses}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ንግዶች' : 'Businesses'}</p>
+                    <p className="text-xs text-gray-500">{'Businesses'}</p>
                   </div>
                 )}
                 {cityInfo.workers !== 'N/A' && (
                   <div className="bg-white rounded-xl p-4 text-center shadow-sm border">
                     <p className="text-2xl font-bold text-gray-800">{cityInfo.workers}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ሰራተኞች' : 'Workers'}</p>
+                    <p className="text-xs text-gray-500">{'Workers'}</p>
                   </div>
                 )}
                 {cityInfo.population !== 'N/A' && (
                   <div className="bg-white rounded-xl p-4 text-center shadow-sm border">
                     <p className="text-2xl font-bold text-gray-800">{cityInfo.population}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ህዝብ' : 'Population'}</p>
+                    <p className="text-xs text-gray-500">{'Population'}</p>
                   </div>
                 )}
                 {cityInfo.region && (
                   <div className="bg-white rounded-xl p-4 text-center shadow-sm border">
                     <p className="text-2xl font-bold text-gray-800">{cityInfo.region}</p>
-                    <p className="text-xs text-gray-500">{language === 'am' ? 'ክልል' : 'Region'}</p>
+                    <p className="text-xs text-gray-500">{'Region'}</p>
                   </div>
                 )}
               </div>
@@ -592,12 +588,10 @@ export default function CityVip() {
           {showTiers && (
             <div className="container mx-auto px-4 py-8">
               <h2 className="text-2xl font-bold text-center mb-4">
-                {language === 'am' ? 'የእርስዎን ደረጃ ይምረጡ' : 'Select Your Tier'}
+                {'Select Your Tier'}
               </h2>
               <p className="text-center text-gray-500 mb-8">
-                {language === 'am' 
-                  ? 'በጀትዎ እና በሚፈልጉት ሽልማት ላይ በመመስረት ይምረጡ' 
-                  : 'Choose based on your budget and desired prize'}
+                {'Choose based on your budget and desired prize'}
               </p>
               {renderTierSelection()}
             </div>
@@ -624,26 +618,26 @@ export default function CityVip() {
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
               <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
                 <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
-                  <h2 className="text-xl font-bold">{language === 'am' ? 'ክፍያ ያጠናቅቁ' : 'Complete Payment'}</h2>
+                  <h2 className="text-xl font-bold">{'Complete Payment'}</h2>
                   <button onClick={handleClosePayment} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
                 </div>
                 <div className="p-6">
                   <div className="bg-gray-50 rounded-lg p-4 mb-4 text-center">
-                    <p className="text-sm text-gray-600">{language === 'am' ? 'የተመረጡ መቀመጫዎች' : 'Selected Seats'}</p>
+                    <p className="text-sm text-gray-600">{'Selected Seats'}</p>
                     <p className="font-bold">{selectedSeats.join(', ')}</p>
                     <p className="text-xl font-bold text-green-600 mt-2">
                       ETB {(selectedSeats.length * selectedTier.contribution).toLocaleString()}
                     </p>
                     <p className="text-xs text-gray-400">
-                      {selectedSeats.length} {language === 'am' ? 'መቀመጫ ×' : 'seats ×'} ETB {selectedTier.contribution.toLocaleString()}
+                      {selectedSeats.length} {'seats ×'} ETB {selectedTier.contribution.toLocaleString()}
                     </p>
                   </div>
                   
-                  <p className="text-sm text-gray-600 mb-2">{language === 'am' ? 'ክፍያ ወደዚህ ይላኩ:' : 'Send payment to:'}</p>
+                  <p className="text-sm text-gray-600 mb-2">{'Send payment to:'}</p>
                   <div className="bg-blue-50 rounded-lg p-3 mb-4">
                     <p className="font-semibold">📱 TeleBirr: 0913277922</p>
                     <p className="font-semibold mt-2">🏦 CBE Bank: 1000601091686</p>
-                    <p className="text-sm text-gray-600 mt-2">{language === 'am' ? 'የሂሳብ ባለቤት:' : 'Account:'} Negassa Hundessa</p>
+                    <p className="text-sm text-gray-600 mt-2">{'Account:'} Negassa Hundessa</p>
                   </div>
                   
                   <div className="border-2 border-dashed rounded-lg p-4 text-center mb-4 hover:border-green-500 transition">
@@ -664,14 +658,14 @@ export default function CityVip() {
                       {previewUrl ? (
                         <div>
                           <img src={previewUrl} className="max-h-32 mx-auto mb-2 rounded" />
-                          <p className="text-green-600 text-sm">✓ {language === 'am' ? 'ማስረጃ ተመርጧል' : 'Screenshot selected'}</p>
+                          <p className="text-green-600 text-sm">✓ {'Screenshot selected'}</p>
                         </div>
                       ) : (
                         <div>
                           <svg className="w-12 h-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                           </svg>
-                          <p className="text-gray-500 mt-2">{language === 'am' ? 'የክፍያ ማስረጃ ለመጫን ጠቅ ያድርጉ' : 'Click to upload payment screenshot'}</p>
+                          <p className="text-gray-500 mt-2">{'Click to upload payment screenshot'}</p>
                           <p className="text-xs text-gray-400">JPEG, PNG (Max 5MB)</p>
                         </div>
                       )}
@@ -684,8 +678,8 @@ export default function CityVip() {
                     className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold transition disabled:opacity-50"
                   >
                     {isSubmitting ? 
-                      (language === 'am' ? 'በሂደት ላይ...' : 'Processing...') : 
-                      (language === 'am' ? 'ክፍያ አስገባ እና ቲኬት አግኝ' : 'Submit Payment & Get Ticket')}
+                      ('Processing...') : 
+                      ('Submit Payment & Get Ticket')}
                   </button>
                 </div>
               </div>
@@ -699,11 +693,11 @@ export default function CityVip() {
                 <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center rounded-t-2xl">
                   <div className="flex items-center gap-3">
                     <h2 className="text-xl font-bold">
-                      {language === 'am' ? '🎫 የእርስዎ ቲኬት' : '🎫 Your Ticket'}
+                      {'🎫 Your Ticket'}
                     </h2>
                     {ticketVerified && (
                       <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">
-                        ✅ {language === 'am' ? 'የተረጋገጠ' : 'Verified'}
+                        ✅ {'Verified'}
                       </span>
                     )}
                   </div>
@@ -729,9 +723,7 @@ export default function CityVip() {
                     language={language}
                     onDownload={() => {
                       toast.success(
-                        language === 'am' 
-                          ? '📥 ቲኬት እየተወረደ ነው...' 
-                          : '📥 Downloading ticket...'
+                        '📥 Downloading ticket...'
                       );
                     }}
                     onClose={handleCloseTicket}
@@ -740,14 +732,12 @@ export default function CityVip() {
                   {!ticketVerified && paymentSubmitted && (
                     <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
                       <p className="text-sm text-yellow-800">
-                        ⏳ {language === 'am' 
-                          ? 'ቲኬትዎ እየተረጋገጠ ነው. እባክዎ ይጠብቁ. አስተዳዳሪው ክፍያዎን ካረጋገጠ በኋላ የተረጋገጠ ቲኬት ያገኛሉ.' 
-                          : 'Your ticket is being verified. Please wait. You will receive a verified ticket once the admin confirms your payment.'}
+                        ⏳ {'Your ticket is being verified. Please wait. You will receive a verified ticket once the admin confirms your payment.'}
                       </p>
                       <div className="mt-2 flex items-center justify-center gap-2">
                         <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-yellow-600"></div>
                         <span className="text-xs text-yellow-600">
-                          {language === 'am' ? 'በመጠበቅ ላይ...' : 'Waiting...'}
+                          {'Waiting...'}
                         </span>
                       </div>
                     </div>
@@ -756,9 +746,7 @@ export default function CityVip() {
                   {ticketVerified && (
                     <div className="mt-4 bg-green-50 border border-green-200 rounded-lg p-4 text-center">
                       <p className="text-sm text-green-800">
-                        ✅ {language === 'am' 
-                          ? 'ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ማውረድ ይችላሉ.' 
-                          : 'Your ticket is verified! You can download your verified ticket.'}
+                        ✅ {'Your ticket is verified! You can download your verified ticket.'}
                       </p>
                     </div>
                   )}
@@ -775,10 +763,10 @@ export default function CityVip() {
                   <span className="text-5xl">🤝</span>
                   <div>
                     <h3 className="text-2xl font-bold">
-                      {language === 'am' ? `የ${cityName} ወኪል ይሁኑ` : `Become an Agent for ${cityName}`}
+                      {`Become an Agent for ${cityName}`}
                     </h3>
                     <p className="text-gray-300">
-                      {language === 'am' ? 'በሚያመጧቸው ደንበኞች ሁሉ 10% ኮሚሽን ያግኙ!' : 'Earn 10% commission on every successful contribution!'}
+                      {'Earn 10% commission on every successful contribution!'}
                     </p>
                     <div className="flex gap-2 mt-2">
                       <span className="text-xs bg-green-600/30 rounded-full px-2 py-1">✓ Regular Pools</span>
@@ -788,13 +776,13 @@ export default function CityVip() {
                   </div>
                 </div>
                 <button onClick={() => setShowAgentApplication(true)} className="bg-green-600 hover:bg-green-700 px-6 py-3 rounded-xl font-semibold flex items-center gap-2">
-                  {language === 'am' ? 'እንደ ወኪል ያመልክቱ →' : 'Apply as Agent →'}
+                  {'Apply as Agent →'}
                 </button>
               </div>
               <div className="mt-6 pt-6 border-t border-gray-700 grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                <div><div className="text-2xl">💰</div><p className="font-semibold">{language === 'am' ? '10% ኮሚሽን' : '10% Commission'}</p></div>
-                <div><div className="text-2xl">🔗</div><p className="font-semibold">{language === 'am' ? 'ማጣቀሻ ሊንክ' : 'Referral Link'}</p></div>
-                <div><div className="text-2xl">💳</div><p className="font-semibold">{language === 'am' ? 'ቀላል መውጫ' : 'Easy Withdrawal'}</p></div>
+                <div><div className="text-2xl">💰</div><p className="font-semibold">{'10% Commission'}</p></div>
+                <div><div className="text-2xl">🔗</div><p className="font-semibold">{'Referral Link'}</p></div>
+                <div><div className="text-2xl">💳</div><p className="font-semibold">{'Easy Withdrawal'}</p></div>
               </div>
             </div>
           </div>

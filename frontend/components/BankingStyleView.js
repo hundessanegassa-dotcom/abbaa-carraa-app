@@ -76,28 +76,26 @@ export default function BankingStyleView({
           </div>
           <h1 className="text-xl sm:text-2xl font-bold mb-1 text-gray-900">Abbaa Carraa</h1>
           <p className="text-gray-600 text-xs px-3 mb-4">
-            {language === 'am' 
-              ? 'መኪናዎችን፣ ቤቶችን እና ሌሎችንም በማህበረሰብ ቁጠባ ያሸንፉ!'
-              : 'Win cars, houses, and more through community savings!'}
+            {'Win cars, houses, and more through community savings!'}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <button 
               onClick={() => document.getElementById('merkato-vip')?.scrollIntoView({ behavior: 'smooth' })}
               className="bg-emerald-600 text-white px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md border border-emerald-500 active:scale-95 transition-transform hover:bg-emerald-700"
             >
-              🏪 {language === 'am' ? 'መርካቶ VIP' : 'Merkato VIP'}
+              🏪 {'Merkato VIP'}
             </button>
             <button 
               onClick={() => document.getElementById('city-vip')?.scrollIntoView({ behavior: 'smooth' })}
               className="bg-emerald-600 text-white px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md border border-emerald-500 active:scale-95 transition-transform hover:bg-emerald-700"
             >
-              🏙️ {language === 'am' ? 'የከተማ VIP' : 'City VIP'}
+              🏙️ {'City VIP'}
             </button>
             <button 
               onClick={() => document.getElementById('regular-pools')?.scrollIntoView({ behavior: 'smooth' })}
               className="bg-emerald-600 text-white px-3 py-1.5 rounded-full text-[11px] font-semibold shadow-md border border-emerald-500 active:scale-95 transition-transform hover:bg-emerald-700"
             >
-              🏊 {language === 'am' ? 'መደበኛ የእጣ መደብ' : 'Regular Pools'}
+              🏊 {'Regular Pools'}
             </button>
           </div>
         </div>
@@ -107,22 +105,22 @@ export default function BankingStyleView({
           <div className="bg-gray-50 rounded-lg p-1.5 text-center shadow-sm border border-gray-200">
             <div className="text-base">💰</div>
             <div className="font-bold text-gray-800 text-[11px]">{Math.floor(stats.total_raised / 1000)}+K</div>
-            <div className="text-[8px] text-gray-500 font-bold">{language === 'am' ? 'ተሰብስቧል' : 'Raised'}</div>
+            <div className="text-[8px] text-gray-500 font-bold">{'Raised'}</div>
           </div>
           <div className="bg-gray-50 rounded-lg p-1.5 text-center shadow-sm border border-gray-200">
             <div className="text-base">🏆</div>
             <div className="font-bold text-gray-800 text-[11px]">{stats.total_winners}+</div>
-            <div className="text-[8px] text-gray-500 font-bold">{language === 'am' ? 'አሸናፊዎች' : 'Winners'}</div>
+            <div className="text-[8px] text-gray-500 font-bold">{'Winners'}</div>
           </div>
           <div className="bg-gray-50 rounded-lg p-1.5 text-center shadow-sm border border-gray-200">
             <div className="text-base">🎯</div>
             <div className="font-bold text-gray-800 text-[11px]">{stats.total_pools}+</div>
-            <div className="text-[8px] text-gray-500 font-bold">{language === 'am' ? 'ንቁ' : 'Active'}</div>
+            <div className="text-[8px] text-gray-500 font-bold">{'Active'}</div>
           </div>
           <div className="bg-gray-50 rounded-lg p-1.5 text-center shadow-sm border border-gray-200">
             <div className="text-base">🏙️</div>
             <div className="font-bold text-gray-800 text-[11px]">{uniqueCities.length}</div>
-            <div className="text-[8px] text-gray-500 font-bold">{language === 'am' ? 'ከተሞች' : 'Cities'}</div>
+            <div className="text-[8px] text-gray-500 font-bold">{'Cities'}</div>
           </div>
         </div>
 
@@ -130,16 +128,14 @@ export default function BankingStyleView({
         <div className="mt-3 text-center">
           <div className="inline-flex items-center gap-1 bg-emerald-50 rounded-full px-2 py-1 text-[9px] text-emerald-700 shadow-sm border border-emerald-200">
             <span>💚</span>
-            <span className="font-bold">{language === 'am' ? '2% የኩላሊት እና የልብ ህመም ታማሚዎችን ይደግፋል' : '2% supports kidney & heart patients'}</span>
+            <span className="font-bold">{'2% supports kidney & heart patients'}</span>
           </div>
         </div>
 
         {/* Description under Hero */}
         <div className="mt-4 text-center border-t border-gray-200 pt-3">
           <p className="text-[9px] font-bold text-gray-700">
-            {language === 'am' 
-              ? '✨ በAbbaa Carraa የማህበረሰብ ቁጠባ መድረክ ሽልማቶችን ያሸንፉ! እስከ 40 ሚሊዮን ብር የሚደርሱ ሽልማቶች ይጠብቁዎታል ✨'
-              : '✨ Win amazing prizes through community savings! Prizes up to 40 Million ETB await you ✨'}
+            {'✨ Win amazing prizes through community savings! Prizes up to 40 Million ETB await you ✨'}
           </p>
         </div>
       </div>
@@ -154,7 +150,7 @@ export default function BankingStyleView({
             <div className="flex justify-between items-center flex-wrap gap-1">
               <div>
                 <h2 className="text-sm font-bold text-gray-900">Merkato VIP</h2>
-                <p className="text-[9px] text-gray-500 font-bold">የመርካቶ VIP ፕሮግራም</p>
+                <p className="text-[9px] text-gray-500 font-bold">Merkato VIP Program</p>
               </div>
               <div className="flex gap-0.5">
                 <span className="bg-yellow-100 text-yellow-800 px-1 py-0.5 rounded text-[8px] font-bold border border-yellow-300">⭐ 1M</span>
@@ -163,19 +159,15 @@ export default function BankingStyleView({
               </div>
             </div>
             <p className="text-[10px] mt-1.5 font-bold text-center text-gray-700">
-              {language === 'am' 
-                ? '"ዛሬ፣ በዚህ ሳምንት እና በዚህ ወር አንድ ተሳታፊ ሚሊየነር እናድርገው"'
-                : '"Today, this week, and this month - let\'s make one participant a millionaire"'}
+              {'"Today, this week, and this month - let\'s make one participant a millionaire"'}
             </p>
             <div className="mt-2 text-center">
               <span className="inline-block bg-gray-800 text-white px-3 py-1 rounded-full text-[10px] font-bold active:scale-95 transition-transform border border-gray-600">
-                {language === 'am' ? 'ይቀላቀሉ →' : 'Join Now →'}
+                {'Join Now →'}
               </span>
             </div>
             <p className="text-[9px] font-bold text-center text-gray-800 mt-2 pt-1.5 border-t border-gray-200 bg-yellow-50 p-1.5 rounded-lg">
-              {language === 'am' 
-                ? '🏆 በየቀኑ፣ በየሳምንቱ እና በየወሩ አንድ እድለኛ ተሳታፊ ሚሊየነር ይሆናል!'
-                : '🏆 Every day, week, and month - one lucky participant becomes a millionaire!'}
+              {'🏆 Every day, week, and month - one lucky participant becomes a millionaire!'}
             </p>
           </div>
         </div>
@@ -187,15 +179,15 @@ export default function BankingStyleView({
           <div className="flex justify-between items-center flex-wrap gap-2">
             <div className="flex-1">
               <h2 className="text-sm font-bold text-gray-900">City VIP</h2>
-              <p className="text-[9px] text-gray-500 font-bold">የከተማ VIP ፕሮግራም</p>
-              <p className="text-[8px] text-gray-400 font-bold mt-0.5">{uniqueCities.length}+ ከተሞች</p>
+              <p className="text-[9px] text-gray-500 font-bold">City VIP Program</p>
+              <p className="text-[8px] text-gray-400 font-bold mt-0.5">{uniqueCities.length}+ cities</p>
             </div>
             <div className="relative">
               <button 
                 onClick={() => setShowCityDropdown(!showCityDropdown)}
                 className="bg-gray-800 text-white px-2 py-1.5 rounded-lg text-[10px] font-semibold flex items-center gap-0.5 active:scale-95 transition-transform border border-gray-600"
               >
-                🎯 {language === 'am' ? 'ከተማ ምረጡ' : 'Select'}
+                🎯 {'Select'}
                 <svg className={`w-2.5 h-2.5 transition-transform ${showCityDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
@@ -207,7 +199,7 @@ export default function BankingStyleView({
                     <div className="p-2 bg-gray-50 border-b border-gray-200">
                       <input 
                         type="text" 
-                        placeholder={language === 'am' ? '🔍 ከተማ ፈልግ...' : '🔍 Search city...'} 
+                        placeholder={'🔍 Search city...'} 
                         value={citySearchTerm} 
                         onChange={(e) => setCitySearchTerm(e.target.value)}
                         className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-gray-400"
@@ -216,7 +208,7 @@ export default function BankingStyleView({
                     </div>
                     <div className="max-h-60 overflow-y-auto">
                       {filteredCityList.length === 0 ? (
-                        <div className="p-3 text-center text-gray-500 text-xs">{language === 'am' ? 'ምንም ከተሞች አልተገኙም' : 'No cities found'}</div>
+                        <div className="p-3 text-center text-gray-500 text-xs">{'No cities found'}</div>
                       ) : (
                         filteredCityList.slice(0, 30).map(city => (
                           <a 
@@ -252,34 +244,32 @@ export default function BankingStyleView({
             <div className="text-center bg-gray-50 rounded p-1 border border-gray-200">
               <div className="text-sm">🏆</div>
               <div className="text-gray-800 font-bold text-[8px]">1M</div>
-              <div className="text-[7px] text-gray-400 font-bold">{language === 'am' ? 'ዕለታዊ' : 'Daily'}</div>
+              <div className="text-[7px] text-gray-400 font-bold">{'Daily'}</div>
             </div>
             <div className="text-center bg-gray-50 rounded p-1 border border-gray-200">
               <div className="text-sm">⭐</div>
               <div className="text-gray-800 font-bold text-[8px]">10M</div>
-              <div className="text-[7px] text-gray-400 font-bold">{language === 'am' ? 'ሳምንታዊ' : 'Weekly'}</div>
+              <div className="text-[7px] text-gray-400 font-bold">{'Weekly'}</div>
             </div>
             <div className="text-center bg-gray-50 rounded p-1 border border-gray-200">
               <div className="text-sm">👑</div>
               <div className="text-gray-800 font-bold text-[8px]">40M</div>
-              <div className="text-[7px] text-gray-400 font-bold">{language === 'am' ? 'ወርሃዊ' : 'Monthly'}</div>
+              <div className="text-[7px] text-gray-400 font-bold">{'Monthly'}</div>
             </div>
             <div className="text-center bg-gray-50 rounded p-1 border border-gray-200">
               <div className="text-sm">📍</div>
               <div className="text-gray-800 font-bold text-[8px]">{uniqueCities.length}</div>
-              <div className="text-[7px] text-gray-400 font-bold">{language === 'am' ? 'ከተሞች' : 'Cities'}</div>
+              <div className="text-[7px] text-gray-400 font-bold">{'Cities'}</div>
             </div>
             <div className="text-center bg-gray-50 rounded p-1 border border-gray-200">
               <div className="text-sm">🇪🇹</div>
-              <div className="text-gray-800 font-bold text-[8px]">{language === 'am' ? 'ሁሉም' : 'All'}</div>
-              <div className="text-[7px] text-gray-400 font-bold">{language === 'am' ? 'ክልሎች' : 'Regions'}</div>
+              <div className="text-gray-800 font-bold text-[8px]">{'All'}</div>
+              <div className="text-[7px] text-gray-400 font-bold">{'Regions'}</div>
             </div>
           </div>
 
           <p className="text-[9px] font-bold text-center text-gray-800 mt-2 pt-1.5 border-t border-gray-200 bg-yellow-50 p-1.5 rounded-lg">
-            {language === 'am' 
-              ? '🏙️ ዛሬ የከተማችንን ተሳታፊ ሚሊየነር እናድርገው! እስከ 40 ሚሊዮን ብር ያሸንፉ!'
-              : '🏙️ Make your city participant a millionaire today! Win up to 40M ETB!'}
+            {'🏙️ Make your city participant a millionaire today! Win up to 40M ETB!'}
           </p>
         </div>
       </div>
@@ -294,8 +284,8 @@ export default function BankingStyleView({
             <div className="flex items-center gap-2">
               <span className="text-xl">🏊</span>
               <div className="text-left">
-                <h3 className="font-bold text-xs">{language === 'am' ? 'መደበኛ የእጣ መደብ' : 'Regular Pools'}</h3>
-                <p className="text-[9px] text-gray-500 font-bold">{language === 'am' ? 'መኪና፣ ቤት፣ ኤሌክትሮኒክስ' : 'Cars, Houses, Electronics'}</p>
+                <h3 className="font-bold text-xs">{'Regular Pools'}</h3>
+                <p className="text-[9px] text-gray-500 font-bold">{'Cars, Houses, Electronics'}</p>
               </div>
             </div>
             <svg className={`w-3.5 h-3.5 transition-transform ${showRegularPools ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -311,32 +301,32 @@ export default function BankingStyleView({
                   onClick={() => setRegularPoolFilter('all')}
                   className={`px-2 py-1 rounded-full text-[9px] font-semibold whitespace-nowrap transition border ${regularPoolFilter === 'all' ? 'bg-gray-800 text-white border-gray-600' : 'bg-gray-100 text-gray-700 border-gray-300'}`}
                 >
-                  {language === 'am' ? 'ሁሉም' : 'All'}
+                  {'All'}
                 </button>
                 <button 
                   onClick={() => setRegularPoolFilter('lowToHigh')}
                   className={`px-2 py-1 rounded-full text-[9px] font-semibold whitespace-nowrap transition border ${regularPoolFilter === 'lowToHigh' ? 'bg-gray-800 text-white border-gray-600' : 'bg-gray-100 text-gray-700 border-gray-300'}`}
                 >
-                  {language === 'am' ? 'ውድ ወደ ርካሽ' : 'Low → High'}
+                  {'Low → High'}
                 </button>
                 <button 
                   onClick={() => setRegularPoolFilter('highToLow')}
                   className={`px-2 py-1 rounded-full text-[9px] font-semibold whitespace-nowrap transition border ${regularPoolFilter === 'highToLow' ? 'bg-gray-800 text-white border-gray-600' : 'bg-gray-100 text-gray-700 border-gray-300'}`}
                 >
-                  {language === 'am' ? 'ርካሽ ወደ ውድ' : 'High → Low'}
+                  {'High → Low'}
                 </button>
               </div>
 
               {/* Results Count */}
               <div className="text-[9px] text-gray-500 font-bold mb-2">
-                {language === 'am' ? `${displayedPools.length} ንቁ የእጣ መደቦች` : `${displayedPools.length} active pools`}
+                {`${displayedPools.length} active pools`}
               </div>
 
               {/* Pools Grid - FULLY CLICKABLE CARDS with CTA Button */}
               {displayedPools.length === 0 ? (
                 <div className="text-center py-6 bg-gray-50 rounded-xl border border-gray-300">
                   <div className="text-3xl mb-1">🏊</div>
-                  <p className="text-gray-500 text-[10px] font-bold">{language === 'am' ? 'ምንም ንቁ የእጣ መደቦች የሉም' : 'No active pools'}</p>
+                  <p className="text-gray-500 text-[10px] font-bold">{'No active pools'}</p>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -364,19 +354,17 @@ export default function BankingStyleView({
                       <div className="flex justify-between items-center mt-2 pt-1.5 border-t border-gray-200">
                         <div>
                           <span className="text-gray-800 font-bold text-[11px]">ETB {(pool.entry_fee || 10).toLocaleString()}</span>
-                          <span className="text-[8px] text-gray-400 ml-0.5">{language === 'am' ? 'በአንድ መቀመጫ' : '/seat'}</span>
+                          <span className="text-[8px] text-gray-400 ml-0.5">{'/seat'}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <p className="text-[9px] font-bold text-emerald-600">
-                            {language === 'am' 
-                              ? `እስከ ${(pool.target_amount || 0).toLocaleString()} ብር`
-                              : `Win up to ${(pool.target_amount || 0).toLocaleString()} ETB`}
+                            {`Win up to ${(pool.target_amount || 0).toLocaleString()} ETB`}
                           </p>
                           <Link 
                             href={`/pools/${pool.id}`}
                             className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[9px] font-bold active:scale-95 transition-transform whitespace-nowrap"
                           >
-                            {language === 'am' ? 'ይቀላቀሉ' : 'Join'} →
+                            {'Join'} →
                           </Link>
                         </div>
                       </div>
@@ -391,9 +379,7 @@ export default function BankingStyleView({
               )}
 
               <p className="text-[9px] font-bold text-center text-gray-800 mt-3 pt-2 border-t border-gray-200 bg-yellow-50 p-1.5 rounded-lg">
-                {language === 'am' 
-                  ? '🎁 መኪናዎችን፣ ቤቶችን፣ ማሽኖችን እና ሌሎችንም ያሸንፉ! ዛሬ ይሳተፉ!'
-                  : '🎁 Win cars, houses, machinery, and more! Join today!'}
+                {'🎁 Win cars, houses, machinery, and more! Join today!'}
               </p>
             </div>
           )}
@@ -403,23 +389,23 @@ export default function BankingStyleView({
       {/* How It Works Section */}
       <div className="bg-white py-4 px-3 mt-2 shadow-sm border-2 border-gray-300 rounded-xl mx-3">
         <h2 className="text-sm font-bold text-center mb-3 text-gray-800">
-          {language === 'am' ? 'እንዴት እንሳተፋለን?' : 'How It Works'}
+          {'How It Works'}
         </h2>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="bg-gray-50 rounded-lg p-1.5 border border-gray-200">
             <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-1 text-xs font-bold text-gray-600 border border-gray-300">1</div>
-            <h3 className="font-bold text-[10px] mb-0.5 text-gray-700">{language === 'am' ? 'የእጣ መደብ ምረጡ' : 'Find a Pool'}</h3>
-            <p className="text-[8px] text-gray-500">{language === 'am' ? 'ይምረጡ' : 'Browse'}</p>
+            <h3 className="font-bold text-[10px] mb-0.5 text-gray-700">{'Find a Pool'}</h3>
+            <p className="text-[8px] text-gray-500">{'Browse'}</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-1.5 border border-gray-200">
             <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-1 text-xs font-bold text-gray-600 border border-gray-300">2</div>
-            <h3 className="font-bold text-[10px] mb-0.5 text-gray-700">{language === 'am' ? 'ክፍያ ይክፈሉ' : 'Contribute'}</h3>
-            <p className="text-[8px] text-gray-500">{language === 'am' ? 'በአስተማማኝ ሁኔታ' : 'Pay'}</p>
+            <h3 className="font-bold text-[10px] mb-0.5 text-gray-700">{'Contribute'}</h3>
+            <p className="text-[8px] text-gray-500">{'Pay'}</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-1.5 border border-gray-200">
             <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-1 text-xs font-bold text-gray-600 border border-gray-300">3</div>
-            <h3 className="font-bold text-[10px] mb-0.5 text-gray-700">{language === 'am' ? 'ያሸንፉ' : 'Win!'}</h3>
-            <p className="text-[8px] text-gray-500">{language === 'am' ? 'ሽልማት ያግኙ' : 'Win'}</p>
+            <h3 className="font-bold text-[10px] mb-0.5 text-gray-700">{'Win!'}</h3>
+            <p className="text-[8px] text-gray-500">{'Win'}</p>
           </div>
         </div>
       </div>
@@ -427,26 +413,24 @@ export default function BankingStyleView({
       {/* Partner Program Section */}
       <div className="bg-yellow-50 text-gray-800 py-4 px-3 mt-2 mx-3 rounded-xl border border-yellow-300">
         <div className="text-center">
-          <h2 className="text-sm font-bold mb-0.5">{language === 'am' ? 'ተባባሪ ፕሮግራም' : 'Partner Program'}</h2>
-          <p className="text-gray-600 text-[9px] mb-2 px-2 font-bold">{language === 'am' ? 'የአጋርነት ፕሮግራማችንን ይቀላቀሉ' : 'Join our partner program'}</p>
+          <h2 className="text-sm font-bold mb-0.5">{'Partner Program'}</h2>
+          <p className="text-gray-600 text-[9px] mb-2 px-2 font-bold">{'Join our partner program'}</p>
           <div className="flex flex-wrap justify-center gap-1.5">
             <button onClick={() => window.location.href = '/become-agent'} className="bg-gray-800 text-white px-2.5 py-1 rounded-full text-[9px] font-bold flex items-center gap-0.5 active:scale-95 transition-transform border border-gray-600">
-              🤝 {language === 'am' ? 'ወኪል' : 'Agent'}
+              🤝 {'Agent'}
             </button>
             <button onClick={() => window.location.href = '/become-vendor'} className="bg-gray-800 text-white px-2.5 py-1 rounded-full text-[9px] font-bold flex items-center gap-0.5 active:scale-95 transition-transform border border-gray-600">
-              🏪 {language === 'am' ? 'ነጋዴ' : 'Vendor'}
+              🏪 {'Vendor'}
             </button>
             <button onClick={() => window.location.href = '/become-organization'} className="bg-gray-800 text-white px-2.5 py-1 rounded-full text-[9px] font-bold flex items-center gap-0.5 active:scale-95 transition-transform border border-gray-600">
-              🏢 {language === 'am' ? 'ድርጅት' : 'Org'}
+              🏢 {'Org'}
             </button>
           </div>
           <div className="mt-2 text-[7px] text-gray-600 font-bold">
             <p>✓ No fees ✓ Earn 10% ✓ 24/7 support</p>
           </div>
           <p className="text-[8px] font-bold text-gray-700 mt-2 pt-1.5 border-t border-yellow-200">
-            {language === 'am' 
-              ? '💼 ወኪሎች፣ ነጋዴዎች እና ድርጅቶች ተቀላቀሉ እና ኮሚሽን ያግኙ!'
-              : '💼 Join as Agent, Vendor, or Organization - Earn commission!'}
+            {'💼 Join as Agent, Vendor, or Organization - Earn commission!'}
           </p>
         </div>
       </div>

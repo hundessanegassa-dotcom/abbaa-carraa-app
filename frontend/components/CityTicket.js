@@ -23,7 +23,7 @@ export default function CityTicket({
 
   const downloadTicket = async () => {
     if (!isVerified) {
-      toast.error(language === 'am' ? 'ክፍያው እስኪረጋገጥ ይጠብቁ' : 'Ticket is available after payment verification');
+      toast.error('Ticket is available after payment verification');
       return;
     }
     setIsDownloading(true);
@@ -46,11 +46,11 @@ export default function CityTicket({
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast.success(language === 'am' ? 'ቲኬት ተወርዷል!' : 'Verified ticket PNG downloaded!');
+      toast.success('Verified ticket PNG downloaded!');
       if (onDownload) onDownload();
     } catch (error) {
       console.error('Official ticket download failed:', error);
-      toast.error(error.message || (language === 'am' ? 'ቲኬት ማውረድ አልተቻለም' : 'Ticket is not available yet'));
+      toast.error(error.message || ('Ticket is not available yet'));
     } finally {
       setIsDownloading(false);
     }
@@ -70,7 +70,7 @@ export default function CityTicket({
         bg: 'bg-gray-50',
         border: 'border-gray-600',
         badgeBg: 'bg-gray-700',
-        badgeText: language === 'am' ? 'የተረጋገጠ' : 'VERIFIED',
+        badgeText: 'VERIFIED',
         textColor: 'text-gray-800',
         icon: '✅'
       };
@@ -79,7 +79,7 @@ export default function CityTicket({
       bg: 'bg-gray-50',
       border: 'border-gray-400',
       badgeBg: 'bg-gray-500',
-      badgeText: language === 'am' ? 'ያልተረጋገጠ' : 'UNVERIFIED',
+      badgeText: 'UNVERIFIED',
       textColor: 'text-gray-600',
       icon: '⏳'
     };
@@ -105,12 +105,12 @@ export default function CityTicket({
       };
     }
     return {
-      frequency: poolType === 'daily' ? (language === 'am' ? 'ዕለታዊ' : 'Daily') :
-                   poolType === 'weekly' ? (language === 'am' ? 'ሳምንታዊ' : 'Weekly') :
-                   (language === 'am' ? 'ወርሃዊ' : 'Monthly'),
-      drawDate: poolType === 'daily' ? (language === 'am' ? 'የዕለት ተዕለት እጣ' : 'Daily Draw') :
-                   poolType === 'weekly' ? (language === 'am' ? 'ሳምንታዊ እጣ' : 'Weekly Draw') :
-                   (language === 'am' ? 'ወርሃዊ እጣ' : 'Monthly Draw'),
+      frequency: poolType === 'daily' ? ('Daily') :
+                   poolType === 'weekly' ? ('Weekly') :
+                   ('Monthly'),
+      drawDate: poolType === 'daily' ? ('Daily Draw') :
+                   poolType === 'weekly' ? ('Weekly Draw') :
+                   ('Monthly Draw'),
       icon: '🎁',
       tierLabel: poolType
     };
@@ -129,7 +129,7 @@ export default function CityTicket({
         <div className="text-center border-b pb-4 mb-4">
           <div className="flex justify-between items-center">
             <div className="text-left">
-              <div className="text-xs text-gray-500 font-mono">{language === 'am' ? 'ቲኬት ቁጥር' : 'Ticket #'}: {ticketNumber}</div>
+              <div className="text-xs text-gray-500 font-mono">{'Ticket #'}: {ticketNumber}</div>
               <div className="text-sm font-semibold text-gray-700">
                 {createdAt.toLocaleDateString('en-US', { 
                   year: 'numeric', 
@@ -147,7 +147,7 @@ export default function CityTicket({
             {poolDisplay.icon} {cityName} VIP
           </h2>
           <p className="text-sm text-gray-600">
-            {language === 'am' ? 'የሚሊየነር ቲኬት' : 'Millionaire Ticket'}
+            {'Millionaire Ticket'}
             {tier && ` - ${poolDisplay.tierLabel}`}
           </p>
         </div>
@@ -155,7 +155,7 @@ export default function CityTicket({
         {/* Ticket Body */}
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div className="bg-gray-100 p-2 rounded-lg">
-            <p className="text-[10px] text-gray-500">{language === 'am' ? 'ተሳታፊ' : 'Participant'}</p>
+            <p className="text-[10px] text-gray-500">{'Participant'}</p>
             <p className="font-semibold text-sm text-gray-800 truncate">{participantName}</p>
           </div>
           <div className="bg-gray-100 p-2 rounded-lg">
@@ -163,19 +163,19 @@ export default function CityTicket({
             <p className="font-semibold text-sm text-gray-800 truncate">{participantEmail}</p>
           </div>
           <div className="bg-gray-100 p-2 rounded-lg">
-            <p className="text-[10px] text-gray-500">{language === 'am' ? 'ከተማ' : 'City'}</p>
+            <p className="text-[10px] text-gray-500">{'City'}</p>
             <p className="font-semibold text-sm text-gray-800">{cityName}</p>
           </div>
           <div className="bg-gray-100 p-2 rounded-lg">
-            <p className="text-[10px] text-gray-500">{language === 'am' ? 'ደረጃ' : 'Tier'}</p>
+            <p className="text-[10px] text-gray-500">{'Tier'}</p>
             <p className="font-semibold text-sm text-gray-800">{poolDisplay.tierLabel}</p>
           </div>
           <div className="bg-gray-100 p-2 rounded-lg">
-            <p className="text-[10px] text-gray-500">{language === 'am' ? 'መቀመጫዎች' : 'Seats'}</p>
+            <p className="text-[10px] text-gray-500">{'Seats'}</p>
             <p className="font-semibold text-sm text-gray-800">{seatNumbers.length > 0 ? seatNumbers.sort((a,b) => a-b).join(', ') : 'N/A'}</p>
           </div>
           <div className="bg-gray-100 p-2 rounded-lg">
-            <p className="text-[10px] text-gray-500">{language === 'am' ? 'የእጣ ድግግሞሽ' : 'Draw Frequency'}</p>
+            <p className="text-[10px] text-gray-500">{'Draw Frequency'}</p>
             <p className="font-semibold text-sm text-gray-800">{poolDisplay.frequency}</p>
           </div>
         </div>
@@ -183,54 +183,54 @@ export default function CityTicket({
         {/* Amount Section */}
         <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 mb-4">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-gray-600">{language === 'am' ? 'የእያንዳንዱ መቀመጫ ክፍያ' : 'Entry Fee per Seat'}:</span>
+            <span className="text-sm text-gray-600">{'Entry Fee per Seat'}:</span>
             <span className="font-semibold">ETB {formatNumber(entryFee || (contributionAmount / (seatNumbers.length || 1)))}</span>
           </div>
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-gray-600">{language === 'am' ? 'የመቀመጫዎች ብዛት' : 'Number of Seats'}:</span>
+            <span className="text-sm text-gray-600">{'Number of Seats'}:</span>
             <span className="font-semibold">{seatNumbers.length}</span>
           </div>
           <div className="flex justify-between items-center pt-2 border-t border-gray-200">
-            <span className="text-sm font-semibold text-gray-700">{language === 'am' ? 'ጠቅላላ ክፍያ' : 'Total Paid'}:</span>
+            <span className="text-sm font-semibold text-gray-700">{'Total Paid'}:</span>
             <span className="font-bold text-xl text-green-600">ETB {formatNumber(contributionAmount)}</span>
           </div>
         </div>
 
         {/* Prize Section */}
         <div className="bg-purple-50 rounded-lg p-3 mb-4 text-center border border-purple-200">
-          <p className="text-xs text-purple-600 font-semibold">🏆 {language === 'am' ? 'የተረጋገጠ ሽልማት' : 'GUARANTEED PRIZE'}</p>
+          <p className="text-xs text-purple-600 font-semibold">🏆 {'GUARANTEED PRIZE'}</p>
           <p className="text-xl font-bold text-purple-700">ETB {formatNumber(prizeAmount)}</p>
-          <p className="text-xs text-purple-500 mt-1">{language === 'am' ? 'እጣ:' : 'Draw:'} {poolDisplay.drawDate}</p>
+          <p className="text-xs text-purple-500 mt-1">{'Draw:'} {poolDisplay.drawDate}</p>
         </div>
 
         <div className="flex justify-center py-4 border-t border-b border-dashed">
-          <p className="text-sm text-gray-500 text-center">{language === 'am' ? 'የQR ማረጋገጫ ኮድ በተረጋገጠ PNG ቲኬት ላይ ይካተታል' : 'The official QR verification code is included in your verified PNG ticket.'}</p>
+          <p className="text-sm text-gray-500 text-center">{'The official QR verification code is included in your verified PNG ticket.'}</p>
         </div>
 
         {/* Verification Status Message */}
         {type === 'verified' && participant?.verified_at && (
           <div className="bg-green-100 rounded-lg p-3 mt-4 text-center">
             <p className="text-green-800 text-sm font-semibold">
-              ✓ {language === 'am' ? 'የተረጋገጠ' : 'Verified'} {new Date(participant.verified_at).toLocaleString()}
+              ✓ {'Verified'} {new Date(participant.verified_at).toLocaleString()}
             </p>
-            <p className="text-green-600 text-xs">{language === 'am' ? 'ይህ ቲኬት ለሚቀጥለው እጣ ትክክለኛ ነው' : 'This ticket is VALID for the upcoming draw'}</p>
+            <p className="text-green-600 text-xs">{'This ticket is VALID for the upcoming draw'}</p>
           </div>
         )}
 
         {type === 'unverified' && (
           <div className="bg-gray-100 rounded-lg p-3 mt-4 text-center">
             <p className="text-gray-800 text-sm font-semibold">
-              ⏳ {language === 'am' ? 'በአስተዳዳሪ ማረጋገጫ ላይ' : 'Awaiting Admin Verification'}
+              ⏳ {'Awaiting Admin Verification'}
             </p>
-            <p className="text-gray-600 text-xs">{language === 'am' ? 'ክፍያዎ ከተረጋገጠ በኋላ ቲኬትዎ ይነቃል' : 'Your ticket will be activated once payment is confirmed'}</p>
+            <p className="text-gray-600 text-xs">{'Your ticket will be activated once payment is confirmed'}</p>
           </div>
         )}
 
         {/* Charity Note */}
         <div className="text-center text-xs text-gray-400 mt-4 pt-4 border-t">
-          <p>Abbaa Carraa • {cityName} {language === 'am' ? 'ቪአይፒ ፕሮግራም' : 'VIP Program'}</p>
-          <p className="mt-1">💚 {language === 'am' ? 'የበጎ አድራጎት ድጋፍ ከኮሚሽኑ ይቆረጣል' : 'Charity is funded from commission, not from the winner's prize.'}</p>
-          <p className="text-[10px] mt-1">{language === 'am' ? 'ውሎች እና ሁኔታዎች ይሠራሉ • ለሽልማት ይህን ቲኬት ያስቀምጡ' : 'Terms & Conditions Apply • Keep this ticket safe for prize claims'}</p>
+          <p>Abbaa Carraa • {cityName} {'VIP Program'}</p>
+          <p className="mt-1">💚 {'Charity is funded from commission, not from the winner's prize.'}</p>
+          <p className="text-[10px] mt-1">{'Terms & Conditions Apply • Keep this ticket safe for prize claims'}</p>
         </div>
       </div>
 
@@ -247,14 +247,14 @@ export default function CityTicket({
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              {language === 'am' ? 'PNG በማዘጋጀት ላይ...' : 'Generating PNG...'}
+              {'Generating PNG...'}
             </>
           ) : (
             <>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              {language === 'am' ? 'ቲኬት አውርድ (PNG)' : 'Download Ticket (PNG)'}
+              {'Download Ticket (PNG)'}
             </>
           )}
         </button>

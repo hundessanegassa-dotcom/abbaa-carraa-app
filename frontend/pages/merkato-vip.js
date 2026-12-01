@@ -16,7 +16,6 @@ export const MERKATO_TIERS = {
   silver: {
     id: 'silver',
     labelEn: 'Silver',
-    labelAm: 'ብር',
     icon: '🥈',
     image_url: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="100%" height="100%"><defs><linearGradient id="silver-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23e2e8f0"/><stop offset="50%" stop-color="%2394a3b8"/><stop offset="100%" stop-color="%23475569"/></linearGradient><linearGradient id="shine" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="%23ffffff" stop-opacity="0"/><stop offset="50%" stop-color="%23ffffff" stop-opacity="0.4"/><stop offset="100%" stop-color="%23ffffff" stop-opacity="0"/></linearGradient></defs><rect width="400" height="250" rx="20" fill="url(%23silver-grad)"/><path d="M 200 40 L 320 80 L 290 200 L 110 200 L 80 80 Z" fill="%23cbd5e1" stroke="%2394a3b8" stroke-width="4" opacity="0.9"/><text x="200" y="145" font-family="system-ui" font-size="24" font-weight="bold" fill="%23475569" text-anchor="middle" letter-spacing="4">SILVER 999</text><rect width="400" height="250" rx="20" fill="url(%23shine)"/></svg>`,
     contribution: 100,
@@ -30,7 +29,6 @@ export const MERKATO_TIERS = {
   gold: {
     id: 'gold',
     labelEn: 'Gold',
-    labelAm: 'ወርቅ',
     icon: '🥇',
     image_url: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="100%" height="100%"><defs><linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23fef08a"/><stop offset="50%" stop-color="%23eab308"/><stop offset="100%" stop-color="%23854d0e"/></linearGradient><linearGradient id="shine" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="%23ffffff" stop-opacity="0"/><stop offset="50%" stop-color="%23ffffff" stop-opacity="0.5"/><stop offset="100%" stop-color="%23ffffff" stop-opacity="0"/></linearGradient></defs><rect width="400" height="250" rx="20" fill="url(%23gold-grad)"/><path d="M 200 40 L 320 80 L 290 200 L 110 200 L 80 80 Z" fill="%23fef08a" stroke="%23ca8a04" stroke-width="4" opacity="0.9"/><text x="200" y="145" font-family="system-ui" font-size="24" font-weight="bold" fill="%23854d0e" text-anchor="middle" letter-spacing="4">FINE GOLD 99.9</text><rect width="400" height="250" rx="20" fill="url(%23shine)"/></svg>`,
     contribution: 500,
@@ -44,7 +42,6 @@ export const MERKATO_TIERS = {
   platinum: {
     id: 'platinum',
     labelEn: 'Platinum',
-    labelAm: 'ፕላቲኒየም',
     icon: '💎',
     image_url: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="100%" height="100%"><defs><linearGradient id="plat-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23f1f5f9"/><stop offset="50%" stop-color="%23cbd5e1"/><stop offset="100%" stop-color="%2364748b"/></linearGradient><linearGradient id="shine" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="%23ffffff" stop-opacity="0"/><stop offset="50%" stop-color="%23ffffff" stop-opacity="0.6"/><stop offset="100%" stop-color="%23ffffff" stop-opacity="0"/></linearGradient></defs><rect width="400" height="250" rx="20" fill="url(%23plat-grad)"/><circle cx="200" cy="125" r="60" fill="none" stroke="%23cbd5e1" stroke-width="8" opacity="0.4"/><text x="200" y="135" font-family="system-ui" font-size="26" font-weight="bold" fill="%23334155" text-anchor="middle" letter-spacing="6">PLATINUM</text><rect width="400" height="250" rx="20" fill="url(%23shine)"/></svg>`,
     contribution: 1000,
@@ -58,7 +55,6 @@ export const MERKATO_TIERS = {
   diamond: {
     id: 'diamond',
     labelEn: 'Diamond',
-    labelAm: 'አልማዝ',
     icon: '💠',
     image_url: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="100%" height="100%"><defs><linearGradient id="diam-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23ecfeff"/><stop offset="50%" stop-color="%2322d3ee"/><stop offset="100%" stop-color="%230369a1"/></linearGradient><linearGradient id="shine" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="%23ffffff" stop-opacity="0"/><stop offset="50%" stop-color="%23ffffff" stop-opacity="0.6"/><stop offset="100%" stop-color="%23ffffff" stop-opacity="0"/></linearGradient></defs><rect width="400" height="250" rx="20" fill="url(%23diam-grad)"/><polygon points="200,40 280,100 200,210 120,100" fill="%23cffafe" stroke="%2322d3ee" stroke-width="4" opacity="0.8"/><line x1="200" y1="40" x2="200" y2="210" stroke="%2322d3ee" stroke-width="2" opacity="0.5"/><line x1="120" y1="100" x2="280" y2="100" stroke="%2322d3ee" stroke-width="2" opacity="0.5"/><rect width="400" height="250" rx="20" fill="url(%23shine)"/></svg>`,
     contribution: 2500,
@@ -72,7 +68,6 @@ export const MERKATO_TIERS = {
   royal: {
     id: 'royal',
     labelEn: 'Royal',
-    labelAm: 'ንጉሣዊ',
     icon: '👑',
     image_url: `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" width="100%" height="100%"><defs><linearGradient id="royal-grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23fae8ff"/><stop offset="50%" stop-color="%23d946ef"/><stop offset="100%" stop-color="%23701a75"/></linearGradient><linearGradient id="shine" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="%23ffffff" stop-opacity="0"/><stop offset="50%" stop-color="%23ffffff" stop-opacity="0.7"/><stop offset="100%" stop-color="%23ffffff" stop-opacity="0"/></linearGradient></defs><rect width="400" height="250" rx="20" fill="url(%23royal-grad)"/><path d="M 120 180 L 100 100 L 150 140 L 200 80 L 250 140 L 300 100 L 280 180 Z" fill="%23fdf4ff" stroke="%23d946ef" stroke-width="4" opacity="0.8"/><circle cx="100" cy="100" r="6" fill="%23fdbaf8"/><circle cx="200" cy="80" r="8" fill="%23fdbaf8"/><circle cx="300" cy="100" r="6" fill="%23fdbaf8"/><rect width="400" height="250" rx="20" fill="url(%23shine)"/></svg>`,
     contribution: 5000,
@@ -88,11 +83,11 @@ export const MERKATO_TIERS = {
 // Helper function to get draw schedule text
 function getDrawScheduleText(tierId, language) {
   const schedules = {
-    silver: { en: 'Daily Draw', am: 'ዕለታዊ እጣ' },
-    gold: { en: 'Daily Draw', am: 'ዕለታዊ እጣ' },
-    platinum: { en: 'Weekly Draw', am: 'ሳምንታዊ እጣ' },
-    diamond: { en: 'Weekly Draw', am: 'ሳምንታዊ እጣ' },
-    royal: { en: 'Monthly Draw', am: 'ወርሃዊ እጣ' }
+    silver: { en: 'Daily Draw' },
+    gold: { en: 'Daily Draw' },
+    platinum: { en: 'Weekly Draw' },
+    diamond: { en: 'Weekly Draw' },
+    royal: { en: 'Monthly Draw' }
   };
   return schedules[tierId]?.[language] || schedules.silver[language];
 }
@@ -151,7 +146,7 @@ export default function MerkatoVIP() {
   }, [participantId, paymentSubmitted]);
 
   const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
+    const newLang = 'am';
     setLanguage(newLang);
     localStorage.setItem('appLanguage', newLang);
   };
@@ -233,9 +228,7 @@ export default function MerkatoVIP() {
       if (result.participant && isMounted.current) setParticipantData(result.participant);
       if (result.participant?.payment_status === 'verified' && isMounted.current && !ticketVerified) {
         setTicketVerified(true);
-        toast.success(language === 'am'
-          ? '✅ ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ያውርዱ'
-          : 'Your payment is verified. Your PNG ticket is ready');
+        toast.success('Your payment is verified. Your PNG ticket is ready');
       }
     } catch (error) {
       console.error('Error checking verification:', error);
@@ -249,7 +242,7 @@ export default function MerkatoVIP() {
       const redirectUrl = `/merkato-vip?tier=${tierId}`;
       localStorage.setItem('abbaa_redirect_after_login', redirectUrl);
       sessionStorage.setItem('redirectAfterLogin', redirectUrl);
-      toast.loading(language === 'am' ? 'እባክዎ ወደ ስርዓት ይግቡ...' : 'Please login...');
+      toast.loading('Please login...');
       router.push('/login');
       return;
     }
@@ -292,11 +285,11 @@ export default function MerkatoVIP() {
       setShowSeats(false);
       setShowPayment(true);
       
-      toast.success(language === 'am' ? 'መቀመጫዎች ተይዘዋል! እባክዎ ክፍያ ይፈጽሙ' : 'Seats reserved! Please complete payment.');
+      toast.success('Seats reserved! Please complete payment.');
       
     } catch (error) {
       console.error('Error:', error);
-      toast.error(language === 'am' ? 'መቀመጫዎችን ማስያዝ አልተቻለም' : 'Failed to reserve seats');
+      toast.error('Failed to reserve seats');
     } finally {
       setLoading(false);
     }
@@ -336,12 +329,12 @@ export default function MerkatoVIP() {
 
   const handlePaymentSubmit = async () => {
     if (!selectedFile) {
-      toast.error(language === 'am' ? 'እባክዎ የክፍያ ማስረጃ ይስቀሉ' : 'Please upload payment screenshot');
+      toast.error('Please upload payment screenshot');
       return;
     }
     
     setIsSubmitting(true);
-    const loadingToast = toast.loading(language === 'am' ? 'የክፍያ ማስረጃ በላይናላይ ላይ እየተሰቀለ ነው...' : 'Uploading payment screenshot...');
+    const loadingToast = toast.loading('Uploading payment screenshot...');
     
     try {
       const compressedFile = await compressImage(selectedFile);
@@ -378,11 +371,11 @@ export default function MerkatoVIP() {
       setShowPayment(false);
       setShowTicket(true);
       
-      toast.success(language === 'am' ? 'ክፍያ ተልኳል! ያልተረጋገጠ ቲኬትዎ ዝግጁ ነው' : 'Payment submitted! Your unverified ticket is ready', { id: loadingToast });
+      toast.success('Payment submitted! Your unverified ticket is ready', { id: loadingToast });
       
     } catch (error) {
       console.error('Payment error:', error);
-      toast.error(error.message || language === 'am' ? 'ክፍያ መላክ አልተቻለም' : 'Failed to submit payment', { id: loadingToast });
+      toast.error(error.message || 'Failed to submit payment', { id: loadingToast });
     } finally {
       setIsSubmitting(false);
     }
@@ -416,7 +409,7 @@ export default function MerkatoVIP() {
       image_url: tier.image_url,
       end_date: tier.end_date || '2026-12-31T23:59:59',
       is_featured: tier.tier >= 4,
-      description: `${getDrawScheduleText(tierId, language)} - ${language === 'am' ? 'እስከ' : 'Up to'} ETB ${tier.prize.toLocaleString()}`
+      description: `${getDrawScheduleText(tierId, language)} - ${'Up to'} ETB ${tier.prize.toLocaleString()}`
     };
   };
 
@@ -525,7 +518,7 @@ export default function MerkatoVIP() {
               </Link>
               <div className="flex items-center gap-3">
                 <button onClick={toggleLanguage} className="bg-gray-700 text-white px-3 py-1 rounded-lg text-xs">
-                  {language === 'am' ? '🇬🇧 English' : '🇪🇹 አማርኛ'}
+                  {'🇬🇧 English'}
                 </button>
                 <TopCitySelector />
               </div>
@@ -538,26 +531,20 @@ export default function MerkatoVIP() {
             <div className="text-6xl mb-3">🏪</div>
             <h1 className="text-4xl md:text-5xl font-bold">Merkato VIP</h1>
             <div className="text-emerald-300 font-bold text-xl mt-3">
-              {language === 'am' 
-                ? '✨ ዛሬ የመርካቶ ተሳታፊ ሚሊየነር እናድርገው! ✨'
-                : '✨ Let\'s make a Merkato participant a millionaire today! ✨'}
+              {'✨ Let\'s make a Merkato participant a millionaire today! ✨'}
             </div>
             <p className="text-gray-300 mt-3 text-lg">
-              {language === 'am' 
-                ? 'እስከ 5 ሚሊዮን ብር ለማሸነፍ መቀመጫዎን ይምረጡ' 
-                : 'Select your seat to win up to 5 Million ETB'}
+              {'Select your seat to win up to 5 Million ETB'}
             </p>
           </div>
 
           {showTiers && (
             <div className="container mx-auto px-4 py-8">
               <h2 className="text-2xl font-bold text-center mb-4">
-                {language === 'am' ? 'የእርስዎን ደረጃ ይምረጡ' : 'Select Your Tier'}
+                {'Select Your Tier'}
               </h2>
               <p className="text-center text-gray-500 mb-8">
-                {language === 'am' 
-                  ? 'በጀትዎ እና በሚፈልጉት ሽልማት ላይ በመመስረት ይምረጡ' 
-                  : 'Choose based on your budget and desired prize'}
+                {'Choose based on your budget and desired prize'}
               </p>
               {renderTierSelection()}
             </div>
@@ -584,26 +571,26 @@ export default function MerkatoVIP() {
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
               <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
                 <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
-                  <h2 className="text-xl font-bold">{language === 'am' ? 'ክፍያ ያጠናቅቁ' : 'Complete Payment'}</h2>
+                  <h2 className="text-xl font-bold">{'Complete Payment'}</h2>
                   <button onClick={handleClosePayment} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
                 </div>
                 <div className="p-6">
                   <div className="bg-gray-50 rounded-lg p-4 mb-4 text-center">
-                    <p className="text-sm text-gray-600">{language === 'am' ? 'የተመረጡ መቀመጫዎች' : 'Selected Seats'}</p>
+                    <p className="text-sm text-gray-600">{'Selected Seats'}</p>
                     <p className="font-bold">{selectedSeats.join(', ')}</p>
                     <p className="text-xl font-bold text-green-600 mt-2">
                       ETB {(selectedSeats.length * selectedTier.contribution).toLocaleString()}
                     </p>
                     <p className="text-xs text-gray-400">
-                      {selectedSeats.length} {language === 'am' ? 'መቀመጫ ×' : 'seats ×'} ETB {selectedTier.contribution.toLocaleString()}
+                      {selectedSeats.length} {'seats ×'} ETB {selectedTier.contribution.toLocaleString()}
                     </p>
                   </div>
                   
-                  <p className="text-sm text-gray-600 mb-2">{language === 'am' ? 'ክፍያ ወደዚህ ይላኩ:' : 'Send payment to:'}</p>
+                  <p className="text-sm text-gray-600 mb-2">{'Send payment to:'}</p>
                   <div className="bg-blue-50 rounded-lg p-3 mb-4">
                     <p className="font-semibold">📱 TeleBirr: 0913277922</p>
                     <p className="font-semibold mt-2">🏦 CBE Bank: 1000601091686</p>
-                    <p className="text-sm text-gray-600 mt-2">{language === 'am' ? 'የሂሳብ ባለቤት:' : 'Account:'} Negassa Hundessa</p>
+                    <p className="text-sm text-gray-600 mt-2">{'Account:'} Negassa Hundessa</p>
                   </div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Payment method</label>
                   <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
@@ -631,14 +618,14 @@ export default function MerkatoVIP() {
                       {previewUrl ? (
                         <div>
                           <img src={previewUrl} className="max-h-32 mx-auto mb-2 rounded" />
-                          <p className="text-green-600 text-sm">✓ {language === 'am' ? 'ማስረጃ ተመርጧል' : 'Screenshot selected'}</p>
+                          <p className="text-green-600 text-sm">✓ {'Screenshot selected'}</p>
                         </div>
                       ) : (
                         <div>
                           <svg className="w-12 h-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                           </svg>
-                          <p className="text-gray-500 mt-2">{language === 'am' ? 'የክፍያ ማስረጃ ለመጫን ጠቅ ያድርጉ' : 'Click to upload payment screenshot'}</p>
+                          <p className="text-gray-500 mt-2">{'Click to upload payment screenshot'}</p>
                           <p className="text-xs text-gray-400">JPEG, PNG (Max 5MB)</p>
                         </div>
                       )}
@@ -651,8 +638,8 @@ export default function MerkatoVIP() {
                     className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold transition disabled:opacity-50"
                   >
                     {isSubmitting ? 
-                      (language === 'am' ? 'በሂደት ላይ...' : 'Processing...') : 
-                      (language === 'am' ? 'ክፍያ አስገባ እና ቲኬት አግኝ' : 'Submit Payment & Get Ticket')}
+                      ('Processing...') : 
+                      ('Submit Payment & Get Ticket')}
                   </button>
                 </div>
               </div>
@@ -666,11 +653,11 @@ export default function MerkatoVIP() {
                 <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center rounded-t-2xl">
                   <div className="flex items-center gap-3">
                     <h2 className="text-xl font-bold">
-                      {language === 'am' ? '🎫 የእርስዎ ቲኬት' : '🎫 Your Ticket'}
+                      {'🎫 Your Ticket'}
                     </h2>
                     {ticketVerified && (
                       <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">
-                        ✅ {language === 'am' ? 'የተረጋገጠ' : 'Verified'}
+                        ✅ {'Verified'}
                       </span>
                     )}
                   </div>
@@ -697,9 +684,7 @@ export default function MerkatoVIP() {
                       language={language}
                       onDownload={() => {
                         toast.success(
-                          language === 'am' 
-                            ? '📥 ቲኬት እየተወረደ ነው...' 
-                            : '📥 Downloading ticket...'
+                          '📥 Downloading ticket...'
                         );
                       }}
                       onClose={handleCloseTicket}
@@ -716,14 +701,12 @@ export default function MerkatoVIP() {
                   {!ticketVerified && paymentSubmitted && (
                     <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-center">
                       <p className="text-sm text-yellow-800">
-                        ⏳ {language === 'am' 
-                          ? 'ቲኬትዎ እየተረጋገጠ ነው. እባክዎ ይጠብቁ. አስተዳዳሪው ክፍያዎን ካረጋገጠ በኋላ የተረጋገጠ ቲኬት ያገኛሉ.' 
-                          : 'Your ticket is being verified. Please wait. You will receive a verified ticket once the admin confirms your payment.'}
+                        ⏳ {'Your ticket is being verified. Please wait. You will receive a verified ticket once the admin confirms your payment.'}
                       </p>
                       <div className="mt-2 flex items-center justify-center gap-2">
                         <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-yellow-600"></div>
                         <span className="text-xs text-yellow-600">
-                          {language === 'am' ? 'በመጠበቅ ላይ...' : 'Waiting...'}
+                          {'Waiting...'}
                         </span>
                       </div>
                     </div>
@@ -732,9 +715,7 @@ export default function MerkatoVIP() {
                   {ticketVerified && (
                     <div className="mt-4 bg-green-50 border border-green-200 rounded-lg p-4 text-center">
                       <p className="text-sm text-green-800">
-                        ✅ {language === 'am' 
-                          ? 'ቲኬትዎ ተረጋግጧል! የተረጋገጠ ቲኬትዎን ማውረድ ይችላሉ.' 
-                          : 'Your ticket is verified! You can download your verified ticket.'}
+                        ✅ {'Your ticket is verified! You can download your verified ticket.'}
                       </p>
                     </div>
                   )}

@@ -32,7 +32,6 @@ export default function MerkatoSeat() {
   const vipPools = {
     daily: {
       name: "Daily Millionaire",
-      nameAm: "ዕለታዊ",
       entryFee: 500,
       prize: 1000000,
       totalSeats: 2400,
@@ -42,7 +41,6 @@ export default function MerkatoSeat() {
     },
     weekly: {
       name: "Weekly Mega Winner",
-      nameAm: "ሳምንታዊ",
       entryFee: 2500,
       prize: 10000000,
       totalSeats: 4800,
@@ -52,7 +50,6 @@ export default function MerkatoSeat() {
     },
     monthly: {
       name: "Monthly Legend",
-      nameAm: "ወርሃዊ",
       entryFee: 5000,
       prize: 40000000,
       totalSeats: 9600,
@@ -279,12 +276,10 @@ export default function MerkatoSeat() {
             <div className="text-6xl mb-3">🏪</div>
             <h1 className="text-3xl font-bold">Merkato VIP</h1>
             <p className="text-xl font-bold mt-2 animate-pulse">
-              {language === 'am'
-                ? '✨ ዛሬ የመርካቶ ተሳታፊ ሚሊየነር እናድርገው! ✨'
-                : '✨ Let\'s make a Merkato participant a millionaire today! ✨'}
+              {'✨ Let\'s make a Merkato participant a millionaire today! ✨'}
             </p>
             <p className="text-sm opacity-90 mt-1">
-              {language === 'am' ? 'እስከ 40 ሚሊዮን ብር ለማሸነፍ መቀመጫዎን ይምረጡ' : 'Select your seat to win up to 40 Million ETB'}
+              {'Select your seat to win up to 40 Million ETB'}
             </p>
           </div>
 
@@ -313,7 +308,7 @@ export default function MerkatoSeat() {
           <div className="bg-white rounded-xl shadow-md p-4 mb-6 flex justify-between items-center border border-gray-200">
             <div>
               <div className="text-xs text-gray-500 uppercase tracking-wider">
-                {language === 'am' ? 'የተመረጠ ፑል' : 'Selected Pool'}
+                {'Selected Pool'}
               </div>
               <div className="font-bold text-lg">
                 {language === 'am' ? poolInfo.nameAm : poolInfo.name}
@@ -324,7 +319,7 @@ export default function MerkatoSeat() {
             </div>
             <div className="text-right">
               <div className="text-xs text-gray-500 uppercase tracking-wider">
-                {language === 'am' ? 'ጠቅላላ መቀመጫዎች' : 'Total Seats'}
+                {'Total Seats'}
               </div>
               <div className="font-bold text-2xl text-gray-800">
                 {poolInfo.totalSeats.toLocaleString()}
@@ -353,20 +348,20 @@ export default function MerkatoSeat() {
               <div className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
                 <div className="sticky top-0 bg-white border-b p-5 flex justify-between">
                   <h2 className="text-xl font-bold">
-                    {language === 'am' ? 'ክፍያ ያጠናቅቁ' : 'Complete Payment'}
+                    {'Complete Payment'}
                   </h2>
                   <button onClick={() => { setShowPayment(false); setParticipantId(null); }} className="text-2xl">×</button>
                 </div>
                 <div className="p-6">
                   <div className="bg-gray-50 rounded-xl p-4 mb-4 text-center">
-                    <p>{language === 'am' ? 'መቀመጫዎች:' : 'Seats:'} {selectedSeats.join(', ')}</p>
+                    <p>{'Seats:'} {selectedSeats.join(', ')}</p>
                     <p className="text-2xl font-bold text-emerald-600">ETB {totalAmount.toLocaleString()}</p>
                   </div>
                   <div className="bg-blue-50 rounded-xl p-4 mb-4">
-                    <p className="font-semibold mb-2">{language === 'am' ? 'የክፍያ ዘዴዎች' : 'Payment Methods'}</p>
+                    <p className="font-semibold mb-2">{'Payment Methods'}</p>
                     <p className="font-semibold">📱 TeleBirr: 0913277922</p>
                     <p className="font-semibold mt-2">🏦 CBE Bank: 1000601091686</p>
-                    <p className="text-sm">{language === 'am' ? 'የሂሳብ ባለቤት:' : 'Account Name:'} NEGASSA HUNDESSA DUGA</p>
+                    <p className="text-sm">{'Account Name:'} NEGASSA HUNDESSA DUGA</p>
                   </div>
                   <label className="block text-sm font-medium mb-1">Payment method</label>
                   <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
@@ -393,7 +388,7 @@ export default function MerkatoSeat() {
                       {previewUrl ? (
                         <div>
                           <img src={previewUrl} className="max-h-32 mx-auto mb-2 rounded" />
-                          <p className="text-emerald-600">✓ {language === 'am' ? 'ማስረጃ ተመርጧል' : 'Screenshot selected'}</p>
+                          <p className="text-emerald-600">✓ {'Screenshot selected'}</p>
                         </div>
                       ) : (
                         <div>
@@ -401,7 +396,7 @@ export default function MerkatoSeat() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                           </svg>
                           <p className="text-gray-500 mt-2">
-                            {language === 'am' ? 'የክፍያ ማስረጃ ለመጫን ጠቅ ያድርጉ' : 'Upload payment screenshot'}
+                            {'Upload payment screenshot'}
                           </p>
                         </div>
                       )}
@@ -413,8 +408,8 @@ export default function MerkatoSeat() {
                     className="w-full bg-emerald-600 text-white py-3 rounded-xl font-semibold"
                   >
                     {uploading
-                      ? (language === 'am' ? 'በሂደት ላይ...' : 'Processing...')
-                      : (language === 'am' ? 'ክፍያ አስገባ እና ቲኬት አግኝ' : 'Submit Payment & Get Ticket')}
+                      ? ('Processing...')
+                      : ('Submit Payment & Get Ticket')}
                   </button>
                 </div>
               </div>
@@ -425,7 +420,7 @@ export default function MerkatoSeat() {
           {showTicket && participantData && (
             <div className="bg-white rounded-2xl shadow-xl border p-6 max-w-2xl mx-auto">
               <h2 className="text-2xl font-bold text-center mb-4">
-                🎫 {language === 'am' ? 'የእርስዎ ቲኬት' : 'Your Ticket'}
+                🎫 {'Your Ticket'}
               </h2>
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-center">
                 <p className="font-semibold text-amber-900">Payment proof submitted — awaiting admin verification</p>
@@ -433,13 +428,13 @@ export default function MerkatoSeat() {
               </div>
               <div className="text-center mt-4">
                 <p className="text-sm text-yellow-600">
-                  ⏳ {language === 'am' ? 'ይህ ያልተረጋገጠ ቲኬት ነው. ክፍያዎ ከተረጋገጠ በኋላ መቀመጫዎችዎ ይረጋገጣሉ.' : 'This is an UNVERIFIED ticket. Your seats will be confirmed after payment verification.'}
+                  ⏳ {'This is an UNVERIFIED ticket. Your seats will be confirmed after payment verification.'}
                 </p>
                 <button
                   onClick={handleCloseTicket}
                   className="mt-4 bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded-lg font-semibold transition"
                 >
-                  {language === 'am' ? 'ወደ ዳሽቦርድ ሂድ' : 'Go to Dashboard'}
+                  {'Go to Dashboard'}
                 </button>
               </div>
             </div>

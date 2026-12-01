@@ -324,15 +324,15 @@ export default function Profile() {
       </Head>
 
       <DashboardLayout 
-        title={language === 'am' ? 'የእኔ መገለጫ' : 'My Profile'} 
-        subtitle={language === 'am' ? 'የግል መረጃዎን ያስተዳድሩ' : 'Manage your personal information'}
+        title={'My Profile'} 
+        subtitle={'Manage your personal information'}
         icon="👤"
         bgGradient="from-blue-600 to-cyan-500"
         user={user}
         profile={profile}
         language={language}
         toggleLanguage={() => {
-          const newLang = language === 'am' ? 'en' : 'am';
+          const newLang = 'am';
           setLanguage(newLang);
           localStorage.setItem('appLanguage', newLang);
         }}
@@ -350,10 +350,10 @@ export default function Profile() {
             <div className="bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-4 flex justify-between items-center">
               <div>
                 <h2 className="text-xl font-bold text-white">
-                  {language === 'am' ? 'የግል መረጃ' : 'Personal Information'}
+                  {'Personal Information'}
                 </h2>
                 <p className="text-blue-100 text-sm">
-                  {language === 'am' ? 'የመገለጫ ዝርዝሮችዎን ያዘምኑ' : 'Update your profile details'}
+                  {'Update your profile details'}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -403,11 +403,11 @@ export default function Profile() {
                   />
                 </div>
                 <p className="text-xs text-gray-400 mt-2">
-                  {language === 'am' ? 'ምስል ለመለወጥ ጠቅ ያድርጉ' : 'Click to change image'}
+                  {'Click to change image'}
                 </p>
                 {selectedFile && (
                   <p className="text-xs text-emerald-600 mt-1">
-                    {language === 'am' ? 'አዲስ ምስል ተመርጧል' : 'New image selected'} ✅
+                    {'New image selected'} ✅
                   </p>
                 )}
               </div>
@@ -416,7 +416,7 @@ export default function Profile() {
               <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
                 <div className="flex justify-between items-center mb-2">
                   <span className="text-sm font-medium text-gray-700">
-                    {language === 'am' ? 'የመገለጫ ሙሌት' : 'Profile Completion'}
+                    {'Profile Completion'}
                   </span>
                   <span className="text-sm font-bold text-blue-600">
                     {isComplete() ? '100%' : '67%'}
@@ -432,7 +432,7 @@ export default function Profile() {
                 </div>
                 {!isComplete() && (
                   <p className="text-xs text-amber-600 mt-2">
-                    ⚠️ {language === 'am' ? 'እባክዎ ሙሉ ስም፣ ስልክ ቁጥር እና ከተማ ይሙሉ' : 'Please fill in full name, phone, and city'}
+                    ⚠️ {'Please fill in full name, phone, and city'}
                   </p>
                 )}
               </div>
@@ -441,7 +441,7 @@ export default function Profile() {
                 {/* Email (read-only) */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ኢሜይል' : 'Email Address'}
+                    {'Email Address'}
                   </label>
                   <input
                     type="email"
@@ -450,21 +450,21 @@ export default function Profile() {
                     className="w-full border rounded-lg px-4 py-2 bg-gray-100 text-gray-500"
                   />
                   <p className="text-xs text-gray-400 mt-1">
-                    {language === 'am' ? 'ኢሜይል መለወጥ አይቻልም' : 'Email cannot be changed'}
+                    {'Email cannot be changed'}
                   </p>
                 </div>
 
                 {/* Full Name */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ሙሉ ስም' : 'Full Name'}
+                    {'Full Name'}
                   </label>
                   <input
                     type="text"
                     name="full_name"
                     value={profile.full_name}
                     onChange={handleChange}
-                    placeholder={language === 'am' ? 'ሙሉ ስምዎን ያስገቡ' : 'Enter your full name'}
+                    placeholder={'Enter your full name'}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
@@ -473,7 +473,7 @@ export default function Profile() {
                 {/* Phone Number */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ስልክ ቁጥር' : 'Phone Number'}
+                    {'Phone Number'}
                   </label>
                   <input
                     type="tel"
@@ -484,7 +484,7 @@ export default function Profile() {
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                   <p className="text-xs text-gray-400 mt-1">
-                    {language === 'am' ? 'ለሽልማት አስፈላጊ' : 'Required for prize delivery'}
+                    {'Required for prize delivery'}
                   </p>
                 </div>
               </div>
@@ -493,14 +493,14 @@ export default function Profile() {
                 {/* Location */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'አካባቢ / ክፍለ ከተማ' : 'Location / Sub-city'}
+                    {'Location / Sub-city'}
                   </label>
                   <input
                     type="text"
                     name="location"
                     value={profile.location}
                     onChange={handleChange}
-                    placeholder={language === 'am' ? 'ለምሳሌ ቦሌ፣ ኪርኮስ፣ ሊደታ' : 'e.g., Bole, Kirkos, Lideta'}
+                    placeholder={'e.g., Bole, Kirkos, Lideta'}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
@@ -508,7 +508,7 @@ export default function Profile() {
                 {/* City */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ከተማ' : 'City'}
+                    {'City'}
                   </label>
                   <select
                     name="city"
@@ -516,7 +516,7 @@ export default function Profile() {
                     onChange={handleChange}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">{language === 'am' ? 'ከተማ ይምረጡ' : 'Select City'}</option>
+                    <option value="">{'Select City'}</option>
                     <option value="Addis Ababa">Addis Ababa</option>
                     <option value="Adama">Adama</option>
                     <option value="Bahir Dar">Bahir Dar</option>
@@ -525,7 +525,7 @@ export default function Profile() {
                     <option value="Hawassa">Hawassa</option>
                     <option value="Jimma">Jimma</option>
                     <option value="Mekelle">Mekelle</option>
-                    <option value="Other">{language === 'am' ? 'ሌላ' : 'Other'}</option>
+                    <option value="Other">{'Other'}</option>
                   </select>
                 </div>
 
@@ -533,14 +533,14 @@ export default function Profile() {
                 {/* Address */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ሙሉ አድራሻ' : 'Full Address'}
+                    {'Full Address'}
                   </label>
                   <textarea
                     name="address"
                     value={profile.address}
                     onChange={handleChange}
                     rows="2"
-                    placeholder={language === 'am' ? 'ለሽልማት አድራሻዎ...' : 'Your complete address for prize delivery...'}
+                    placeholder={'Your complete address for prize delivery...'}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
@@ -550,14 +550,14 @@ export default function Profile() {
                 {/* Bio */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ስለ እርስዎ' : 'Bio'}
+                    {'Bio'}
                   </label>
                   <textarea
                     name="bio"
                     value={profile.bio || ''}
                     onChange={handleChange}
                     rows="2"
-                    placeholder={language === 'am' ? 'ስለ እርስዎ ትንሽ...' : 'Tell us about yourself...'}
+                    placeholder={'Tell us about yourself...'}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
@@ -565,7 +565,7 @@ export default function Profile() {
                 {/* Additional Bio */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ስለ እርስዎ (አማርኛ)' : 'Additional Bio'}
+                    {'Additional Bio'}
                   </label>
                   <textarea
                     name="bio_am"
@@ -582,7 +582,7 @@ export default function Profile() {
                 {/* Birth Date */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'የትውልድ ቀን' : 'Birth Date'}
+                    {'Birth Date'}
                   </label>
                   <input
                     type="date"
@@ -596,7 +596,7 @@ export default function Profile() {
                 {/* Gender */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ጾታ' : 'Gender'}
+                    {'Gender'}
                   </label>
                   <select
                     name="gender"
@@ -604,10 +604,10 @@ export default function Profile() {
                     onChange={handleChange}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">{language === 'am' ? 'ይምረጡ' : 'Select'}</option>
-                    <option value="Male">{language === 'am' ? 'ወንድ' : 'Male'}</option>
-                    <option value="Female">{language === 'am' ? 'ሴት' : 'Female'}</option>
-                    <option value="Other">{language === 'am' ? 'ሌላ' : 'Other'}</option>
+                    <option value="">{'Select'}</option>
+                    <option value="Male">{'Male'}</option>
+                    <option value="Female">{'Female'}</option>
+                    <option value="Other">{'Other'}</option>
                   </select>
                 </div>
               </div>
@@ -616,14 +616,14 @@ export default function Profile() {
                 {/* Occupation */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ሙያ' : 'Occupation'}
+                    {'Occupation'}
                   </label>
                   <input
                     type="text"
                     name="occupation"
                     value={profile.occupation || ''}
                     onChange={handleChange}
-                    placeholder={language === 'am' ? 'ሙያዎ' : 'Your occupation'}
+                    placeholder={'Your occupation'}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
@@ -631,7 +631,7 @@ export default function Profile() {
                 {/* Additional Occupation */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'ሙያ (አማርኛ)' : 'Additional Occupation'}
+                    {'Additional Occupation'}
                   </label>
                   <input
                     type="text"
@@ -647,18 +647,18 @@ export default function Profile() {
               {/* ID Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {language === 'am' ? 'የመታወቂያ ቁጥር' : 'ID Number'}
+                  {'ID Number'}
                 </label>
                 <input
                   type="text"
                   name="id_number"
                   value={profile.id_number || ''}
                   onChange={handleChange}
-                  placeholder={language === 'am' ? 'የመታወቂያ ቁጥርዎ' : 'Your ID number'}
+                  placeholder={'Your ID number'}
                   className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <p className="text-xs text-gray-400 mt-1">
-                  {language === 'am' ? 'ለደህንነት አላማ' : 'For security purposes'}
+                  {'For security purposes'}
                 </p>
               </div>
 
@@ -666,20 +666,20 @@ export default function Profile() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'የአደጋ ጊዜ እውቂያ' : 'Emergency Contact'}
+                    {'Emergency Contact'}
                   </label>
                   <input
                     type="text"
                     name="emergency_contact"
                     value={profile.emergency_contact || ''}
                     onChange={handleChange}
-                    placeholder={language === 'am' ? 'ስም' : 'Name'}
+                    placeholder={'Name'}
                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {language === 'am' ? 'የአደጋ ጊዜ ስልክ' : 'Emergency Phone'}
+                    {'Emergency Phone'}
                   </label>
                   <input
                     type="tel"
@@ -695,7 +695,7 @@ export default function Profile() {
               {/* Social Media */}
               <div className="border-t border-gray-200 pt-4">
                 <h3 className="text-sm font-semibold text-gray-700 mb-3">
-                  {language === 'am' ? 'ማህበራዊ ሚዲያ' : 'Social Media'}
+                  {'Social Media'}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
@@ -748,7 +748,7 @@ export default function Profile() {
               {/* Notification Preferences */}
               <div className="border-t border-gray-200 pt-4">
                 <h3 className="text-sm font-semibold text-gray-700 mb-3">
-                  {language === 'am' ? 'የማሳወቂያ ምርጫዎች' : 'Notification Preferences'}
+                  {'Notification Preferences'}
                 </h3>
                 <div className="space-y-2">
                   <label className="flex items-center gap-3 cursor-pointer">
@@ -760,7 +760,7 @@ export default function Profile() {
                       className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                     />
                     <span className="text-sm text-gray-700">
-                      {language === 'am' ? 'የኢሜይል ማሳወቂያዎች' : 'Email Notifications'}
+                      {'Email Notifications'}
                     </span>
                   </label>
                   <label className="flex items-center gap-3 cursor-pointer">
@@ -772,7 +772,7 @@ export default function Profile() {
                       className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                     />
                     <span className="text-sm text-gray-700">
-                      {language === 'am' ? 'የኤስኤምኤስ ማሳወቂያዎች' : 'SMS Notifications'}
+                      {'SMS Notifications'}
                     </span>
                   </label>
                   <label className="flex items-center gap-3 cursor-pointer">
@@ -784,7 +784,7 @@ export default function Profile() {
                       className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                     />
                     <span className="text-sm text-gray-700">
-                      {language === 'am' ? 'የፑሽ ማሳወቂያዎች' : 'Push Notifications'}
+                      {'Push Notifications'}
                     </span>
                   </label>
                 </div>
@@ -796,12 +796,10 @@ export default function Profile() {
                   <span className="text-yellow-600 text-xl">⚠️</span>
                   <div>
                     <p className="text-sm font-semibold text-yellow-800">
-                      {language === 'am' ? 'አስፈላጊ' : 'Important'}
+                      {'Important'}
                     </p>
                     <p className="text-xs text-yellow-700 mt-1">
-                      {language === 'am' 
-                        ? 'ለሽልማት አስረካቢ መረጃ መሙላት አስፈላጊ ነው። አሸናፊዎች በ7 ቀናት ውስጥ ሙሉ መረጃ ማቅረብ አለባቸው።'
-                        : 'Complete your profile to ensure smooth prize delivery. Winners must provide valid address and phone number within 7 days of winning notification.'}
+                      {'Complete your profile to ensure smooth prize delivery. Winners must provide valid address and phone number within 7 days of winning notification.'}
                     </p>
                   </div>
                 </div>
@@ -820,11 +818,11 @@ export default function Profile() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
-                      {language === 'am' ? 'በሂደት ላይ...' : 'Saving...'}
+                      {'Saving...'}
                     </>
                   ) : (
                     <>
-                      💾 {language === 'am' ? 'ለውጦችን አስቀምጥ' : 'Save Changes'}
+                      💾 {'Save Changes'}
                     </>
                   )}
                 </button>

@@ -24,7 +24,7 @@ export default function TicketImage({
   // Format date
   const formatDate = (date) => {
     if (!date) return 'N/A';
-    return new Date(date).toLocaleDateString(language === 'am' ? 'am-ET' : 'en-US', {
+    return new Date(date).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -34,9 +34,9 @@ export default function TicketImage({
   // Get pool type label
   const getPoolTypeLabel = () => {
     const labels = {
-      regular: language === 'am' ? 'መደበኛ የእጣ መደብ' : 'Regular Pool',
-      merkato: language === 'am' ? 'መርካቶ ቪአይፒ' : 'Merkato VIP',
-      city: language === 'am' ? 'የከተማ ቪአይፒ' : 'City VIP'
+      regular: 'Regular Pool',
+      merkato: 'Merkato VIP',
+      city: 'City VIP'
     };
     return labels[poolType] || poolType;
   };
@@ -44,18 +44,16 @@ export default function TicketImage({
   // Get status text
   const getStatusText = () => {
     if (isVerified) {
-      return language === 'am' ? '✅ የተረጋገጠ' : '✅ Verified';
+      return '✅ Verified';
     }
-    return language === 'am' ? '⏳ ያልተረጋገጠ' : '⏳ Unverified';
+    return '⏳ Unverified';
   };
 
   const getStatusSubText = () => {
     if (isVerified) {
-      return language === 'am' ? '✅ ክፍያ ተረጋግጧል' : '✅ Payment verified';
+      return '✅ Payment verified';
     }
-    return language === 'am' 
-      ? 'ክፍያ እስኪረጋገጥ ድረስ ያልተረጋገጠ ቲኬት'
-      : 'Unverified until payment is confirmed';
+    return 'Unverified until payment is confirmed';
   };
 
   const getStatusColor = () => {
@@ -68,9 +66,9 @@ export default function TicketImage({
 
   const getFooterStamp = () => {
     if (isVerified) {
-      return language === 'am' ? '🔒 የተረጋገጠ ቲኬት' : '🔒 Verified Ticket';
+      return '🔒 Verified Ticket';
     }
-    return language === 'am' ? '⏳ እየተጠበቀ ነው' : '⏳ Pending Verification';
+    return '⏳ Pending Verification';
   };
 
   const getFooterStampColor = () => {
@@ -84,7 +82,7 @@ export default function TicketImage({
     if (pool?.labelEn && pool?.labelAm) {
       return language === 'am' ? pool.labelAm : pool.labelEn;
     }
-    return language === 'am' ? 'ሽልማት' : 'Prize';
+    return 'Prize';
   };
 
   const getPrizeAmount = () => {
@@ -139,11 +137,11 @@ export default function TicketImage({
       document.body.appendChild(link);
       link.click();
       link.remove();
-      toast.success(language === 'am' ? '✅ ቲኬት ተወርዷል!' : 'Verified ticket PNG downloaded!');
+      toast.success('Verified ticket PNG downloaded!');
       if (onDownload) onDownload();
     } catch (error) {
       console.error('Official ticket download failed:', error);
-      toast.error(error.message || (language === 'am' ? '❌ ቲኬት ማውረድ አልተቻለም' : 'Ticket is not available yet'));
+      toast.error(error.message || ('Ticket is not available yet'));
     } finally {
       setDownloading(false);
     }
@@ -211,7 +209,7 @@ export default function TicketImage({
         <div className="space-y-2 text-sm">
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-gray-500 font-medium">
-              {language === 'am' ? '🎯 ሽልማት' : '🎯 Prize'}
+              {'🎯 Prize'}
             </span>
             <span className="font-bold text-orange-600">
               {getPrizeDisplay()} - ETB {getPrizeAmount().toLocaleString()}
@@ -220,7 +218,7 @@ export default function TicketImage({
           
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-gray-500 font-medium">
-              {language === 'am' ? '🔢 ቲኬት ቁጥር' : '🔢 Ticket Number'}
+              {'🔢 Ticket Number'}
             </span>
             <span className="font-mono font-bold text-gray-800 tracking-wider">
               {getTicketNumber()}
@@ -229,7 +227,7 @@ export default function TicketImage({
           
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-gray-500 font-medium">
-              {language === 'am' ? '👤 ስም' : '👤 Name'}
+              {'👤 Name'}
             </span>
             <span className="font-semibold text-gray-800">
               {getParticipantName()}
@@ -238,7 +236,7 @@ export default function TicketImage({
           
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-gray-500 font-medium">
-              {language === 'am' ? '💺 መቀመጫዎች' : '💺 Seats'}
+              {'💺 Seats'}
             </span>
             <span className="font-semibold text-blue-600">
               {getSeatNumbers()}
@@ -247,7 +245,7 @@ export default function TicketImage({
           
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-gray-500 font-medium">
-              {language === 'am' ? '💰 ክፍያ' : '💰 Amount'}
+              {'💰 Amount'}
             </span>
             <span className="font-bold text-green-600">
               ETB {getAmount().toLocaleString()}
@@ -256,7 +254,7 @@ export default function TicketImage({
           
           <div className="flex justify-between py-2">
             <span className="text-gray-500 font-medium">
-              {language === 'am' ? '📅 ቀን' : '📅 Date'}
+              {'📅 Date'}
             </span>
             <span className="text-gray-600">
               {formatDate(getCreatedDate())}
@@ -269,7 +267,7 @@ export default function TicketImage({
           <div className="flex justify-center gap-4 text-xs text-gray-400">
             <span>{formatDate(getCreatedDate())}</span>
             <span>•</span>
-            <span>{language === 'am' ? 'አባ ካራ' : 'Abbaa Carraa'}</span>
+            <span>{'Abbaa Carraa'}</span>
             <span>•</span>
             <span>{isVerified ? '✅' : '⏳'}</span>
           </div>
@@ -289,20 +287,20 @@ export default function TicketImage({
           {downloading ? (
             <div className="flex items-center justify-center gap-2">
               <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-              {language === 'am' ? 'በማውረድ ላይ...' : 'Downloading...'}
+              {'Downloading...'}
             </div>
           ) : (
             <div className="flex items-center justify-center gap-2">
               <span>📥</span>
-              {language === 'am' ? 'ቲኬት አውርድ' : 'Download Ticket'}
+              {'Download Ticket'}
             </div>
           )}
         </button>
         
         <p className="text-xs text-gray-400 mt-2">
           {isVerified
-            ? (language === 'am' ? 'ቲኬቱን እንደ PNG ምስል ያውርዱ' : 'Download ticket as PNG image')
-            : (language === 'am' ? 'ክፍያዎ ከተረጋገጠ በኋላ ይገኛል' : 'Available after payment verification')}
+            ? ('Download ticket as PNG image')
+            : ('Available after payment verification')}
         </p>
       </div>
 
@@ -311,7 +309,7 @@ export default function TicketImage({
           onClick={onClose}
           className="w-full max-w-md mx-auto block mt-2 bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold transition"
         >
-          {language === 'am' ? 'ዝጋ' : 'Close'}
+          {'Close'}
         </button>
       )}
     </div>
