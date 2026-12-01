@@ -103,16 +103,16 @@ export default function BecomeOrganization() {
   const uploadFile = async (file, folder) => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${user.id}_${Date.now()}.${fileExt}`;
-    const filePath = `${folder}/${fileName}`;
+    const filePath = `${user.id}/${folder}/${fileName}`;
     
     const { error: uploadError } = await supabase.storage
-      .from('organization-documents')
+      .from('registration-docs')
       .upload(filePath, file);
     
     if (uploadError) throw uploadError;
     
     const { data: { publicUrl } } = supabase.storage
-      .from('organization-documents')
+      .from('registration-docs')
       .getPublicUrl(filePath);
     
     return publicUrl;
