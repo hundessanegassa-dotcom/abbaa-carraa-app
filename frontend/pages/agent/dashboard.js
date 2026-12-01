@@ -133,9 +133,9 @@ export default function AgentDashboard() {
       });
 
       commissionsData?.forEach(comm => {
-        if (comm.program_type === 'regular') programStatsCalc.regular.commission += comm.commission_amount;
-        else if (comm.program_type === 'city_vip') programStatsCalc.cityVip.commission += comm.commission_amount;
-        else if (comm.program_type === 'merkato_vip') programStatsCalc.merkatoVip.commission += comm.commission_amount;
+        if (comm.program_type === 'regular') programStatsCalc.regular.commission += Number(comm.commission_amount || 0);
+        else if (comm.program_type === 'city_vip') programStatsCalc.cityVip.commission += Number(comm.commission_amount || 0);
+        else if (comm.program_type === 'merkato_vip') programStatsCalc.merkatoVip.commission += Number(comm.commission_amount || 0);
       });
 
       setProgramStats(programStatsCalc);
@@ -148,7 +148,7 @@ export default function AgentDashboard() {
           (c.program_type === ref.program_type && c.city_code === ref.city_code)
         );
         
-        const totalCommission = customerCommissions.reduce((sum, c) => sum + c.commission_amount, 0);
+        const totalCommission = customerCommissions.reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
         const paidCommission = customerCommissions.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0);
         
         return {
@@ -169,11 +169,11 @@ export default function AgentDashboard() {
       setReferrals(formattedReferrals);
 
       // 6. Calculate stats
-      const totalEarned = commissionsData?.reduce((sum, c) => sum + (c.status === 'paid' ? c.commission_amount : 0), 0) || 0;
+      const totalEarned = commissionsData?.reduce((sum, c) => sum + (c.status === 'paid' ? Number(c.commission_amount || 0) : 0), 0) || 0;
       const pending = commissionsData?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const paid = commissionsData?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const totalCustomers = formattedReferrals.length;
-      const totalContributions = commissionsData?.reduce((sum, c) => sum + c.contribution_amount, 0) || 0;
+      const totalContributions = commissionsData?.reduce((sum, c) => sum + Number(c.contribution_amount || 0), 0) || 0;
 
       setStats({ totalEarned, pending, paid, totalCustomers, totalContributions });
 
