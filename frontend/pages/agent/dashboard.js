@@ -588,7 +588,7 @@ export default function AgentDashboard() {
               <div className="space-y-2">
                 {withdrawalHistory.slice(0, 3).map(w => (
                   <div key={w.id} className="flex justify-between items-center text-sm py-2 border-b border-gray-100">
-                    <span>{new Date(w.requested_at).toLocaleDateString()}</span>
+                    <span>{new Date(w.created_at).toLocaleDateString()}</span>
                     <span className="font-bold">{w.amount?.toLocaleString()} ETB</span>
                     <span className={`px-2 py-0.5 rounded-full text-xs ${
                       w.status === 'completed' ? 'bg-green-100 text-green-700' :
