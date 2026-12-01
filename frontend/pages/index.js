@@ -228,7 +228,7 @@ export default function Home() {
       const [poolStats, winnerStats, agentStats, raisedStats] = await Promise.all([
         supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'active'),
         supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'completed').not('winner_id', 'is', null),
-        supabase.from('agents').select('id', { count: 'exact', head: true }),
+        supabase.from('agent_public_stats').select('total_agents').single(),
         supabase.from('pools').select('current_amount')
       ]);
 
@@ -239,7 +239,7 @@ export default function Home() {
       setStats({
         total_pools: poolStats.count || 0,
         total_winners: winnerStats.count || 0,
-        total_agents: agentStats.count || 0,
+        total_agents: agentStats.data?.total_agents || 0,
         total_raised: totalRaised,
         total_cities: uniqueCities.length
       });
