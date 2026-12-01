@@ -1,0 +1,51 @@
+name: Refresh frontend lockfile
+on:
+  push:
+    branches:
+      - reliability/commission-referral-chat-performance
+    paths:
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/refresh-frontend-lockfile.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: refresh-frontend-lockfile
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout active branch
+        uses: actions/checkout@v4
+        with:
+          ref: reliability/commission-referral-chat-performance
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Regenerate lockfile from package.json
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Validate deterministic install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Record production dependency audit
+        run: |
+          npm audit --omit=dev --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities||{}; console.log(JSON.stringify(v,null,2));"
+      - name: Commit corrected lockfile
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile already matches package.json."
+          else
+            git commit -m "Regenerate frontend lockfile from package manifest"
+            git push origin reliability/commission-referral-chat-performance
+          fi
