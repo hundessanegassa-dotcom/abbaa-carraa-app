@@ -60,7 +60,6 @@ export default function Dashboard() {
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [showAllTickets, setShowAllTickets] = useState(false);
   
-  const [isTelegramUser, setIsTelegramUser] = useState(false);
 
   // Load language preference
   useEffect(() => {
@@ -108,243 +107,11 @@ export default function Dashboard() {
   };
 
   // ============================================
-  // CREATE TELEGRAM USER IN SUPABASE AUTH
-  // ============================================
-  async function createTelegramUser(telegramUser) {
-    try {
-      const userId = telegramUser.id || telegramUser.userId || telegramUser.telegram_id;
-      const email = telegramUser.email || `${userId}@telegram.user`;
-      const fullName = telegramUser.full_name || 'Telegram User';
-      
-      console.log('🔐 Creating Supabase user for Telegram ID:', userId);
-      
-      // ✅ STEP 1: Try to sign in the user (if they already exist)
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email,
-        password: `telegram_${userId}_${process.env.NEXT_PUBLIC_TELEGRAM_SECRET || 'default_secret'}`
-      });
-      
-      if (!signInError && signInData.user) {
-        console.log('✅ User already exists, logged in successfully');
-        // Update Telegram data in profile using the RPC function
-        const { error: updateError } = await supabase.rpc('get_or_create_telegram_profile', {
-          p_user_id: signInData.user.id,
-          p_telegram_id: userId,
-          p_telegram_username: telegramUser.username || '',
-          p_full_name: fullName,
-          p_email: email,
-          p_photo_url: telegramUser.photo_url || ''
-        });
-        
-        if (updateError) {
-          console.warn('⚠️ Profile update warning:', updateError);
-        }
-        
-        return signInData.user;
-      }
-      
-      // ✅ STEP 2: User doesn't exist, create them
-      console.log('👤 Creating new user in Supabase Auth...');
-      
-      const password = `telegram_${userId}_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-      
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: email,
-        password: password,
-        options: {
-          data: {
-            full_name: fullName,
-            telegram_id: userId,
-            telegram_username: telegramUser.username || '',
-            email_verified: true,
-          }
-        }
-      });
-      
-      if (signUpError) {
-        console.error('❌ Sign up error:', signUpError);
-        
-        // If user already exists but signIn failed, try to sign in again
-        if (signUpError.message.includes('already registered')) {
-          const { data: retryData, error: retryError } = await supabase.auth.signInWithPassword({
-            email: email,
-            password: `telegram_${userId}_${process.env.NEXT_PUBLIC_TELEGRAM_SECRET || 'default_secret'}`
-          });
-          
-          if (!retryError && retryData.user) {
-            console.log('✅ User logged in on retry');
-            return retryData.user;
-          }
-        }
-        
-        throw new Error(`Failed to create user: ${signUpError.message}`);
-      }
-      
-      if (!signUpData.user) {
-        throw new Error('No user returned from signup');
-      }
-      
-      console.log('✅ User created in Supabase Auth:', signUpData.user.id);
-      
-      // ✅ STEP 3: Create the profile using the RPC function
-      const { data: profileData, error: profileError } = await supabase.rpc('get_or_create_telegram_profile', {
-        p_user_id: signUpData.user.id,
-        p_telegram_id: userId,
-        p_telegram_username: telegramUser.username || '',
-        p_full_name: fullName,
-        p_email: email,
-        p_photo_url: telegramUser.photo_url || ''
-      });
-      
-      if (profileError) {
-        console.error('❌ Profile creation error:', profileError);
-        // Try direct insert as fallback
-        const { error: insertError } = await supabase
-          .from('profiles')
-          .insert({
-            id: signUpData.user.id,
-            email: email,
-            full_name: fullName,
-            telegram_id: userId,
-            telegram_username: telegramUser.username || '',
-            role: 'individual',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          });
-        
-        if (insertError) {
-          console.error('❌ Direct insert also failed:', insertError);
-          // Continue anyway - we have the user
-        }
-      } else {
-        console.log('✅ Profile created successfully via RPC');
-      }
-      
-      return signUpData.user;
-      
-    } catch (error) {
-      console.error('❌ Error in createTelegramUser:', error);
-      throw error;
-    }
-  }
-
-  // ============================================
   // CHECK USER - UPDATED VERSION
   // ============================================
   async function checkUser() {
     try {
       console.log('🔍 Checking user authentication...');
-      
-      // ✅ STEP 1: Check for Telegram session
-      const telegramToken = sessionStorage.getItem('telegram_session_token');
-      const telegramUserStr = sessionStorage.getItem('telegram_user');
-      
-      console.log('📱 Telegram token exists:', !!telegramToken);
-      console.log('📱 Telegram user exists:', !!telegramUserStr);
-      
-      if (telegramToken && telegramUserStr) {
-        try {
-          const telegramUser = JSON.parse(telegramUserStr);
-          console.log('📱 Telegram user data:', telegramUser);
-          
-          const userId = telegramUser.id || telegramUser.userId || telegramUser.telegram_id;
-          
-          if (!userId) {
-            console.error('❌ No user ID found');
-            toast.error('Invalid Telegram user data');
-            router.push('/login');
-            return;
-          }
-          
-          // ✅ STEP 2: Create or login user in Supabase
-          let supabaseUser;
-          try {
-            supabaseUser = await createTelegramUser(telegramUser);
-          } catch (authError) {
-            console.error('❌ Auth error:', authError);
-            toast.error('Failed to authenticate with Telegram. Please try again.');
-            router.push('/login');
-            return;
-          }
-          
-          if (!supabaseUser) {
-            throw new Error('No user returned from authentication');
-          }
-          
-          // ✅ STEP 3: Set user state
-          setIsTelegramUser(true);
-          setUser(supabaseUser);
-          
-          // ✅ STEP 4: Get profile
-          let { data: profile, error: findError } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', supabaseUser.id)
-            .maybeSingle();
-          
-          if (findError) {
-            console.error('❌ Error finding profile:', findError);
-          }
-          
-          // If profile doesn't exist, try to create it via RPC
-          if (!profile) {
-            console.log('👤 Creating profile via RPC...');
-            const { data: rpcProfile, error: rpcError } = await supabase.rpc('get_or_create_telegram_profile', {
-              p_user_id: supabaseUser.id,
-              p_telegram_id: userId,
-              p_telegram_username: telegramUser.username || '',
-              p_full_name: telegramUser.full_name || 'Telegram User',
-              p_email: supabaseUser.email || `${userId}@telegram.user`,
-              p_photo_url: telegramUser.photo_url || ''
-            });
-            
-            if (rpcError) {
-              console.error('❌ RPC profile creation error:', rpcError);
-              // Try direct insert
-              const { data: newProfile, error: insertError } = await supabase
-                .from('profiles')
-                .insert({
-                  id: supabaseUser.id,
-                  email: supabaseUser.email || `${userId}@telegram.user`,
-                  full_name: telegramUser.full_name || 'Telegram User',
-                  role: 'individual',
-                  telegram_id: userId,
-                  telegram_username: telegramUser.username || '',
-                  created_at: new Date().toISOString(),
-                  updated_at: new Date().toISOString()
-                })
-                .select()
-                .single();
-              
-              if (insertError) {
-                console.error('❌ Insert error:', insertError);
-                // Use minimal profile
-                profile = { id: supabaseUser.id, full_name: 'Telegram User' };
-              } else {
-                profile = newProfile;
-              }
-            } else {
-              profile = rpcProfile?.[0] || { id: supabaseUser.id, full_name: 'Telegram User' };
-            }
-          }
-          
-          setProfile(profile || {});
-          
-          // ✅ STEP 5: Load dashboard data
-          await loadDashboardData(supabaseUser.id);
-          await loadRecentActivities(supabaseUser.id);
-          await loadUserTickets(supabaseUser.id);
-          
-          setLoading(false);
-          return;
-          
-        } catch (error) {
-          console.error('❌ Telegram user error:', error);
-          toast.error('Failed to authenticate with Telegram. Please try again.');
-          router.push('/login');
-          return;
-        }
-      }
       
       // ✅ STEP 2: Regular Supabase auth
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -359,7 +126,6 @@ export default function Dashboard() {
       
       console.log('✅ Supabase user:', session.user.id);
       setUser(session.user);
-      setIsTelegramUser(false);
       
       // Check if user is an agent
       const { data: agentInfo } = await supabase
