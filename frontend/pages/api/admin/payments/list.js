@@ -25,8 +25,11 @@ function getPaymentProofPath(value) {
     // The database may contain an object path rather than a URL.
   }
   if (value.startsWith('payments/')) return value;
-  if (/^[0-9a-f-]{36}\\/[A-Za-z0-9._/-]+$/i.test(value) &&
-      !value.includes('..') && !value.includes('\\\\')) return value;
+  const segments = value.split('/');
+  if (segments.length >= 2 &&
+      /^[0-9a-f-]{36}$/i.test(segments[0]) &&
+      segments.every(part => part && part !== '.' && part !== '..') &&
+      !value.includes(String.fromCharCode(92))) return value;
   return null;
 }
 
