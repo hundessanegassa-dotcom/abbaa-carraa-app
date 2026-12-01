@@ -155,7 +155,7 @@ export default function FAQ() {
       questions: [
         {
           q: "Is the platform secure?",
-          a: "Yes! We use bank-level security, blockchain verification for draws, and secure payment processing through Chapa."
+          a: "Yes. Payment is submitted through TeleBirr or CBE bank transfer with a screenshot for administrator verification."
         },
         {
           q: "Are the draws fair?",
