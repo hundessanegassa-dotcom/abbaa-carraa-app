@@ -431,14 +431,14 @@ begin
   end loop;
 
   insert into public.shop_participants(shop_id, user_id, status)
-  values (p_shop_id, p_user_id, 'pending_payment')
+  values (p_shop_id, p_user_id, 'inactive')
   on conflict (shop_id, user_id) do update
   set status = case
     when exists (
       select 1 from public.shop_tickets t
       where t.shop_id = p_shop_id and t.user_id = p_user_id and t.payment_status = 'verified'
     ) then 'active'
-    else 'pending_payment'
+    else 'inactive'
   end;
 
   return jsonb_build_object(
@@ -579,12 +579,7 @@ begin
       select 1 from public.shop_tickets t
       where t.shop_id = p_shop_id and t.user_id = sp.user_id and t.payment_status = 'verified'
     ) then 'active'
-    when exists (
-      select 1 from public.shop_tickets t
-      where t.shop_id = p_shop_id and t.user_id = sp.user_id
-        and t.payment_status = 'pending' and t.status in ('reserved','pending_payment')
-    ) then 'pending_payment'
-    else 'rejected'
+    else 'inactive'
   end
   where sp.shop_id = p_shop_id
     and sp.user_id in (select distinct user_id from public.shop_tickets where id = any(p_ticket_ids));
