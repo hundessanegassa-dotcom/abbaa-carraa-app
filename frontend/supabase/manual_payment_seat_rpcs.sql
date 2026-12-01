@@ -3,6 +3,19 @@
 -- It does not change commission rates, payment methods, or the winner-draw rules.
 
 begin;
+-- Preserve legacy VIP tiers while allowing the new daily/weekly/monthly pool types.
+alter table public.merkato_vip_participants
+  drop constraint if exists merkato_vip_participants_tier_check;
+alter table public.merkato_vip_participants
+  add constraint merkato_vip_participants_tier_check
+  check (tier = any (array['silver','gold','platinum','diamond','royal','daily','weekly','monthly']::text[]));
+
+alter table public.city_vip_participants
+  drop constraint if exists city_vip_participants_tier_check;
+alter table public.city_vip_participants
+  add constraint city_vip_participants_tier_check
+  check (tier = any (array['silver','gold','platinum','diamond','royal','daily','weekly','monthly']::text[]));
+
 
 -- Add review metadata used by the admin review API and dashboard.
 alter table public.regular_pool_participants
