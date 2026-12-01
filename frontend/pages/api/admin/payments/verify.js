@@ -1,13 +1,9 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
 
 async function isAdmin(admin, userId) {
-  const { data: profile, error } = await admin.from('profiles')
-    .select('user_type,role').eq('id', userId).maybeSingle();
-  if (error) throw error;
-  if (profile?.user_type === 'admin' || profile?.role === 'admin') return true;
-  const { data: record, error: adminError } = await admin.from('admins')
+  const { data: record, error } = await admin.from('admins')
     .select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
-  if (adminError) throw adminError;
+  if (error) throw error;
   return !!record;
 }
 
