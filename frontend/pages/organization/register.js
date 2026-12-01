@@ -36,17 +36,16 @@ export default function OrganizationRegister() {
 
     try {
       const { error } = await supabase
-        .from('agents')
+        .from('organizations')
         .insert([{
           user_id: user.id,
           business_name: formData.organization_name,
-          business_type: 'organization',
+          organization_name: formData.organization_name,
+          organization_type: 'organization',
           city: formData.city,
           phone: formData.phone,
           email: formData.email,
-          description: formData.description,
-          is_active: true,
-          verified: false
+          reason: formData.description
         }]);
 
       if (error) throw error;
