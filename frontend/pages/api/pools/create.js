@@ -21,12 +21,16 @@ async function getPoolCreatorRoles(admin, userId) {
     }
   }
   const { data: creator, error: creatorError } = await admin.from('pool_creators')
-    .select('verification_status').eq('user_id', userId).maybeSingle();
+    .select('verification_status,fee_collection_threshold_amount').eq('user_id', userId).maybeSingle();
   if (creatorError) throw creatorError;
   if (creator && ['approved','verified'].includes(String(creator.verification_status || '').toLowerCase())) {
     roles.push('creator');
   }
-  return { isAdmin: false, roles };
+  return {
+    isAdmin: false,
+    roles,
+    feeCollectionThresholdAmount: Number(creator?.fee_collection_threshold_amount || 100000)
+  };
 }
 
 export default async function handler(req, res) {
@@ -37,12 +41,43 @@ export default async function handler(req, res) {
     const access = await getPoolCreatorRoles(admin, user.id);
 
     if (req.method === 'GET') {
-      return res.status(200).json({ canCreatePool: access.isAdmin || access.roles.length > 0, roles: access.roles, isAdmin: access.isAdmin });
+      return res.status(200).json({ canCreatePool: access.isAdmin || access.roles.length > 0, roles: access.roles, isAdmin: access.isAdmin, feeCollectionThresholdAmount: access.feeCollectionThresholdAmount || 100000 });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     if (!access.isAdmin && access.roles.length === 0) return res.status(403).json({ error: 'An approved partner role and accepted agreement are required to create pools' });
 
     const body = req.body || {};
+    const creatorCommissionRate = access.isAdmin ? 0 : Number(body.creator_commission_rate || 0);
+    if (!Number.isFinite(creatorCommissionRate) || creatorCommissionRate < 0 || creatorCommissionRate > 100) {
+      return res.status(400).json({ error: 'Shop commission rate must be between 0 and 100 percent' });
+    }
+
+    // Ensure every approved non-admin pool owner has a fee profile so the
+    // threshold-based 2% platform fee can be recorded when collection grows.
+    if (!access.isAdmin) {
+      const { data: feeProfile, error: feeProfileError } = await admin.from('pool_creators')
+        .select('id').eq('user_id', user.id).maybeSingle();
+      if (feeProfileError) throw feeProfileError;
+      if (!feeProfile) {
+        const role = access.roles[0];
+        const table = role === 'organization' ? 'organizations' : role === 'vendor' ? 'vendors' : 'agents';
+        const { data: partner, error: partnerError } = await admin.from(table)
+          .select('business_name,organization_name,email').eq('user_id', user.id).maybeSingle();
+        if (partnerError) throw partnerError;
+        const { data: userProfile, error: userProfileError } = await admin.from('profiles')
+          .select('full_name,email').eq('id', user.id).maybeSingle();
+        if (userProfileError) throw userProfileError;
+        const { error: insertFeeProfileError } = await admin.from('pool_creators').insert({
+          user_id: user.id,
+          business_name: partner?.business_name || partner?.organization_name || userProfile?.full_name || 'Independent pool owner',
+          email: partner?.email || userProfile?.email || user.email,
+          verification_status: 'approved',
+          fee_collection_threshold_amount: 100000
+        });
+        if (insertFeeProfileError && insertFeeProfileError.code !== '23505') throw insertFeeProfileError;
+      }
+    }
+
     const prizeName = String(body.prize_name || '').trim();
     const prizeDescription = String(body.prize_description || body.description || '').trim();
     const prize = Number(body.target_amount);
@@ -83,8 +118,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Enter one positive prize and cash-equivalent amount per winner; prize amounts must add up to the advertised prize total' });
     }
 
-    const grossCommission = prize * 0.20;
-    const charity = grossCommission * 0.02;
+    const commissionRate = access.isAdmin ? 20 : creatorCommissionRate;
+    const grossCommission = prize * (commissionRate / 100);
+    const charity = access.isAdmin ? grossCommission * 0.02 : 0;
     const netCommission = grossCommission - charity;
     const requiredCollection = prize + grossCommission;
     const totalSeats = Math.ceil(requiredCollection / contribution);
@@ -115,7 +151,8 @@ export default async function handler(req, res) {
       end_date: endDate,
       status: 'active',
       created_by: user.id,
-      admin_commission_rate: 20,
+      admin_commission_rate: access.isAdmin ? 20 : 0,
+      creator_commission_rate: access.isAdmin ? 0 : creatorCommissionRate,
       is_featured: false
     };
     const { data, error } = await admin.from('pools').insert(pool).select('*').single();
