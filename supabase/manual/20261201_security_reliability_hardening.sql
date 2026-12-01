@@ -1,0 +1,559 @@
+-- Abbaa Carraa Ethiopia: security and reliability hardening
+-- Apply this script in the Supabase SQL Editor after reviewing the preview branch.
+-- This migration preserves public pool discovery and public seat availability,
+-- while restricting participant, profile, payment, commission, and payout data.
+
+BEGIN;
+
+-- ---------------------------------------------------------------------------
+-- 1. Repair contribution triggers against the LIVE pools schema.
+--    pools has current_amount and created_by; it does not have current_participants,
+--    total_collected, creator_id, platform_fee_percentage, or updated_at.
+-- ---------------------------------------------------------------------------
+
+CREATE OR REPLACE FUNCTION public.update_pool_progress()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_pool_id uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_pool_id := OLD.pool_id;
+  ELSE
+    v_pool_id := NEW.pool_id;
+  END IF;
+
+  UPDATE public.pools p
+  SET current_amount = COALESCE((
+    SELECT SUM(c.amount)
+    FROM public.contributions c
+    WHERE c.pool_id = v_pool_id
+      AND c.status = 'completed'
+  ), 0)
+  WHERE p.id = v_pool_id;
+
+  IF TG_OP = 'UPDATE' AND OLD.pool_id IS DISTINCT FROM NEW.pool_id THEN
+    UPDATE public.pools p
+    SET current_amount = COALESCE((
+      SELECT SUM(c.amount)
+      FROM public.contributions c
+      WHERE c.pool_id = OLD.pool_id
+        AND c.status = 'completed'
+    ), 0)
+    WHERE p.id = OLD.pool_id;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+-- Keep one canonical total-recalculation trigger.
+DROP TRIGGER IF EXISTS update_pool_after_contribution ON public.contributions;
+DROP TRIGGER IF EXISTS update_pool_stats_trigger ON public.contributions;
+CREATE TRIGGER update_pool_after_contribution
+AFTER INSERT OR UPDATE OR DELETE ON public.contributions
+FOR EACH ROW EXECUTE FUNCTION public.update_pool_progress();
+
+-- Creator-created pools use the configured threshold percentage (10% default).
+-- Once reached, record a 2% platform fee as PENDING for manual collection.
+-- It is deliberately not marked paid/collected by a database trigger.
+CREATE OR REPLACE FUNCTION public.check_fee_collection_threshold()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_pool public.pools%ROWTYPE;
+  v_creator public.pool_creators%ROWTYPE;
+  v_total numeric;
+  v_threshold_percent numeric;
+  v_fee numeric;
+BEGIN
+  SELECT p.* INTO v_pool
+  FROM public.pools p
+  WHERE p.id = NEW.pool_id;
+
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT pc.* INTO v_creator
+  FROM public.pool_creators pc
+  WHERE pc.user_id = v_pool.created_by
+  LIMIT 1;
+
+  -- Admin-owned pools are governed by their 20% admin commission rule,
+  -- not the independent creator threshold fee.
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+
+  v_threshold_percent := COALESCE(NULLIF(v_creator.fee_collection_threshold, 0), 10.00);
+
+  SELECT COALESCE(SUM(c.amount), 0) INTO v_total
+  FROM public.contributions c
+  WHERE c.pool_id = NEW.pool_id
+    AND c.status = 'completed';
+
+  IF v_total < (v_pool.target_amount * v_threshold_percent / 100.0) THEN
+    RETURN NEW;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.platform_fees pf
+    WHERE pf.pool_id = NEW.pool_id
+      AND pf.collection_status IN ('collected', 'paid')
+  ) THEN
+    RETURN NEW;
+  END IF;
+
+  v_fee := ROUND(v_total * 0.02, 2);
+
+  UPDATE public.platform_fees pf
+  SET total_collected = v_total,
+      fee_amount = v_fee,
+      fee_percentage = 2.00,
+      collection_method = 'manual',
+      collection_trigger = 'threshold',
+      updated_at = NOW()
+  WHERE pf.pool_id = NEW.pool_id
+    AND pf.collection_status = 'pending';
+
+  IF NOT FOUND THEN
+    INSERT INTO public.platform_fees (
+      pool_id, creator_id, total_collected, fee_amount,
+      fee_percentage, collection_method, collection_status, collection_trigger
+    ) VALUES (
+      NEW.pool_id, v_creator.id, v_total, v_fee,
+      2.00, 'manual', 'pending', 'threshold'
+    );
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- The existing trigger is retained but now calls the schema-compatible function.
+DROP TRIGGER IF EXISTS check_fee_collection_trigger ON public.contributions;
+CREATE TRIGGER check_fee_collection_trigger
+AFTER INSERT OR UPDATE ON public.contributions
+FOR EACH ROW EXECUTE FUNCTION public.check_fee_collection_threshold();
+
+-- Keep creator aggregate fields aligned with actual pool columns.
+CREATE OR REPLACE FUNCTION public.update_creator_stats()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_creator_id uuid;
+BEGIN
+  SELECT pc.id INTO v_creator_id
+  FROM public.pool_creators pc
+  JOIN public.pools p ON p.created_by = pc.user_id
+  WHERE p.id = NEW.pool_id
+  LIMIT 1;
+
+  IF v_creator_id IS NOT NULL THEN
+    UPDATE public.pool_creators pc
+    SET total_collected = COALESCE((
+          SELECT SUM(p.current_amount)
+          FROM public.pools p
+          WHERE p.created_by = pc.user_id
+        ), 0),
+        total_pools_created = COALESCE((
+          SELECT COUNT(*)::integer
+          FROM public.pools p
+          WHERE p.created_by = pc.user_id
+        ), 0),
+        updated_at = NOW()
+    WHERE pc.id = v_creator_id;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Expired Telegram one-time links/sessions only; do not touch nonexistent profile fields.
+CREATE OR REPLACE FUNCTION public.cleanup_old_telegram_sessions()
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  DELETE FROM public.login_tokens WHERE expires_at < NOW();
+  DELETE FROM public.bot_sessions WHERE expires_at < NOW();
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 2. Remove permissive policies and rebuild ownership-based RLS.
+-- ---------------------------------------------------------------------------
+
+DO $$
+DECLARE
+  t text;
+  p record;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'profiles','pools','contributions',
+    'regular_pool_participants','city_vip_participants','merkato_vip_participants',
+    'pool_seats','city_vip_seats','merkato_vip_seats','vip_seat_reservations',
+    'agents','vendors','organizations','commissions','withdrawals',
+    'pool_creators','platform_fees','platform_earnings','bank_transfers',
+    'admins','admin_notifications'
+  ]
+  LOOP
+    FOR p IN
+      SELECT policyname FROM pg_policies
+      WHERE schemaname = 'public' AND tablename = t
+    LOOP
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', p.policyname, t);
+    END LOOP;
+  END LOOP;
+END;
+$$;
+
+-- Profiles: a user can see and edit their own profile only.
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.profiles FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.profiles TO authenticated;
+GRANT UPDATE (
+  full_name, full_name_am, phone, location, address, address_am,
+  city, city_am, profile_image, bio, bio_am, birth_date, gender,
+  occupation, occupation_am, emergency_contact, emergency_phone,
+  telegram, instagram, twitter, facebook, updated_at
+) ON public.profiles TO authenticated;
+
+CREATE POLICY profiles_select_own_or_admin ON public.profiles
+FOR SELECT TO authenticated
+USING (id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+CREATE POLICY profiles_update_own_or_admin ON public.profiles
+FOR UPDATE TO authenticated
+USING (id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))
+WITH CHECK (id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+-- Public pool discovery remains available; only approved owners/admins can mutate.
+ALTER TABLE public.pools ENABLE ROW LEVEL SECURITY;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.pools FROM PUBLIC, anon;
+GRANT SELECT ON TABLE public.pools TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON TABLE public.pools TO authenticated;
+
+CREATE POLICY pools_public_read ON public.pools
+FOR SELECT TO anon, authenticated USING (true);
+
+CREATE POLICY pools_creator_or_admin_insert ON public.pools
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.is_admin((SELECT auth.uid()))
+  OR (
+    created_by = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.pool_creators pc
+      WHERE pc.user_id = (SELECT auth.uid())
+        AND pc.verification_status = 'approved'
+    )
+  )
+);
+
+CREATE POLICY pools_creator_or_admin_update ON public.pools
+FOR UPDATE TO authenticated
+USING (
+  public.is_admin((SELECT auth.uid()))
+  OR (
+    created_by = (SELECT auth.uid())
+    AND public.is_pool_creator((SELECT auth.uid()))
+  )
+)
+WITH CHECK (
+  public.is_admin((SELECT auth.uid()))
+  OR (
+    created_by = (SELECT auth.uid())
+    AND public.is_pool_creator((SELECT auth.uid()))
+  )
+);
+
+CREATE POLICY pools_admin_delete ON public.pools
+FOR DELETE TO authenticated
+USING (public.is_admin((SELECT auth.uid())));
+
+-- Contributions: users may create pending contributions for themselves;
+-- only the owner/admin may read; payment confirmation is server-side.
+ALTER TABLE public.contributions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.contributions FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.contributions TO authenticated;
+
+CREATE POLICY contributions_select_own_or_admin ON public.contributions
+FOR SELECT TO authenticated
+USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+CREATE POLICY contributions_insert_own_pending ON public.contributions
+FOR INSERT TO authenticated
+WITH CHECK (
+  user_id = (SELECT auth.uid())
+  AND amount > 0
+  AND COALESCE(status, 'pending') = 'pending'
+  AND EXISTS (
+    SELECT 1 FROM public.pools p
+    WHERE p.id = pool_id AND p.status = 'active'
+  )
+);
+
+-- Participant rows contain names, email addresses, ticket data, and payment proofs.
+-- Inserts are self-service; verification and payment updates are server/admin only.
+DO $$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'regular_pool_participants','city_vip_participants','merkato_vip_participants'
+  ]
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
+    EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO authenticated', t);
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))',
+      t || '_select_own_or_admin', t
+    );
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()))',
+      t || '_insert_own', t
+    );
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (public.is_admin((SELECT auth.uid()))) WITH CHECK (public.is_admin((SELECT auth.uid())))',
+      t || '_admin_update', t
+    );
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I FOR DELETE TO authenticated USING (public.is_admin((SELECT auth.uid())))',
+      t || '_admin_delete', t
+    );
+    EXECUTE format('GRANT UPDATE ON TABLE public.%I TO authenticated', t);
+  END LOOP;
+END;
+$$;
+
+-- Seat inventory: expose only availability fields. Reservation writes are server-side.
+DO $$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['pool_seats','city_vip_seats','merkato_vip_seats']
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
+    EXECUTE format(
+      'GRANT SELECT (pool_id, seat_number, status, reserved_until) ON TABLE public.%I TO anon, authenticated',
+      t
+    );
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I FOR SELECT TO anon, authenticated USING (true)',
+      t || '_availability_read', t
+    );
+  END LOOP;
+END;
+$$;
+
+CREATE OR REPLACE VIEW public.pool_seat_availability
+WITH (security_invoker = true)
+AS SELECT pool_id, seat_number, status, reserved_until FROM public.pool_seats;
+
+CREATE OR REPLACE VIEW public.city_vip_seat_availability
+WITH (security_invoker = true)
+AS SELECT pool_id, seat_number, status, reserved_until FROM public.city_vip_seats;
+
+CREATE OR REPLACE VIEW public.merkato_vip_seat_availability
+WITH (security_invoker = true)
+AS SELECT pool_id, seat_number, status, reserved_until FROM public.merkato_vip_seats;
+
+GRANT SELECT ON public.pool_seat_availability,
+                public.city_vip_seat_availability,
+                public.merkato_vip_seat_availability
+TO anon, authenticated;
+
+-- VIP reservations are private to the reserving user/admin; writes are API-only.
+ALTER TABLE public.vip_seat_reservations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.vip_seat_reservations FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.vip_seat_reservations TO authenticated;
+CREATE POLICY vip_reservations_select_own_or_admin ON public.vip_seat_reservations
+FOR SELECT TO authenticated
+USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+-- Partner records: owner/admin access only; no public exposure of identity documents.
+DO $$
+DECLARE
+  t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['agents','vendors','organizations']
+  LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
+    EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO authenticated', t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_select_owner_admin', t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()))', t || '_insert_owner', t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid()))) WITH CHECK (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_update_owner_admin', t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR DELETE TO authenticated USING (public.is_admin((SELECT auth.uid())))', t || '_admin_delete', t);
+  END LOOP;
+END;
+$$;
+
+-- Creator profiles: owners can manage their business/contact/payment details;
+-- verification flags and financial totals are not client-editable.
+ALTER TABLE public.pool_creators ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.pool_creators FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.pool_creators TO authenticated;
+GRANT UPDATE (
+  business_name, business_type, phone, email, location, city, bio,
+  profile_image, bank_name, bank_account_number, bank_account_name,
+  telebirr_number, auto_fee_deduction, fee_collection_threshold, updated_at
+) ON public.pool_creators TO authenticated;
+
+CREATE POLICY pool_creators_select_owner_admin ON public.pool_creators
+FOR SELECT TO authenticated
+USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+CREATE POLICY pool_creators_insert_owner ON public.pool_creators
+FOR INSERT TO authenticated
+WITH CHECK (user_id = (SELECT auth.uid()));
+CREATE POLICY pool_creators_update_owner_admin ON public.pool_creators
+FOR UPDATE TO authenticated
+USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))
+WITH CHECK (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+-- Financial ledgers: private to the owner/admin; no direct client-side mutation.
+ALTER TABLE public.commissions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.commissions FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.commissions TO authenticated;
+CREATE POLICY commissions_select_owner_admin ON public.commissions
+FOR SELECT TO authenticated
+USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+ALTER TABLE public.platform_fees ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.platform_fees FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.platform_fees TO authenticated;
+CREATE POLICY platform_fees_select_creator_admin ON public.platform_fees
+FOR SELECT TO authenticated
+USING (
+  public.is_admin((SELECT auth.uid()))
+  OR EXISTS (
+    SELECT 1 FROM public.pool_creators pc
+    WHERE pc.id = platform_fees.creator_id
+      AND pc.user_id = (SELECT auth.uid())
+  )
+);
+
+ALTER TABLE public.platform_earnings ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.platform_earnings FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.platform_earnings TO authenticated;
+CREATE POLICY platform_earnings_admin_read ON public.platform_earnings
+FOR SELECT TO authenticated
+USING (public.is_admin((SELECT auth.uid())));
+
+ALTER TABLE public.bank_transfers ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.bank_transfers FROM PUBLIC, anon, authenticated;
+GRANT SELECT, UPDATE ON TABLE public.bank_transfers TO authenticated;
+CREATE POLICY bank_transfers_admin_all ON public.bank_transfers
+FOR ALL TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
+
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.admins FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.admins TO authenticated;
+CREATE POLICY admins_admin_read ON public.admins
+FOR SELECT TO authenticated
+USING (public.is_admin((SELECT auth.uid())));
+
+ALTER TABLE public.admin_notifications ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.admin_notifications FROM PUBLIC, anon, authenticated;
+GRANT SELECT, UPDATE ON TABLE public.admin_notifications TO authenticated;
+CREATE POLICY admin_notifications_admin_all ON public.admin_notifications
+FOR ALL TO authenticated
+USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
+
+-- Withdrawals are private to the agent who owns the agent record; admin controls payout.
+ALTER TABLE public.withdrawals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.withdrawals FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.withdrawals TO authenticated;
+CREATE POLICY withdrawals_select_owner_admin ON public.withdrawals
+FOR SELECT TO authenticated
+USING (
+  public.is_admin((SELECT auth.uid()))
+  OR EXISTS (
+    SELECT 1 FROM public.agents a
+    WHERE a.id = withdrawals.agent_id
+      AND a.user_id = (SELECT auth.uid())
+  )
+);
+CREATE POLICY withdrawals_insert_owner ON public.withdrawals
+FOR INSERT TO authenticated
+WITH CHECK (
+  amount > 0
+  AND EXISTS (
+    SELECT 1 FROM public.agents a
+    WHERE a.id = withdrawals.agent_id
+      AND a.user_id = (SELECT auth.uid())
+      AND a.status = 'approved'
+  )
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. Harden callable helper functions and remove unsafe public RPCs.
+-- ---------------------------------------------------------------------------
+
+REVOKE ALL ON FUNCTION public.get_user_by_telegram_id(bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.update_telegram_auth(bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.increment_wins(uuid) FROM PUBLIC, anon, authenticated;
+
+-- Trigger/maintenance functions are not public RPC endpoints.
+REVOKE ALL ON FUNCTION public.auto_create_pool_creator() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.check_fee_collection_threshold() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cleanup_expired_reservations() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cleanup_expired_vip_reservations() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.cleanup_old_telegram_sessions() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.deduct_withdrawal_from_agent() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.generate_pool_seats() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.generate_pool_seats(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.log_activity_trigger() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.notify_admin_on_payment() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.set_telegram_id_on_participants() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trigger_generate_pool_seats() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.update_agent_commission_totals() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.update_creator_stats() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.update_pool_progress() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.update_pool_stats() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.update_telegram_auth(bigint) FROM PUBLIC, anon, authenticated;
+
+-- Pin search_path on every function identified by the Supabase linter.
+ALTER FUNCTION public.check_fee_collection_threshold() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.cleanup_expired_reservations() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.cleanup_expired_vip_reservations() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.cleanup_old_telegram_sessions() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.deduct_withdrawal_from_agent() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.generate_pool_seats() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.generate_pool_seats(uuid) SET search_path = pg_catalog, public;
+ALTER FUNCTION public.get_ticket_stats(uuid) SET search_path = pg_catalog, public;
+ALTER FUNCTION public.get_user_by_telegram_id(bigint) SET search_path = pg_catalog, public;
+ALTER FUNCTION public.get_user_tickets(uuid) SET search_path = pg_catalog, public;
+ALTER FUNCTION public.increment_wins(uuid) SET search_path = pg_catalog, public;
+ALTER FUNCTION public.log_activity_trigger() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.notify_admin_on_payment() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.set_telegram_id_on_participants() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.trigger_generate_pool_seats() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.update_agent_commission_totals() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.update_creator_stats() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.update_pool_progress() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.update_pool_stats() SET search_path = pg_catalog, public;
+ALTER FUNCTION public.update_telegram_auth(bigint) SET search_path = pg_catalog, public;
+
+-- Drop the redundant duplicate unique index; user_settings_user_id_key remains.
+DROP INDEX IF EXISTS public.idx_user_settings_user_id;
+
+COMMIT;
