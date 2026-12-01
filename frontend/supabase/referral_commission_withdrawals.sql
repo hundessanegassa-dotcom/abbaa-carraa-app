@@ -62,6 +62,7 @@ alter table public.commissions
   add column if not exists payment_record_id uuid,
   add column if not exists program_type text,
   add column if not exists city_code text,
+  add column if not exists program_pool_id uuid,
   add column if not exists contribution_amount numeric not null default 0,
   add column if not exists commission_rate numeric not null default 10;
 
