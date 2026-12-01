@@ -18,7 +18,7 @@ export default async function handler(req,res) {
     if(error) throw error;
     const ids=(ledger||[]).map(row=>row.shop_id);
     const {data: shops, error: shopError}=ids.length
-      ? await admin.from('shops').select('id,shop_name,shop_username,status,offers_paused,platform_fee_status,platform_fee_amount,platform_fee_target,platform_fee_trigger_amount').in('id',ids)
+      ? await admin.from('shops').select('id,shop_name,shop_username,status,offers_paused,platform_fee_status,platform_fee_rate,platform_fee_threshold,platform_fee_due,platform_fee_amount,total_collected').in('id',ids)
       : {data:[],error:null};
     if(shopError) throw shopError;
     const map=new Map((shops||[]).map(shop=>[shop.id,shop]));
