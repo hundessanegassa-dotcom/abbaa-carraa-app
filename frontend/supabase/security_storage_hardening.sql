@@ -107,7 +107,7 @@ begin
       policy_suffix || '_owner_update', bucket_name, bucket_name
     );
     execute format(
-      'create policy %I on storage.objects for delete to authenticated using (bucket_id = %L and ((owner = (select auth.uid()) or owner_id = (select auth.uid())::text) or public.is_admin((select auth.uid())))',
+      'create policy %I on storage.objects for delete to authenticated using (bucket_id = %L and ((owner = (select auth.uid()) or owner_id = (select auth.uid())::text) or public.is_admin((select auth.uid()))))',
       policy_suffix || '_owner_delete', bucket_name
     );
   end loop;
