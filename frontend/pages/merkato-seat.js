@@ -225,7 +225,7 @@ export default function MerkatoSeat() {
         body: JSON.stringify({
           programType: 'merkato',
           participantId,
-          paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          paymentMethod: ['cbe', 'bank_transfer'].includes(paymentMethod) ? 'bank_transfer' : 'telebirr',
           reference: paymentReference.trim(),
           proofPath: fileName
         })
