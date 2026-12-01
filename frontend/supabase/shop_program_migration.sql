@@ -583,7 +583,7 @@ begin
 end;
 $function$;
 
--- Add a due-fee ledger row whenever verified collections cross the shop's target.
+-- Add a due-fee ledger row when verified collections cross the fixed ETB 100,000 threshold.
 create or replace function public.record_shop_collection_and_platform_fee()
 returns trigger
 language plpgsql
@@ -595,8 +595,10 @@ declare
   v_fee_cycle numeric;
   v_fee_due numeric;
 begin
-  if new.payment_status <> 'verified'
-     or (tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified') then
+  if new.payment_status is distinct from 'verified' then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified' then
     return new;
   end if;
 
@@ -638,8 +640,11 @@ end;
 $function$;
 
 -- Count each successfully verified contribution once toward the shop's 2% platform fee threshold.
+-- Replace the earlier draw-migration trigger so a verified ticket is counted exactly once.
+drop trigger if exists record_shop_collection_and_platform_fee_trigger on public.shop_tickets;
 drop trigger if exists shop_tickets_record_collection_fee on public.shop_tickets;
-create trigger shop_tickets_record_collection_fee
+drop trigger if exists shop_tickets_record_collection_fee_trigger on public.shop_tickets;
+create trigger shop_tickets_record_collection_fee_trigger
 after insert or update of payment_status on public.shop_tickets
 for each row execute function public.record_shop_collection_and_platform_fee();
 
