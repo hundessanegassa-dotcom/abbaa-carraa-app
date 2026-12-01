@@ -193,7 +193,7 @@ export default function CityVip() {
     setShowSeats(true);
   };
 
-  const handleSeatsSelected = async ({ seats, totalAmount, seatCount, tier }) => {
+  const handleSeatsSelected = async ({ seats, tier }) => {
     setLoading(true);
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -228,7 +228,7 @@ export default function CityVip() {
     } finally {
       setLoading(false);
     }
-  };;
+  };
 
   const compressImage = (file) => new Promise((resolve) => {
     const reader = new FileReader();
