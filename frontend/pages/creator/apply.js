@@ -145,7 +145,10 @@ export default function CreatorApplication() {
             : '✅ You are already a creator! Go to dashboard');
           router.push('/creator/dashboard');
           return;
-        } else if (existing.verification_status === 'pending') {
+        } else if (
+          existing.verification_status === 'pending' &&
+          (existing.business_type || existing.default_prize_amount || existing.default_entry_fee)
+        ) {
           router.push('/creator/pending');
           return;
         }
@@ -305,35 +308,39 @@ export default function CreatorApplication() {
         return;
       }
 
-      // Create creator profile
-      const { data: creator, error: creatorError } = await supabase
-        .from('pool_creators')
-        .insert({
-          user_id: user.id,
-          business_name: formData.business_name,
-          business_type: formData.business_type,
-          full_name: formData.full_name,
-          phone: formData.phone,
-          email: formData.email || user.email,
-          location: formData.location,
-          city: formData.city,
-          bio: formData.about,
-          shop_banner_url: shopBannerUrl,
-          digital_id_url: digitalIdUrl,
-          business_license_url: businessLicenseUrl,
-          bank_name: formData.bank_name,
-          bank_account_number: formData.bank_account_number,
-          bank_account_name: formData.bank_account_name,
-          telebirr_number: formData.telebirr_number,
-          default_prize_amount: formData.prize_amount,
-          default_entry_fee: formData.entry_fee,
-          default_total_seats: formData.total_seats,
-          fee_collection_threshold_amount: formData.fee_collection_threshold_amount,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .select()
-        .single();
+      // Complete an existing auto-created placeholder, or create a new application.
+      const creatorPayload = {
+        user_id: user.id,
+        business_name: formData.business_name,
+        business_type: formData.business_type,
+        full_name: formData.full_name,
+        phone: formData.phone,
+        email: formData.email || user.email,
+        location: formData.location,
+        city: formData.city,
+        bio: formData.about,
+        shop_banner_url: shopBannerUrl,
+        digital_id_url: digitalIdUrl,
+        business_license_url: businessLicenseUrl,
+        bank_name: formData.bank_name,
+        bank_account_number: formData.bank_account_number,
+        bank_account_name: formData.bank_account_name,
+        telebirr_number: formData.telebirr_number,
+        default_prize_amount: formData.prize_amount,
+        default_entry_fee: formData.entry_fee,
+        default_total_seats: formData.total_seats,
+        fee_collection_threshold_amount: formData.fee_collection_threshold_amount,
+        updated_at: new Date().toISOString()
+      };
+
+      const creatorQuery = existingApplication?.id
+        ? supabase.from('pool_creators').update(creatorPayload).eq('id', existingApplication.id)
+        : supabase.from('pool_creators').insert({
+            ...creatorPayload,
+            created_at: new Date().toISOString()
+          });
+
+      const { data: creator, error: creatorError } = await creatorQuery.select().single();
 
       if (creatorError) {
         console.error('Creator creation error:', creatorError);
