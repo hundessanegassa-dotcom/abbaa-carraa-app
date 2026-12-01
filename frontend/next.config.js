@@ -2,7 +2,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  swcMinify: true,
   
   compress: true,
   
@@ -12,10 +11,6 @@ const nextConfig = {
   
   poweredByHeader: false,
   
-  serverRuntimeConfig: {
-    supabaseTimeout: 30000,
-  },
-
   
   images: {
     unoptimized: false,
@@ -166,7 +161,6 @@ const nextConfig = {
   experimental: {
     optimizeCss: false, // Disabled to prevent "Cannot find module 'critters'" error
     scrollRestoration: true,
-    esmExternals: false, // ✅ Changed to false to handle ESM properly
   },
   
   // ✅ Fix: Transpile specific packages
