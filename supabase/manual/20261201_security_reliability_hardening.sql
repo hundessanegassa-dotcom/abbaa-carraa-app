@@ -43,6 +43,7 @@ ALTER TABLE public.organizations
 CREATE OR REPLACE FUNCTION public.update_pool_progress()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
@@ -94,6 +95,7 @@ FOR EACH ROW EXECUTE FUNCTION public.update_pool_progress();
 CREATE OR REPLACE FUNCTION public.check_fee_collection_threshold()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
