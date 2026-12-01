@@ -335,6 +335,7 @@ export default function MerkatoSeat() {
               isOpen={showSeatSelector}
               onClose={() => setShowSeatSelector(false)}
               tierId={selectedType}
+              poolId={poolInfo?.seatPoolId}
               entryFee={poolInfo.entryFee}
               totalSeats={poolInfo.totalSeats}
               programType="merkato"
