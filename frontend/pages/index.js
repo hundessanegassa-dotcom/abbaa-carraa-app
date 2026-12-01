@@ -14,7 +14,6 @@ import PoolCard from '../components/PoolCard';
 import toast from 'react-hot-toast';
 import BankingStyleView from '../components/BankingStyleView';
 import { getAllCities, getCityData } from '../lib/cityData';
-import { useTelegram } from '../hooks/useTelegram';
 import { TIERS } from '../components/SeatSelector';
 
 // Lazy loaded components
@@ -31,7 +30,6 @@ export async function getServerSideProps() {
 
 export default function Home() {
   const router = useRouter();
-  const { isInTelegram, user: telegramUser } = useTelegram();
   
   const [language, setLanguage] = useState('en');
   const [pools, setPools] = useState([]);
@@ -196,29 +194,6 @@ export default function Home() {
     localStorage.setItem('language', 'en');
     setLanguage('en');
   }, []);
-
-  // Auto-login with Telegram
-  useEffect(() => {
-    if (isInTelegram && telegramUser) {
-      console.log('📱 Telegram user detected:', telegramUser);
-      const initData = sessionStorage.getItem('telegram_init_data');
-      if (initData) {
-        fetch('/api/auth/telegram', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ initData, user: telegramUser })
-        })
-        .then(res => res.json())
-        .then(data => {
-          if (data.success) {
-            console.log('✅ Telegram auto-login successful');
-            toast.success('Welcome via Telegram! 🎉');
-          }
-        })
-        .catch(err => console.error('Telegram auto-login error:', err));
-      }
-    }
-  }, [isInTelegram, telegramUser]);
 
   const loadData = async () => {
     // Render the static hero/navigation immediately; data should enhance the
