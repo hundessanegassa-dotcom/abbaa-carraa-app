@@ -182,9 +182,9 @@ export default function SeatSelector({
         programType === 'merkato' ? `merkato_${tierId}` : null
       );
       if (!seatPoolId) throw new Error('Seat inventory is not configured');
-      const viewName = programType === 'city' ? 'city_vip_seat_availability'
-        : programType === 'merkato' ? 'merkato_vip_seat_availability'
-        : 'pool_seat_availability';
+      const viewName = programType === 'city' ? 'city_vip_seat_inventory'
+        : programType === 'merkato' ? 'merkato_vip_seat_inventory'
+        : 'pool_seat_inventory';
       const { data, error } = await supabase
         .from(viewName)
         .select('seat_number,status,reserved_until')
