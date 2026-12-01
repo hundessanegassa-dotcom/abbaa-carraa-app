@@ -21,16 +21,16 @@ export default function About() {
   }, []);
 
   async function fetchStats() {
-    const [{ count: total_pools }, { count: total_winners }, { count: total_agents }, contributionsResult] = await Promise.all([
+    const [{ count: total_pools }, { count: total_winners }, { data: total_agents }, contributionsResult] = await Promise.all([
       supabase.from('pools').select('*', { count: 'exact', head: true }),
       supabase.from('pools').select('*', { count: 'exact', head: true }).not('winner_id', 'is', null),
-      supabase.from('agents').select('*', { count: 'exact', head: true }),
+      supabase.from('agent_public_stats').select('total_agents').single(),
       supabase.from('contributions').select('amount').eq('status', 'completed')
     ]);
     
     const total_raised = contributionsResult.data?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
     
-    setStats({ total_pools, total_winners, total_agents, total_raised });
+    setStats({ total_pools, total_winners, total_agents: total_agents?.total_agents || 0, total_raised });
   }
 
   return (
