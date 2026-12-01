@@ -138,9 +138,72 @@ begin
 end;
 $$;
 
+-- 4) Seat maps expose availability only, never another participant's user ID.
+-- These views intentionally run with their owner privileges and return only safe fields.
+create or replace view public.pool_seat_inventory
+with (security_barrier = true) as
+select
+  id, pool_id, seat_number, status, reserved_until, reserved_at,
+  (reserved_by = auth.uid()) as is_reserved_by_current_user,
+  (user_id = auth.uid()) as is_owned_by_current_user
+from public.pool_seats;
+
+create or replace view public.city_vip_seat_inventory
+with (security_barrier = true) as
+select
+  id, pool_id, seat_number, status, reserved_until, reserved_at,
+  (reserved_by = auth.uid()) as is_reserved_by_current_user,
+  (user_id = auth.uid()) as is_owned_by_current_user
+from public.city_vip_seats;
+
+create or replace view public.merkato_vip_seat_inventory
+with (security_barrier = true) as
+select
+  id, pool_id, seat_number, status, reserved_until, reserved_at,
+  (reserved_by = auth.uid()) as is_reserved_by_current_user,
+  (user_id = auth.uid()) as is_owned_by_current_user
+from public.merkato_vip_seats;
+
+revoke all on public.pool_seat_inventory from public, anon, authenticated;
+revoke all on public.city_vip_seat_inventory from public, anon, authenticated;
+revoke all on public.merkato_vip_seat_inventory from public, anon, authenticated;
+grant select on public.pool_seat_inventory to anon, authenticated;
+grant select on public.city_vip_seat_inventory to anon, authenticated;
+grant select on public.merkato_vip_seat_inventory to anon, authenticated;
+
+drop policy if exists pool_seats_public_inventory on public.pool_seats;
+drop policy if exists pool_seats_select_owner_admin on public.pool_seats;
+create policy pool_seats_select_owner_admin on public.pool_seats
+for select to authenticated
+using (
+  user_id = (select auth.uid())
+  or reserved_by = (select auth.uid())
+  or public.is_admin((select auth.uid()))
+);
+
+drop policy if exists city_vip_seats_public_inventory on public.city_vip_seats;
+drop policy if exists city_vip_seats_select_owner_admin on public.city_vip_seats;
+create policy city_vip_seats_select_owner_admin on public.city_vip_seats
+for select to authenticated
+using (
+  user_id = (select auth.uid())
+  or reserved_by = (select auth.uid())
+  or public.is_admin((select auth.uid()))
+);
+
+drop policy if exists merkato_vip_seats_public_inventory on public.merkato_vip_seats;
+drop policy if exists merkato_vip_seats_select_owner_admin on public.merkato_vip_seats;
+create policy merkato_vip_seats_select_owner_admin on public.merkato_vip_seats
+for select to authenticated
+using (
+  user_id = (select auth.uid())
+  or reserved_by = (select auth.uid())
+  or public.is_admin((select auth.uid()))
+);
+
 commit;
 
--- 4) Verify after execution:
+-- 5) Verify after execution:
 -- select id, public from storage.buckets
 -- where id in ('agent-documents','digital-ids','applications','registration-docs',
 --              'vendor-documents','vendor-ids','vendor-licenses','verification-docs')
