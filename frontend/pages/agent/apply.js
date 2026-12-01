@@ -217,7 +217,6 @@ export default function AgentApply() {
           motivation: formData.motivation,
           digital_id_front_url: frontUrl,
           digital_id_back_url: backUrl,
-          verified: false,
           created_at: new Date().toISOString()
         });
       
@@ -225,7 +224,7 @@ export default function AgentApply() {
       
       await supabase
         .from('profiles')
-        .update({ user_type: 'agent', role: 'agent' })
+        .update({ user_type: 'agent' })
         .eq('id', user.id);
       
       setUploadProgress(100);
