@@ -70,16 +70,16 @@ export default function UnifiedOrganizationApplication({ onClose }) {
   const uploadFile = async (file) => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${user.id}_${Date.now()}.${fileExt}`;
-    const filePath = `organization-ids/${fileName}`;
+    const filePath = `${user.id}/organization-ids/${fileName}`;
     
     const { error: uploadError } = await supabase.storage
-      .from('org-documents')
+      .from('registration-docs')
       .upload(filePath, file);
     
     if (uploadError) throw uploadError;
     
     const { data: { publicUrl } } = supabase.storage
-      .from('org-documents')
+      .from('registration-docs')
       .getPublicUrl(filePath);
     
     return publicUrl;
