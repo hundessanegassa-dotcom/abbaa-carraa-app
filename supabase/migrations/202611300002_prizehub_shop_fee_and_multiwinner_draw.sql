@@ -36,10 +36,12 @@ begin
     return new;
   end if;
 
-  select * into v_config from public.shop_fee_config where id = true;
+  -- Fixed platform rule: both the collection trigger and fee are 2% of
+  -- the shop's full advertised collection target. This is independent of
+  -- the shop's optional customer commission rate.
   v_target := v_shop.contribution_amount * v_shop.total_seats;
-  v_trigger := v_target * coalesce(v_config.trigger_rate, 2) / 100;
-  v_fee := v_target * coalesce(v_config.fee_rate, 2) / 100;
+  v_trigger := round(v_target * 0.02, 2);
+  v_fee := round(v_target * 0.02, 2);
 
   select coalesce(sum(contribution_amount), 0)
     into v_collected
