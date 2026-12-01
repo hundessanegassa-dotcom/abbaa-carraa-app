@@ -1,10 +1,10 @@
 // scripts/setup-bot.js
-import { bot, setupBotCommands } from '../lib/bot.js';
 import dotenv from 'dotenv';
 
 dotenv.config({ path: '.env.local' });
 
 async function setupBot() {
+  const { bot, setupBotCommands } = await import('../lib/bot.js');
   if (!bot) {
     console.error('Bot not initialized. Check TELEGRAM_BOT_TOKEN.');
     process.exitCode = 1;
