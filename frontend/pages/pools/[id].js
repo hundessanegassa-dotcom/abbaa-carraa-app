@@ -130,7 +130,7 @@ export default function PoolDetails() {
       // retain the configured capacity; the authenticated reserve endpoint
       // initializes and validates the inventory before any seat is reserved.
       const { data: seats, error: seatsError } = await supabase
-        .from('pool_seats')
+        .from('pool_seat_inventory')
         .select('seat_number,status')
         .eq('pool_id', poolData.id);
 
