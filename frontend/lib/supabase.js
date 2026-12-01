@@ -363,11 +363,11 @@ export async function getPlatformStats() {
       supabase.from('organizations').select('*'),
       supabase.from('pools').select('*'),
       supabase.from('contributions').select('amount, status'),
-      supabase.from('commissions').select('amount, status')
+      supabase.from('commissions').select('commission_amount, status')
     ]);
     
     const totalVolume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-    const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
+    const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
     const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0) || 0;
     
     return {
