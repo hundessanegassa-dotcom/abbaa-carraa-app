@@ -1,6 +1,8 @@
 // lib/bot.js - COMPLETE WITH UPDATED MENU & WELCOME
 import { Telegraf } from 'telegraf';
+import { randomBytes } from 'crypto';
 import { supabase, isSupabaseConfigured } from './supabase';
+import { supabaseAdmin, isSupabaseAdminConfigured } from './supabaseAdmin';
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://abbaa-carraa-ethiopia.vercel.app';
@@ -359,73 +361,40 @@ async function getCreatorData(userId) {
 // ============================================
 async function handleLoginFlow(ctx) {
   const user = ctx.from;
-  const userId = user.id;
-  
-  console.log('🔐 Starting login flow for user:', userId);
-  
-  if (!supabase || !isSupabaseConfigured()) {
-    console.error('❌ Supabase not configured!');
-    await ctx.reply('⚠️ Login service is not available. Please try again later.');
+  if (!supabaseAdmin || !isSupabaseAdminConfigured()) {
+    console.error('Telegram login unavailable: server-side Supabase admin is not configured.');
+    await ctx.reply('Login is temporarily unavailable. Please try again later.');
     return;
   }
-  
+
   try {
-    const token = Buffer.from(JSON.stringify({
-      userId: user.id,
-      username: user.username || 'unknown',
-      firstName: user.first_name || 'User',
-      lastName: user.last_name || '',
-      timestamp: Date.now()
-    })).toString('base64');
-    
-    console.log('✅ Token generated:', token.substring(0, 30) + '...');
-    
-    const { error } = await supabase
-      .from('login_tokens')
-      .insert({
-        token: token,
-        telegram_id: user.id,
-        username: user.username || null,
-        first_name: user.first_name || null,
-        last_name: user.last_name || null,
-        expires_at: new Date(Date.now() + 300000).toISOString()
-      });
-    
-    if (error) {
-      console.error('❌ Database insert error:', error);
-      await ctx.reply('⚠️ Login failed. Please try again.');
-      return;
-    }
-    
-    console.log('✅ Token stored in database');
-    
-    const redirectUrl = `${APP_URL}/auth/callback?token=${encodeURIComponent(token)}&telegram_id=${user.id}`;
-    
-    console.log('🔗 Redirect URL:', redirectUrl);
-    
-    const lang = await getUserLanguage(userId);
+    const token = randomBytes(32).toString('hex');
+    const { error } = await supabaseAdmin.from('login_tokens').insert({
+      token,
+      telegram_id: user.id,
+      username: user.username || null,
+      first_name: user.first_name || null,
+      last_name: user.last_name || null,
+      expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString()
+    });
+    if (error) throw error;
+
+    const redirectUrl = new URL('/api/auth/telegram-login', APP_URL);
+    redirectUrl.searchParams.set('token', token);
+    const lang = await getUserLanguage(user.id);
     const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    
     await ctx.reply(
       t.login_success.replace('{name}', user.first_name || 'User'),
       {
         parse_mode: 'Markdown',
         reply_markup: {
-          inline_keyboard: [
-            [{ 
-              text: t.return_to_app, 
-              url: redirectUrl
-            }]
-          ]
+          inline_keyboard: [[{ text: t.return_to_app, url: redirectUrl.toString() }]]
         }
       }
     );
-    
-    console.log('✅ Login message sent to user');
-    
   } catch (error) {
-    console.error('❌ Login error:', error);
-    await ctx.reply('⚠️ Login failed. Please try again.');
+    console.error('Telegram login token creation failed:', error);
+    await ctx.reply('Login failed. Please try again later.');
   }
 }
 
