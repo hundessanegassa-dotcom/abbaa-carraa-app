@@ -44,13 +44,10 @@ export default async function handler(req, res) {
   if (authError || !authData?.user) return res.status(401).json({ error: 'Invalid session' });
 
   const userId = authData.user.id;
-  const [{ data: adminRecord }, { data: profile }] = await Promise.all([
-    supabaseAdmin.from('admins').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle(),
-    supabaseAdmin.from('profiles').select('role').eq('id', userId).maybeSingle()
-  ]);
-  if (!adminRecord && profile?.role !== 'admin') {
-    return res.status(403).json({ error: 'Administrator access required' });
-  }
+  const { data: adminRecord, error: adminError } = await supabaseAdmin
+    .from('admins').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
+  if (adminError) throw adminError;
+  if (!adminRecord) return res.status(403).json({ error: 'Administrator access required' });
 
   const object = extractObject(req.body?.documentUrl);
   if (!object) return res.status(400).json({ error: 'Unsupported document reference' });
