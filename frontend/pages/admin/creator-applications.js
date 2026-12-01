@@ -293,6 +293,11 @@ export default function AdminCreatorApplications() {
 
   const openDocument = async (documentUrl) => {
     try {
+      if (typeof documentUrl === 'string' && documentUrl.includes('/storage/v1/object/public/pool-images/')) {
+        setViewingDocument(documentUrl);
+        setShowDocumentModal(true);
+        return;
+      }
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error('Please sign in again.');
       const response = await fetch('/api/admin/document-url', {
