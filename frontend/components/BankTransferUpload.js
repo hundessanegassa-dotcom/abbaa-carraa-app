@@ -460,8 +460,7 @@ export default function BankTransferUpload({
           <p className="text-sm font-semibold text-red-800 mb-1">⚠️ Important:</p>
           <ul className="text-xs text-red-700 space-y-1">
             <li>• Transfer the EXACT amount shown above</li>
-            <li>• Use your registered phone number as reference</li>
-            <li>• Upload a CLEAR screenshot showing transaction details</li>
+            <li>• Upload a CLEAR screenshot showing the payment details</li>
             <li>• Seats will be confirmed after payment verification (24 hours)</li>
             <li>• Screenshot will be automatically compressed to 1024x1024</li>
           </ul>
