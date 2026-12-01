@@ -1451,7 +1451,10 @@ SET public = false,
 WHERE id = 'payment-proofs';
 
 -- Government ID and verification documents must never be public assets.
-UPDATE storage.buckets SET public = false
+UPDATE storage.buckets
+SET public = false,
+    file_size_limit = 10485760,
+    allowed_mime_types = ARRAY['image/jpeg','image/png','image/webp','application/pdf']::text[]
 WHERE id IN ('agent-documents','verification-docs');
 
 DROP POLICY IF EXISTS "Allow authenticated users to upload payment proofs" ON storage.objects;
@@ -1525,6 +1528,10 @@ USING (
 
 REVOKE ALL ON FUNCTION public.get_user_by_telegram_id(bigint) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.update_telegram_auth(bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.reserve_vip_participant_seats() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.sync_vip_seat_payment_status() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.prevent_partner_privilege_escalation() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.prevent_pool_control_tampering() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.increment_wins(uuid) FROM PUBLIC, anon, authenticated;
 
 -- Trigger/maintenance functions are not public RPC endpoints.
