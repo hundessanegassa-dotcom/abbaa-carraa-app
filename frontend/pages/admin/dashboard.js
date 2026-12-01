@@ -2357,10 +2357,10 @@ export default function AdminDashboard() {
                           </div>
                           <div className="flex gap-2 mt-2">
                             {agent.digital_id_url && (
-                              <button onClick={() => { setViewingDocument(agent.digital_id_url); setShowDocumentModal(true); }} className="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700">📄 View Digital ID</button>
+                              <button onClick={() => { openApplicationDocument(agent.digital_id_url); }} className="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700">📄 View Digital ID</button>
                             )}
                             {agent.business_license_url && (
-                              <button onClick={() => { setViewingDocument(agent.business_license_url); setShowDocumentModal(true); }} className="bg-purple-600 text-white px-3 py-1 rounded text-xs hover:bg-purple-700">📜 View Business License</button>
+                              <button onClick={() => { openApplicationDocument(agent.business_license_url); }} className="bg-purple-600 text-white px-3 py-1 rounded text-xs hover:bg-purple-700">📜 View Business License</button>
                             )}
                           </div>
                         </div>
@@ -2403,7 +2403,7 @@ export default function AdminDashboard() {
                             <p><span className="text-gray-500">Applied:</span> {new Date(vendor.created_at).toLocaleDateString()}</p>
                           </div>
                           {vendor.business_license_url && (
-                            <button onClick={() => { setViewingDocument(vendor.business_license_url); setShowDocumentModal(true); }} className="bg-purple-600 text-white px-3 py-1 rounded text-xs hover:bg-purple-700">📜 View Business License</button>
+                            <button onClick={() => { openApplicationDocument(vendor.business_license_url); }} className="bg-purple-600 text-white px-3 py-1 rounded text-xs hover:bg-purple-700">📜 View Business License</button>
                           )}
                         </div>
                         <div className="flex gap-2">
@@ -2446,7 +2446,7 @@ export default function AdminDashboard() {
                             <p><span className="text-gray-500">Applied:</span> {new Date(org.created_at).toLocaleDateString()}</p>
                           </div>
                           {org.registration_document_url && (
-                            <button onClick={() => { setViewingDocument(org.registration_document_url); setShowDocumentModal(true); }} className="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700">📄 View Registration Document</button>
+                            <button onClick={() => { openApplicationDocument(org.registration_document_url); }} className="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700">📄 View Registration Document</button>
                           )}
                         </div>
                         <div className="flex gap-2">
@@ -2890,10 +2890,10 @@ export default function AdminDashboard() {
                   <h3 className="font-bold text-gray-700 mb-2">📄 Documents</h3>
                   <div className="flex flex-wrap gap-3">
                     {selectedCreatorApp.digital_id_url && (
-                      <button onClick={() => { setViewingDocument(selectedCreatorApp.digital_id_url); setShowDocumentModal(true); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">🪪 View Digital ID</button>
+                      <button onClick={() => { openApplicationDocument(selectedCreatorApp.digital_id_url); }} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">🪪 View Digital ID</button>
                     )}
                     {selectedCreatorApp.business_license_url && (
-                      <button onClick={() => { setViewingDocument(selectedCreatorApp.business_license_url); setShowDocumentModal(true); }} className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">📜 View Business License</button>
+                      <button onClick={() => { openApplicationDocument(selectedCreatorApp.business_license_url); }} className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">📜 View Business License</button>
                     )}
                     {selectedCreatorApp.shop_banner_url && (
                       <button onClick={() => { setViewingDocument(selectedCreatorApp.shop_banner_url); setShowDocumentModal(true); }} className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">🏪 View Shop Banner</button>
