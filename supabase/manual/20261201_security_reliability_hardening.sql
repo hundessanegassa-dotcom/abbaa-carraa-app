@@ -5,6 +5,17 @@
 
 BEGIN;
 
+-- Preserve fields used by the current creator application UI. These were
+-- referenced by the frontend but absent from the live pool_creators schema.
+ALTER TABLE public.pool_creators
+  ADD COLUMN IF NOT EXISTS full_name text,
+  ADD COLUMN IF NOT EXISTS shop_banner_url text,
+  ADD COLUMN IF NOT EXISTS digital_id_url text,
+  ADD COLUMN IF NOT EXISTS business_license_url text,
+  ADD COLUMN IF NOT EXISTS default_prize_amount numeric,
+  ADD COLUMN IF NOT EXISTS default_entry_fee numeric,
+  ADD COLUMN IF NOT EXISTS default_total_seats integer;
+
 -- ---------------------------------------------------------------------------
 -- 1. Repair contribution triggers against the LIVE pools schema.
 --    pools has current_amount and created_by; it does not have current_participants,
@@ -437,13 +448,17 @@ ALTER TABLE public.pool_creators ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.pool_creators FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.pool_creators TO authenticated;
 GRANT INSERT (
-  user_id, business_name, business_type, phone, email, location, city, bio,
-  profile_image, bank_name, bank_account_number, bank_account_name,
+  user_id, full_name, business_name, business_type, phone, email, location, city, bio,
+  profile_image, shop_banner_url, digital_id_url, business_license_url,
+  default_prize_amount, default_entry_fee, default_total_seats,
+  bank_name, bank_account_number, bank_account_name,
   telebirr_number, auto_fee_deduction, fee_collection_threshold
 ) ON public.pool_creators TO authenticated;
 GRANT UPDATE (
-  business_name, business_type, phone, email, location, city, bio,
-  profile_image, bank_name, bank_account_number, bank_account_name,
+  full_name, business_name, business_type, phone, email, location, city, bio,
+  profile_image, shop_banner_url, digital_id_url, business_license_url,
+  default_prize_amount, default_entry_fee, default_total_seats,
+  bank_name, bank_account_number, bank_account_name,
   telebirr_number, auto_fee_deduction, fee_collection_threshold, updated_at
 ) ON public.pool_creators TO authenticated;
 
