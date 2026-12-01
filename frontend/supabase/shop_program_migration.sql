@@ -376,7 +376,7 @@ begin
   set status = 'reserved', reserved_by = p_user_id, user_id = p_user_id,
       reserved_at = now(), reserved_until = now() + interval '10 minutes', updated_at = now()
   where shop_id = p_shop_id and seat_number = any(p_seat_numbers)
-    and (status = 'available' or (status = 'reserved' and reserved_by = p_user_id and reserved_until > now()));
+    and status = 'available';
 
   get diagnostics v_reserved = row_count;
   if v_reserved <> v_count then raise exception 'One or more shop seats are no longer available'; end if;
