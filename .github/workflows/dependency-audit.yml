@@ -64,3 +64,11 @@ jobs:
 
       - name: Audit production and development dependencies
         run: npm audit --audit-level=high
+
+      - name: Verify production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: build-only-placeholder
+          NEXT_PUBLIC_APP_URL: https://example.invalid
+          SUPABASE_SERVICE_ROLE_KEY: build-only-placeholder
+        run: npm run build
