@@ -335,7 +335,11 @@ declare
   v_pool_id text;
   v_inserted integer := 0;
 begin
-  if p_city_id is null or p_city_id !~ '^[a-z0-9-]{2,80}
+  if p_city_id is null
+     or p_city_id !~ '^[a-z0-9-]{2,80}$'
+     or p_pool_type not in ('daily','weekly','monthly')
+     or p_period_start is null then
+    raise exception 'Invalid City VIP inventory request';
   end if;
 
   select * into v_config
