@@ -1300,6 +1300,136 @@ BEGIN
 END;
 $verify$;
 
+CREATE OR REPLACE FUNCTION public.verify_manual_bank_transfer(
+  p_transfer_id uuid,
+  p_admin_id uuid,
+  p_approved boolean
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $bankverify$
+DECLARE
+  v_transfer public.bank_transfers%ROWTYPE;
+  v_available integer;
+  v_pool_name text;
+BEGIN
+  IF p_transfer_id IS NULL OR p_admin_id IS NULL OR p_approved IS NULL THEN
+    RETURN jsonb_build_object('success',false,'error','Invalid bank transfer review request');
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.admins a WHERE a.user_id=p_admin_id AND a.is_active=true
+  ) AND NOT EXISTS (
+    SELECT 1 FROM public.profiles p WHERE p.id=p_admin_id AND p.role='admin'
+  ) THEN
+    RAISE EXCEPTION 'Administrator access required';
+  END IF;
+
+  SELECT * INTO v_transfer
+  FROM public.bank_transfers
+  WHERE id=p_transfer_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success',false,'error','Bank transfer was not found');
+  END IF;
+  IF v_transfer.status <> 'pending' THEN
+    RETURN jsonb_build_object('success',false,'error','Only pending bank transfers can be reviewed');
+  END IF;
+  IF v_transfer.user_id IS NULL OR v_transfer.pool_id IS NULL
+     OR v_transfer.amount IS NULL OR v_transfer.amount <= 0
+     OR v_transfer.seat_numbers IS NULL OR cardinality(v_transfer.seat_numbers)=0 THEN
+    RAISE EXCEPTION 'Bank transfer does not contain a valid pool and seat selection';
+  END IF;
+
+  PERFORM 1 FROM public.pool_seats
+  WHERE pool_id=v_transfer.pool_id AND seat_number=ANY(v_transfer.seat_numbers)
+  FOR UPDATE;
+
+  IF p_approved THEN
+    SELECT COUNT(*) INTO v_available
+    FROM public.pool_seats
+    WHERE pool_id=v_transfer.pool_id
+      AND seat_number=ANY(v_transfer.seat_numbers)
+      AND (
+        status='available'
+        OR (status='reserved' AND reserved_by=v_transfer.user_id AND reserved_until>NOW())
+      );
+
+    IF v_available <> cardinality(v_transfer.seat_numbers) THEN
+      RAISE EXCEPTION 'One or more selected seats are no longer available';
+    END IF;
+
+    UPDATE public.pool_seats
+    SET status='taken',user_id=v_transfer.user_id,reserved_by=v_transfer.user_id,
+        reserved_until=NULL,updated_at=NOW()
+    WHERE pool_id=v_transfer.pool_id AND seat_number=ANY(v_transfer.seat_numbers);
+
+    INSERT INTO public.contributions(user_id,pool_id,amount,status,created_at)
+    VALUES (v_transfer.user_id,v_transfer.pool_id,v_transfer.amount,'completed',NOW());
+
+    UPDATE public.bank_transfers
+    SET status='verified',verified_at=NOW(),verified_by=p_admin_id
+    WHERE id=p_transfer_id;
+
+    SELECT COALESCE(name,prize_name,'Pool') INTO v_pool_name
+    FROM public.pools WHERE id=v_transfer.pool_id;
+
+    INSERT INTO public.notifications(user_id,type,title,message,metadata)
+    VALUES (
+      v_transfer.user_id,'payment_verified','Payment verified',
+      'Your payment of ETB ' || v_transfer.amount::text ||
+      ' has been verified. Seats ' || array_to_string(v_transfer.seat_numbers,', ') || ' are confirmed.',
+      jsonb_build_object('pool_id',v_transfer.pool_id,'seat_numbers',v_transfer.seat_numbers)
+    );
+
+    INSERT INTO public.admin_notifications(type,title,message,reference_id)
+    VALUES (
+      'payment_verified','Bank transfer verified',
+      'ETB ' || v_transfer.amount::text || ' verified for ' || COALESCE(v_pool_name,'Pool'),
+      p_transfer_id
+    );
+  ELSE
+    UPDATE public.bank_transfers
+    SET status='rejected'
+    WHERE id=p_transfer_id;
+
+    UPDATE public.pool_seats
+    SET status='available',user_id=NULL,reserved_by=NULL,
+        reserved_at=NULL,reserved_until=NULL,updated_at=NOW()
+    WHERE pool_id=v_transfer.pool_id AND seat_number=ANY(v_transfer.seat_numbers)
+      AND status='reserved' AND reserved_by=v_transfer.user_id;
+
+    INSERT INTO public.notifications(user_id,type,title,message,metadata)
+    VALUES (
+      v_transfer.user_id,'payment_rejected','Payment rejected',
+      'Your bank transfer screenshot could not be verified. Please contact support before submitting another payment.',
+      jsonb_build_object('pool_id',v_transfer.pool_id,'seat_numbers',v_transfer.seat_numbers)
+    );
+
+    INSERT INTO public.admin_notifications(type,title,message,reference_id)
+    VALUES (
+      'payment_rejected','Bank transfer rejected',
+      'Bank transfer ' || p_transfer_id::text || ' was rejected',
+      p_transfer_id
+    );
+  END IF;
+
+  RETURN jsonb_build_object(
+    'success',true,
+    'transfer_id',p_transfer_id,
+    'status',CASE WHEN p_approved THEN 'verified' ELSE 'rejected' END
+  );
+END;
+$bankverify$;
+
+REVOKE ALL ON FUNCTION public.verify_manual_bank_transfer(uuid,uuid,boolean)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_manual_bank_transfer(uuid,uuid,boolean)
+TO service_role;
+
 REVOKE ALL ON FUNCTION public.verify_manual_pool_payment(text,uuid,uuid,boolean)
 FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.verify_manual_pool_payment(text,uuid,uuid,boolean)
