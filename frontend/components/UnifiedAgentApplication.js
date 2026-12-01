@@ -108,7 +108,7 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
   const uploadFile = async (file, folder) => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${user.id}_${Date.now()}.${fileExt}`;
-    const filePath = `${folder}/${fileName}`;
+    const filePath = `${user.id}/${folder}/${fileName}`;
     
     const { error: uploadError } = await supabase.storage
       .from('agent-documents')
@@ -116,11 +116,7 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
     
     if (uploadError) throw uploadError;
     
-    const { data: { publicUrl } } = supabase.storage
-      .from('agent-documents')
-      .getPublicUrl(filePath);
-    
-    return publicUrl;
+    return filePath;
   };
 
   const generateReferralCode = () => {
@@ -186,7 +182,6 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
           business_license_url: businessLicenseUrl,
           referral_code: referralCode,
           referral_link: referralLink,
-          is_approved: false,
           created_at: new Date().toISOString()
         });
       
