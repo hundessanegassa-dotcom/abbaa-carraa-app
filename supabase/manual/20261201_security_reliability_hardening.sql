@@ -664,6 +664,7 @@ FOR EACH ROW EXECUTE FUNCTION public.sync_commission_amount_fields();
 CREATE OR REPLACE FUNCTION public.ensure_agent_referral_code()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $agentcode$
 BEGIN
