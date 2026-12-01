@@ -75,8 +75,8 @@ export default function CreateShop() {
       toast.error('Enter the Merkato area for this offer');
       return;
     }
-    if (Number(formData.numberOfWinners) > Number(formData.totalSeats)) {
-      toast.error('Number of winners cannot exceed total seats');
+    if (Number(formData.numberOfWinners) > 50 || Number(formData.numberOfWinners) > Number(formData.totalSeats)) {
+      toast.error('Choose 1–50 winners, no more than the total seat count');
       return;
     }
 
@@ -189,8 +189,8 @@ export default function CreateShop() {
                 </select>
               </div>
               <div>
-                <label className={labelClass}>Prize Value (ETB) *</label>
-                <input type="number" min="0.01" step="0.01" name="prizeValue" value={formData.prizeValue} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} placeholder="Winner's advertised prize value" />
+                <label className={labelClass}>Total Prize Value (ETB) *</label>
+                <input type="number" min="0.01" step="0.01" name="prizeValue" value={formData.prizeValue} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} placeholder="Total value shared equally among winners" />
               </div>
             </div>
             <div>
@@ -213,7 +213,8 @@ export default function CreateShop() {
               </div>
               <div>
                 <label className={labelClass}>Number of Winners *</label>
-                <input type="number" min="1" step="1" name="numberOfWinners" value={formData.numberOfWinners} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} />
+                <input type="number" min="1" step="1" name="numberOfWinners" max="50" value={formData.numberOfWinners} onChange={handleChange} required readOnly={formData.offerType === 'merkato_vip'} className={inputClass} />
+                <p className="mt-1 text-xs text-gray-500">The total prize value is shared equally among the selected winners. Maximum 50 winners per shop draw.</p>
               </div>
             </div>
             <div>
