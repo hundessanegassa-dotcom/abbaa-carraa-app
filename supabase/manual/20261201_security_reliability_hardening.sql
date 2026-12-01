@@ -16,6 +16,16 @@ ALTER TABLE public.pool_creators
   ADD COLUMN IF NOT EXISTS default_entry_fee numeric,
   ADD COLUMN IF NOT EXISTS default_total_seats integer;
 
+ALTER TABLE public.agents
+  ADD COLUMN IF NOT EXISTS program_type text,
+  ADD COLUMN IF NOT EXISTS city_code text,
+  ADD COLUMN IF NOT EXISTS city_name text,
+  ADD COLUMN IF NOT EXISTS business_address text,
+  ADD COLUMN IF NOT EXISTS tin_number text,
+  ADD COLUMN IF NOT EXISTS digital_id_url text,
+  ADD COLUMN IF NOT EXISTS business_license_url text,
+  ADD COLUMN IF NOT EXISTS referral_code text;
+
 ALTER TABLE public.organizations
   ADD COLUMN IF NOT EXISTS position text,
   ADD COLUMN IF NOT EXISTS organization_id_number text,
@@ -346,7 +356,7 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
-    EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO authenticated', t);
+    EXECUTE format('GRANT SELECT ON TABLE public.%I TO authenticated', t);
     EXECUTE format(
       'CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))',
       t || '_select_own_or_admin', t
@@ -428,7 +438,9 @@ BEGIN
     -- verification, status, and accounting fields retain their safe defaults.
     IF t = 'agents' THEN
       GRANT INSERT (user_id, full_name, email, phone, experience, motivation,
-        digital_id_front_url, digital_id_back_url, city, region, business_name, business_type, created_at)
+        digital_id_front_url, digital_id_back_url, digital_id_url, business_license_url,
+        program_type, city_code, city_name, business_address, tin_number, referral_code,
+        city, region, business_name, business_type, created_at)
       ON public.agents TO authenticated;
     ELSIF t = 'vendors' THEN
       GRANT INSERT (user_id, full_name, email, phone, business_name, business_type,
@@ -546,6 +558,9 @@ USING (
       AND a.user_id = (SELECT auth.uid())
   )
 );
+REVOKE INSERT ON TABLE public.withdrawals FROM authenticated;
+GRANT INSERT (agent_id, amount, payment_method, account_number, account_name, created_at)
+ON public.withdrawals TO authenticated;
 CREATE POLICY withdrawals_insert_owner ON public.withdrawals
 FOR INSERT TO authenticated
 WITH CHECK (
