@@ -26,13 +26,16 @@ ALTER TABLE public.agents
   ADD COLUMN IF NOT EXISTS tin_number text,
   ADD COLUMN IF NOT EXISTS digital_id_url text,
   ADD COLUMN IF NOT EXISTS business_license_url text,
-  ADD COLUMN IF NOT EXISTS referral_code text;
+  ADD COLUMN IF NOT EXISTS referral_code text,
+  ADD COLUMN IF NOT EXISTS referral_link text,
+  ADD COLUMN IF NOT EXISTS description text;
 
 ALTER TABLE public.organizations
   ADD COLUMN IF NOT EXISTS position text,
   ADD COLUMN IF NOT EXISTS organization_id_number text,
   ADD COLUMN IF NOT EXISTS organization_id_url text,
-  ADD COLUMN IF NOT EXISTS reason text;
+  ADD COLUMN IF NOT EXISTS reason text,
+  ADD COLUMN IF NOT EXISTS description text;
 
 -- Columns already used by the pool creation API and current pool cards.
 ALTER TABLE public.pools
@@ -504,7 +507,7 @@ BEGIN
       GRANT INSERT (user_id, full_name, email, phone, experience, motivation,
         digital_id_front_url, digital_id_back_url, digital_id_url, business_license_url,
         program_type, city_code, city_name, business_address, tin_number, referral_code,
-        city, region, business_name, business_type, created_at)
+        referral_link, description, city, region, business_name, business_type, created_at)
       ON public.agents TO authenticated;
     ELSIF t = 'vendors' THEN
       GRANT INSERT (user_id, full_name, email, phone, business_name, business_type,
@@ -650,6 +653,15 @@ CREATE POLICY admin_notifications_admin_all ON public.admin_notifications
 FOR ALL TO authenticated
 USING (public.is_admin((SELECT auth.uid())))
 WITH CHECK (public.is_admin((SELECT auth.uid())));
+
+-- Public agent statistic exposes only one aggregate count, never agent records.
+CREATE OR REPLACE VIEW public.agent_public_stats
+WITH (security_invoker = false)
+AS
+SELECT COUNT(*)::integer AS total_agents
+FROM public.agents
+WHERE is_approved = true OR status IN ('approved','active');
+GRANT SELECT ON public.agent_public_stats TO anon, authenticated;
 
 -- User notifications are private to their recipient; only admins may create
 -- notifications for other accounts.
