@@ -24,7 +24,10 @@ function getPaymentProofPath(value) {
   } catch (_) {
     // The database may contain an object path rather than a URL.
   }
-  return value.startsWith('payments/') ? value : null;
+  if (value.startsWith('payments/')) return value;
+  if (/^[0-9a-f-]{36}\\/[A-Za-z0-9._/-]+$/i.test(value) &&
+      !value.includes('..') && !value.includes('\\\\')) return value;
+  return null;
 }
 
 async function attachPrivateProofUrls(admin, rows) {
