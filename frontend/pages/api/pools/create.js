@@ -2,9 +2,9 @@ import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paym
 
 async function getPoolCreatorRoles(admin, userId) {
   const roles = [];
-  const { data: profile, error: profileError } = await admin.from('profiles').select('role,user_type').eq('id', userId).maybeSingle();
+  const { data: profile, error: profileError } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle();
   if (profileError) throw profileError;
-  const isAdmin = profile?.role === 'admin' || profile?.user_type === 'admin'
+  const isAdmin = profile?.role === 'admin'
     || !!(await admin.from('admins').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle()).data;
   if (isAdmin) return { isAdmin: true, roles: ['admin'] };
 
