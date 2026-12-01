@@ -2199,7 +2199,7 @@ export default function AdminDashboard() {
                             </div>
                             <div className="flex flex-col gap-2">
                               {participant.payment_proof_url && (
-                                <button onClick={() => window.open(participant.payment_proof_url, '_blank')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
+                                <button onClick={() => handleViewPrivateDocument('payment-proofs', participant.payment_proof_url)} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
                               )}
                               <button
                                 onClick={() => openSeatView(participant, 'city')}
@@ -2677,7 +2677,7 @@ export default function AdminDashboard() {
                         
                         <div className="flex flex-col gap-2">
                           {transfer.proof_image && (
-                            <button onClick={() => window.open(transfer.proof_image, '_blank')} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2">📸 View Proof</button>
+                            <button onClick={() => handleViewPrivateDocument('payment-proofs', transfer.proof_image)} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center gap-2">📸 View Proof</button>
                           )}
                         </div>
                       </div>
