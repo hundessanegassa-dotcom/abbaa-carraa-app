@@ -65,110 +65,110 @@ export default function Home() {
   // ALL 94 ETHIOPIAN CITIES
   const allCityVipPrograms = [
     // ===================== CENTRAL & MAJOR CITIES =====================
-    { id: 'addis-ababa', name: 'አዲስ አበባ', nameEn: 'Addis Ababa', region: 'Central', icon: '🏙️', prize: '10M ETB' },
-    { id: 'shaggar', name: 'ሸገር', nameEn: 'Shaggar City', region: 'Oromia', icon: '🏗️', prize: '10M ETB' },
-    { id: 'dire-dawa', name: 'ድሬ ዳዋ', nameEn: 'Dire Dawa', region: 'Dire Dawa', icon: '🚂', prize: '10M ETB' },
-    { id: 'mekelle', name: 'መቀሌ', nameEn: 'Mekelle', region: 'Tigray', icon: '🏭', prize: '10M ETB' },
-    { id: 'axum', name: 'አክሱም', nameEn: 'Axum', region: 'Tigray', icon: '🏛️', prize: '10M ETB' },
-    { id: 'adigrat', name: 'አዲግራት', nameEn: 'Adigrat', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
-    { id: 'shire', name: 'ሽሬ', nameEn: 'Shire', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
-    { id: 'mekoni', name: 'መቆኒ', nameEn: 'Mekoni', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
-    { id: 'maychew', name: 'ማይጨው', nameEn: 'Maychew', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
-    { id: 'abiy-addi', name: 'አቢይ አዲ', nameEn: 'Abiy Addi', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
-    { id: 'wukro', name: 'ውቅሮ', nameEn: 'Wukro', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
-    { id: 'gondar', name: 'ጎንደር', nameEn: 'Gondar', region: 'Amhara', icon: '🏰', prize: '10M ETB' },
-    { id: 'bahir-dar', name: 'ባህር ዳር', nameEn: 'Bahir Dar', region: 'Amhara', icon: '🏞️', prize: '10M ETB' },
-    { id: 'dessie', name: 'ደሴ', nameEn: 'Dessie', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
-    { id: 'debre-markos', name: 'ደብረ ማርቆስ', nameEn: 'Debre Markos', region: 'Amhara', icon: '⛪', prize: '10M ETB' },
-    { id: 'finote-selam', name: 'ፍኖተ ሰላም', nameEn: 'Finote Selam', region: 'Amhara', icon: '🌅', prize: '10M ETB' },
-    { id: 'woldia', name: 'ወልዲያ', nameEn: 'Woldia', region: 'Amhara', icon: '🎓', prize: '10M ETB' },
-    { id: 'debre-birhan', name: 'ደብረ ብርሃን', nameEn: 'Debre Birhan', region: 'Amhara', icon: '⭐', prize: '10M ETB' },
-    { id: 'kombolcha', name: 'ኮምቦልቻ', nameEn: 'Kombolcha', region: 'Amhara', icon: '🏭', prize: '10M ETB' },
-    { id: 'sekota', name: 'ሰቆጣ', nameEn: 'Sekota', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
-    { id: 'aykal', name: 'አይከል', nameEn: 'Aykal', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
-    { id: 'metema', name: 'ሜተማ', nameEn: 'Metema', region: 'Amhara', icon: '🛣️', prize: '10M ETB' },
-    { id: 'debre-tabor', name: 'ደብረ ታቦር', nameEn: 'Debre Tabor', region: 'Amhara', icon: '⛪', prize: '10M ETB' },
-    { id: 'bati', name: 'ባቲ', nameEn: 'Bati', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
-    { id: 'kemise', name: 'ቀሚሴ', nameEn: 'Kemise', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
-    { id: 'injibara', name: 'እንጅባራ', nameEn: 'Injibara', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
-    { id: 'lalibela', name: 'ላሊበላ', nameEn: 'Lalibela', region: 'Amhara', icon: '⛪', prize: '10M ETB' },
-    { id: 'adama', name: 'አዳማ', nameEn: 'Adama', region: 'Oromia', icon: '🏭', prize: '10M ETB' },
-    { id: 'jimma', name: 'ጅማ', nameEn: 'Jimma', region: 'Oromia', icon: '☕', prize: '10M ETB' },
-    { id: 'bishoftu', name: 'ቢሾፍቱ', nameEn: 'Bishoftu', region: 'Oromia', icon: '✈️', prize: '10M ETB' },
-    { id: 'asella', name: 'አሰላ', nameEn: 'Asella', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
-    { id: 'shashemene', name: 'ሻሸመኔ', nameEn: 'Shashemene', region: 'Oromia', icon: '🛍️', prize: '10M ETB' },
-    { id: 'robe', name: 'ሮቤ', nameEn: 'Robe', region: 'Oromia', icon: '🌄', prize: '10M ETB' },
-    { id: 'ginir', name: 'ጊኒር', nameEn: 'Ginir', region: 'Oromia', icon: '🏞️', prize: '10M ETB' },
-    { id: 'yabelo', name: 'ያቤሎ', nameEn: 'Yabelo', region: 'Oromia', icon: '🐪', prize: '10M ETB' },
-    { id: 'moyale', name: 'ሞያሌ', nameEn: 'Moyale', region: 'Oromia', icon: '🛣️', prize: '10M ETB' },
-    { id: 'chiro', name: 'ቺሮ', nameEn: 'Chiro', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
-    { id: 'fiche', name: 'ፊጬ', nameEn: 'Fiche', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
-    { id: 'woliso', name: 'ወሊሶ', nameEn: 'Woliso', region: 'Oromia', icon: '💧', prize: '10M ETB' },
-    { id: 'ambo', name: 'አምቦ', nameEn: 'Ambo', region: 'Oromia', icon: '💧', prize: '10M ETB' },
-    { id: 'nekemte', name: 'ነቀምቴ', nameEn: 'Nekemte', region: 'Oromia', icon: '☕', prize: '10M ETB' },
-    { id: 'gimbi', name: 'ጊምቢ', nameEn: 'Gimbi', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
-    { id: 'dembi-dollo', name: 'ደምቢ ዶሎ', nameEn: 'Dembi Dollo', region: 'Oromia', icon: '💰', prize: '10M ETB' },
-    { id: 'shambu', name: 'ሻምቡ', nameEn: 'Shambu', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
-    { id: 'metu', name: 'መቱ', nameEn: 'Metu', region: 'Oromia', icon: '🌿', prize: '10M ETB' },
-    { id: 'bedele', name: 'በደሌ', nameEn: 'Bedele', region: 'Oromia', icon: '🍺', prize: '10M ETB' },
-    { id: 'bule-hora', name: 'ቡሌ ሆራ', nameEn: 'Bule Hora', region: 'Oromia', icon: '🎓', prize: '10M ETB' },
-    { id: 'negele-borana', name: 'ነገሌ ቦረና', nameEn: 'Negele Borana', region: 'Oromia', icon: '🐪', prize: '10M ETB' },
-    { id: 'ziway', name: 'ዚዋይ', nameEn: 'Ziway', region: 'Oromia', icon: '🐟', prize: '10M ETB' },
-    { id: 'mojo', name: 'ሞጆ', nameEn: 'Mojo', region: 'Oromia', icon: '🚛', prize: '10M ETB' },
-    { id: 'dodola', name: 'ዶዶላ', nameEn: 'Dodola', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
-    { id: 'gera', name: 'ጌራ', nameEn: 'Gera', region: 'Oromia', icon: '☕', prize: '10M ETB' },
-    { id: 'agaro', name: 'አጋሮ', nameEn: 'Agaro', region: 'Oromia', icon: '☕', prize: '10M ETB' },
-    { id: 'lemu', name: 'ለሙ', nameEn: 'Lemu', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
-    { id: 'hagere-mariam', name: 'ሀገረ ማርያም', nameEn: 'Hagere Mariam', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
-    { id: 'shakiso', name: 'ሻኪሶ', nameEn: 'Shakiso', region: 'Oromia', icon: '💰', prize: '10M ETB' },
-    { id: 'kibre-mengist', name: 'ቅብረ መንግስት', nameEn: 'Kibre Mengist', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
-    { id: 'wachile', name: 'ዋቺሌ', nameEn: 'Wachile', region: 'Oromia', icon: '🐪', prize: '10M ETB' },
-    { id: 'goba', name: 'ጎባ', nameEn: 'Goba', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
-    { id: 'sinana', name: 'ሲናና', nameEn: 'Sinana', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
-    { id: 'dinsho', name: 'ዲንሾ', nameEn: 'Dinsho', region: 'Oromia', icon: '🏞️', prize: '10M ETB' },
-    { id: 'jijiga', name: 'ጅጅጋ', nameEn: 'Jijiga', region: 'Somali', icon: '🐪', prize: '10M ETB' },
-    { id: 'degehabur', name: 'ደገሃቡር', nameEn: 'Degehabur', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
-    { id: 'kebri-dehar', name: 'ቀብሪ ደሃር', nameEn: 'Kebri Dehar', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
-    { id: 'gode', name: 'ጎዴ', nameEn: 'Gode', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
-    { id: 'warder', name: 'ዋርደር', nameEn: 'Warder', region: 'Somali', icon: '🐪', prize: '10M ETB' },
-    { id: 'shilabo', name: 'ሺላቦ', nameEn: 'Shilabo', region: 'Somali', icon: '🐪', prize: '10M ETB' },
-    { id: 'kelafo', name: 'ከላፎ', nameEn: 'Kelafo', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
-    { id: 'mustahil', name: 'ሙስታሂል', nameEn: 'Mustahil', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
-    { id: 'ferfer', name: 'ፌርፌር', nameEn: 'Ferfer', region: 'Somali', icon: '🛣️', prize: '10M ETB' },
-    { id: 'harar', name: 'ሀረር', nameEn: 'Harar', region: 'Harari', icon: '🏛️', prize: '10M ETB' },
-    { id: 'hawassa', name: 'ሀዋሳ', nameEn: 'Hawassa', region: 'Sidama', icon: '🏞️', prize: '10M ETB' },
-    { id: 'yirgalem', name: 'ይርጋለም', nameEn: 'Yirgalem', region: 'Sidama', icon: '☕', prize: '10M ETB' },
-    { id: 'awassa', name: 'አዋሳ', nameEn: 'Awassa', region: 'Sidama', icon: '🏞️', prize: '10M ETB' },
-    { id: 'arba-minch', name: 'አርባ ምንጭ', nameEn: 'Arba Minch', region: 'South', icon: '🏞️', prize: '10M ETB' },
-    { id: 'sodo', name: 'ሶዶ', nameEn: 'Sodo', region: 'South', icon: '🛍️', prize: '10M ETB' },
-    { id: 'dilla', name: 'ዲላ', nameEn: 'Dilla', region: 'South', icon: '☕', prize: '10M ETB' },
-    { id: 'sawla', name: 'ሳውላ', nameEn: 'Sawla', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'jinka', name: 'ጂንካ', nameEn: 'Jinka', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'konso', name: 'ኮንሶ', nameEn: 'Konso', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'karat', name: 'ካራት', nameEn: 'Karat', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'bonga', name: 'ቦንጋ', nameEn: 'Bonga', region: 'South', icon: '☕', prize: '10M ETB' },
-    { id: 'mizan-teferi', name: 'ሚዛን ተፈሪ', nameEn: 'Mizan Teferi', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'teppi', name: 'ቴፒ', nameEn: 'Teppi', region: 'South', icon: '🌿', prize: '10M ETB' },
-    { id: 'gereb', name: 'ገሬብ', nameEn: 'Gereb', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'key-afar', name: 'ቀይ አፋር', nameEn: 'Key Afar', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'bako', name: 'ባኮ', nameEn: 'Bako', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'welkite', name: 'ወልቂጤ', nameEn: 'Welkite', region: 'South', icon: '🏔️', prize: '10M ETB' },
-    { id: 'assosa', name: 'አሶሳ', nameEn: 'Assosa', region: 'Benishangul', icon: '🌿', prize: '10M ETB' },
-    { id: 'gilgel-beles', name: 'ግልገል በለስ', nameEn: 'Gilgel Beles', region: 'Benishangul', icon: '💧', prize: '10M ETB' },
-    { id: 'kamashi', name: 'ካማሺ', nameEn: 'Kamashi', region: 'Benishangul', icon: '🏔️', prize: '10M ETB' },
-    { id: 'metekel', name: 'ሜተከል', nameEn: 'Metekel', region: 'Benishangul', icon: '🏔️', prize: '10M ETB' },
-    { id: 'dibate', name: 'ዲባቴ', nameEn: 'Dibate', region: 'Benishangul', icon: '🏔️', prize: '10M ETB' },
-    { id: 'gambella', name: 'ጋምቤላ', nameEn: 'Gambella', region: 'Gambella', icon: '🏞️', prize: '10M ETB' },
-    { id: 'meti', name: 'ሜቲ', nameEn: 'Meti', region: 'Gambella', icon: '🏔️', prize: '10M ETB' },
-    { id: 'fugnido', name: 'ፉኝዶ', nameEn: 'Fugnido', region: 'Gambella', icon: '🏞️', prize: '10M ETB' },
-    { id: 'itur', name: 'ኢቱር', nameEn: 'Itur', region: 'Gambella', icon: '🏔️', prize: '10M ETB' },
-    { id: 'semera', name: 'ሰሜራ', nameEn: 'Semera', region: 'Afar', icon: '🐪', prize: '10M ETB' },
-    { id: 'asaita', name: 'አሳይታ', nameEn: 'Asaita', region: 'Afar', icon: '🏔️', prize: '10M ETB' },
-    { id: 'logiya', name: 'ሎጊያ', nameEn: 'Logiya', region: 'Afar', icon: '🛣️', prize: '10M ETB' },
-    { id: 'abila', name: 'አቢላ', nameEn: 'Abila', region: 'Afar', icon: '🐪', prize: '10M ETB' },
-    { id: 'dubti', name: 'ዱብቲ', nameEn: 'Dubti', region: 'Afar', icon: '🏔️', prize: '10M ETB' },
-    { id: 'elidar', name: 'ኤልዳር', nameEn: 'Elidar', region: 'Afar', icon: '🏔️', prize: '10M ETB' },
-    { id: 'chifra', name: 'ቺፍራ', nameEn: 'Chifra', region: 'Afar', icon: '🏔️', prize: '10M ETB' }
+    { id: 'addis-ababa', name: 'Addis Ababa', region: 'Central', icon: '🏙️', prize: '10M ETB' },
+    { id: 'shaggar', name: 'Shaggar City', region: 'Oromia', icon: '🏗️', prize: '10M ETB' },
+    { id: 'dire-dawa', name: 'Dire Dawa', region: 'Dire Dawa', icon: '🚂', prize: '10M ETB' },
+    { id: 'mekelle', name: 'Mekelle', region: 'Tigray', icon: '🏭', prize: '10M ETB' },
+    { id: 'axum', name: 'Axum', region: 'Tigray', icon: '🏛️', prize: '10M ETB' },
+    { id: 'adigrat', name: 'Adigrat', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
+    { id: 'shire', name: 'Shire', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
+    { id: 'mekoni', name: 'Mekoni', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
+    { id: 'maychew', name: 'Maychew', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
+    { id: 'abiy-addi', name: 'Abiy Addi', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
+    { id: 'wukro', name: 'Wukro', region: 'Tigray', icon: '🏔️', prize: '10M ETB' },
+    { id: 'gondar', name: 'Gondar', region: 'Amhara', icon: '🏰', prize: '10M ETB' },
+    { id: 'bahir-dar', name: 'Bahir Dar', region: 'Amhara', icon: '🏞️', prize: '10M ETB' },
+    { id: 'dessie', name: 'Dessie', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
+    { id: 'debre-markos', name: 'Debre Markos', region: 'Amhara', icon: '⛪', prize: '10M ETB' },
+    { id: 'finote-selam', name: 'Finote Selam', region: 'Amhara', icon: '🌅', prize: '10M ETB' },
+    { id: 'woldia', name: 'Woldia', region: 'Amhara', icon: '🎓', prize: '10M ETB' },
+    { id: 'debre-birhan', name: 'Debre Birhan', region: 'Amhara', icon: '⭐', prize: '10M ETB' },
+    { id: 'kombolcha', name: 'Kombolcha', region: 'Amhara', icon: '🏭', prize: '10M ETB' },
+    { id: 'sekota', name: 'Sekota', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
+    { id: 'aykal', name: 'Aykal', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
+    { id: 'metema', name: 'Metema', region: 'Amhara', icon: '🛣️', prize: '10M ETB' },
+    { id: 'debre-tabor', name: 'Debre Tabor', region: 'Amhara', icon: '⛪', prize: '10M ETB' },
+    { id: 'bati', name: 'Bati', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
+    { id: 'kemise', name: 'Kemise', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
+    { id: 'injibara', name: 'Injibara', region: 'Amhara', icon: '🏔️', prize: '10M ETB' },
+    { id: 'lalibela', name: 'Lalibela', region: 'Amhara', icon: '⛪', prize: '10M ETB' },
+    { id: 'adama', name: 'Adama', region: 'Oromia', icon: '🏭', prize: '10M ETB' },
+    { id: 'jimma', name: 'Jimma', region: 'Oromia', icon: '☕', prize: '10M ETB' },
+    { id: 'bishoftu', name: 'Bishoftu', region: 'Oromia', icon: '✈️', prize: '10M ETB' },
+    { id: 'asella', name: 'Asella', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
+    { id: 'shashemene', name: 'Shashemene', region: 'Oromia', icon: '🛍️', prize: '10M ETB' },
+    { id: 'robe', name: 'Robe', region: 'Oromia', icon: '🌄', prize: '10M ETB' },
+    { id: 'ginir', name: 'Ginir', region: 'Oromia', icon: '🏞️', prize: '10M ETB' },
+    { id: 'yabelo', name: 'Yabelo', region: 'Oromia', icon: '🐪', prize: '10M ETB' },
+    { id: 'moyale', name: 'Moyale', region: 'Oromia', icon: '🛣️', prize: '10M ETB' },
+    { id: 'chiro', name: 'Chiro', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
+    { id: 'fiche', name: 'Fiche', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
+    { id: 'woliso', name: 'Woliso', region: 'Oromia', icon: '💧', prize: '10M ETB' },
+    { id: 'ambo', name: 'Ambo', region: 'Oromia', icon: '💧', prize: '10M ETB' },
+    { id: 'nekemte', name: 'Nekemte', region: 'Oromia', icon: '☕', prize: '10M ETB' },
+    { id: 'gimbi', name: 'Gimbi', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
+    { id: 'dembi-dollo', name: 'Dembi Dollo', region: 'Oromia', icon: '💰', prize: '10M ETB' },
+    { id: 'shambu', name: 'Shambu', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
+    { id: 'metu', name: 'Metu', region: 'Oromia', icon: '🌿', prize: '10M ETB' },
+    { id: 'bedele', name: 'Bedele', region: 'Oromia', icon: '🍺', prize: '10M ETB' },
+    { id: 'bule-hora', name: 'Bule Hora', region: 'Oromia', icon: '🎓', prize: '10M ETB' },
+    { id: 'negele-borana', name: 'Negele Borana', region: 'Oromia', icon: '🐪', prize: '10M ETB' },
+    { id: 'ziway', name: 'Ziway', region: 'Oromia', icon: '🐟', prize: '10M ETB' },
+    { id: 'mojo', name: 'Mojo', region: 'Oromia', icon: '🚛', prize: '10M ETB' },
+    { id: 'dodola', name: 'Dodola', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
+    { id: 'gera', name: 'Gera', region: 'Oromia', icon: '☕', prize: '10M ETB' },
+    { id: 'agaro', name: 'Agaro', region: 'Oromia', icon: '☕', prize: '10M ETB' },
+    { id: 'lemu', name: 'Lemu', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
+    { id: 'hagere-mariam', name: 'Hagere Mariam', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
+    { id: 'shakiso', name: 'Shakiso', region: 'Oromia', icon: '💰', prize: '10M ETB' },
+    { id: 'kibre-mengist', name: 'Kibre Mengist', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
+    { id: 'wachile', name: 'Wachile', region: 'Oromia', icon: '🐪', prize: '10M ETB' },
+    { id: 'goba', name: 'Goba', region: 'Oromia', icon: '🏔️', prize: '10M ETB' },
+    { id: 'sinana', name: 'Sinana', region: 'Oromia', icon: '🌾', prize: '10M ETB' },
+    { id: 'dinsho', name: 'Dinsho', region: 'Oromia', icon: '🏞️', prize: '10M ETB' },
+    { id: 'jijiga', name: 'Jijiga', region: 'Somali', icon: '🐪', prize: '10M ETB' },
+    { id: 'degehabur', name: 'Degehabur', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
+    { id: 'kebri-dehar', name: 'Kebri Dehar', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
+    { id: 'gode', name: 'Gode', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
+    { id: 'warder', name: 'Warder', region: 'Somali', icon: '🐪', prize: '10M ETB' },
+    { id: 'shilabo', name: 'Shilabo', region: 'Somali', icon: '🐪', prize: '10M ETB' },
+    { id: 'kelafo', name: 'Kelafo', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
+    { id: 'mustahil', name: 'Mustahil', region: 'Somali', icon: '🏔️', prize: '10M ETB' },
+    { id: 'ferfer', name: 'Ferfer', region: 'Somali', icon: '🛣️', prize: '10M ETB' },
+    { id: 'harar', name: 'Harar', region: 'Harari', icon: '🏛️', prize: '10M ETB' },
+    { id: 'hawassa', name: 'Hawassa', region: 'Sidama', icon: '🏞️', prize: '10M ETB' },
+    { id: 'yirgalem', name: 'Yirgalem', region: 'Sidama', icon: '☕', prize: '10M ETB' },
+    { id: 'awassa', name: 'Awassa', region: 'Sidama', icon: '🏞️', prize: '10M ETB' },
+    { id: 'arba-minch', name: 'Arba Minch', region: 'South', icon: '🏞️', prize: '10M ETB' },
+    { id: 'sodo', name: 'Sodo', region: 'South', icon: '🛍️', prize: '10M ETB' },
+    { id: 'dilla', name: 'Dilla', region: 'South', icon: '☕', prize: '10M ETB' },
+    { id: 'sawla', name: 'Sawla', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'jinka', name: 'Jinka', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'konso', name: 'Konso', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'karat', name: 'Karat', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'bonga', name: 'Bonga', region: 'South', icon: '☕', prize: '10M ETB' },
+    { id: 'mizan-teferi', name: 'Mizan Teferi', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'teppi', name: 'Teppi', region: 'South', icon: '🌿', prize: '10M ETB' },
+    { id: 'gereb', name: 'Gereb', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'key-afar', name: 'Key Afar', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'bako', name: 'Bako', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'welkite', name: 'Welkite', region: 'South', icon: '🏔️', prize: '10M ETB' },
+    { id: 'assosa', name: 'Assosa', region: 'Benishangul', icon: '🌿', prize: '10M ETB' },
+    { id: 'gilgel-beles', name: 'Gilgel Beles', region: 'Benishangul', icon: '💧', prize: '10M ETB' },
+    { id: 'kamashi', name: 'Kamashi', region: 'Benishangul', icon: '🏔️', prize: '10M ETB' },
+    { id: 'metekel', name: 'Metekel', region: 'Benishangul', icon: '🏔️', prize: '10M ETB' },
+    { id: 'dibate', name: 'Dibate', region: 'Benishangul', icon: '🏔️', prize: '10M ETB' },
+    { id: 'gambella', name: 'Gambella', region: 'Gambella', icon: '🏞️', prize: '10M ETB' },
+    { id: 'meti', name: 'Meti', region: 'Gambella', icon: '🏔️', prize: '10M ETB' },
+    { id: 'fugnido', name: 'Fugnido', region: 'Gambella', icon: '🏞️', prize: '10M ETB' },
+    { id: 'itur', name: 'Itur', region: 'Gambella', icon: '🏔️', prize: '10M ETB' },
+    { id: 'semera', name: 'Semera', region: 'Afar', icon: '🐪', prize: '10M ETB' },
+    { id: 'asaita', name: 'Asaita', region: 'Afar', icon: '🏔️', prize: '10M ETB' },
+    { id: 'logiya', name: 'Logiya', region: 'Afar', icon: '🛣️', prize: '10M ETB' },
+    { id: 'abila', name: 'Abila', region: 'Afar', icon: '🐪', prize: '10M ETB' },
+    { id: 'dubti', name: 'Dubti', region: 'Afar', icon: '🏔️', prize: '10M ETB' },
+    { id: 'elidar', name: 'Elidar', region: 'Afar', icon: '🏔️', prize: '10M ETB' },
+    { id: 'chifra', name: 'Chifra', region: 'Afar', icon: '🏔️', prize: '10M ETB' }
   ];
 
   const uniqueCities = allCityVipPrograms.filter((city, index, self) => 
@@ -177,7 +177,6 @@ export default function Home() {
 
   const filteredCityList = uniqueCities.filter(city => 
     city.name.toLowerCase().includes(citySearchTerm.toLowerCase()) ||
-    city.nameEn.toLowerCase().includes(citySearchTerm.toLowerCase()) ||
     city.region.toLowerCase().includes(citySearchTerm.toLowerCase())
   );
 
@@ -348,7 +347,7 @@ export default function Home() {
     setProgramsDropdownOpen(false);
   };
 
-  const t = (am, en) => en;
+  const t = (_am, en) => en;
 
   // ============================================
   // CITY VIP TIERS MODAL
@@ -357,11 +356,11 @@ export default function Home() {
     if (!showCityTiersModal || !selectedCityForTiers) return null;
     
     const tiers = [
-      { id: 'silver', label: language === 'am' ? 'ብር' : 'Silver', icon: '🥈', contribution: 100, prize: 100000, seats: 1200 },
-      { id: 'gold', label: language === 'am' ? 'ወርቅ' : 'Gold', icon: '🥇', contribution: 500, prize: 500000, seats: 1200 },
-      { id: 'platinum', label: language === 'am' ? 'ፕላቲኒየም' : 'Platinum', icon: '💎', contribution: 1000, prize: 2000000, seats: 2400 },
-      { id: 'diamond', label: language === 'am' ? 'አልማዝ' : 'Diamond', icon: '💠', contribution: 2500, prize: 5000000, seats: 2400 },
-      { id: 'royal', label: language === 'am' ? 'ንጉሣዊ' : 'Royal', icon: '👑', contribution: 5000, prize: 10000000, seats: 2400 }
+      { id: 'silver', label: 'Silver', icon: '🥈', contribution: 100, prize: 100000, seats: 1200 },
+      { id: 'gold', label: 'Gold', icon: '🥇', contribution: 500, prize: 500000, seats: 1200 },
+      { id: 'platinum', label: 'Platinum', icon: '💎', contribution: 1000, prize: 2000000, seats: 2400 },
+      { id: 'diamond', label: 'Diamond', icon: '💠', contribution: 2500, prize: 5000000, seats: 2400 },
+      { id: 'royal', label: 'Royal', icon: '👑', contribution: 5000, prize: 10000000, seats: 2400 }
     ];
     
     return (
@@ -371,8 +370,8 @@ export default function Home() {
             <div>
               <h2 className="text-2xl font-bold flex items-center gap-2">
                 <span>{selectedCityForTiers.icon}</span>
-                {selectedCityForTiers.nameEn} VIP
-                <span className="text-sm font-normal text-gray-500 ml-2">{selectedCityForTiers.nameEn}</span>
+                {selectedCityForTiers.name} VIP
+                <span className="text-sm font-normal text-gray-500 ml-2">{selectedCityForTiers.name}</span>
               </h2>
               <p className="text-sm text-gray-500">{t('5 Premium Tiers • Win Cash up to 10M ETB', '5 Premium Tiers • Win Cash up to 10M ETB')}</p>
             </div>
@@ -395,22 +394,22 @@ export default function Home() {
                   </div>
                   <div className="p-4 space-y-3">
                     <div className="flex justify-between text-sm border-b pb-2">
-                      <span className="text-gray-500">{t('ክፍያ', 'Entry')}</span>
+                      <span className="text-gray-500">{'Entry'}</span>
                       <span className="font-bold">ETB {tier.contribution.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between text-sm border-b pb-2">
-                      <span className="text-gray-500">{t('ሽልማት', 'Prize')}</span>
+                      <span className="text-gray-500">{'Prize'}</span>
                       <span className="font-bold text-green-600">ETB {tier.prize.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-500">{t('መቀመጫዎች', 'Seats')}</span>
+                      <span className="text-gray-500">{'Seats'}</span>
                       <span className="font-bold">{tier.seats.toLocaleString()}</span>
                     </div>
                     <Link 
                       href={`/cities/${selectedCityForTiers.id}?tier=${tier.id}`}
                       className="block w-full text-center bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-semibold text-sm transition"
                     >
-                      {t('ይምረጡ', 'Select')}
+                      {'Select'}
                     </Link>
                   </div>
                 </div>
@@ -422,7 +421,7 @@ export default function Home() {
                 href={`/cities/${selectedCityForTiers.id}`}
                 className="text-green-600 hover:text-green-700 font-medium text-sm"
               >
-                {t('ሁሉንም ደረጃዎች ይመልከቱ →', 'View all tiers →')}
+                {'View all tiers →'}
               </Link>
             </div>
           </div>
@@ -630,8 +629,8 @@ export default function Home() {
                           className="w-full text-left px-3 md:px-4 py-1.5 md:py-2 hover:bg-gray-50 transition border-b last:border-0 flex items-center gap-2"
                         >
                           <span className="text-base md:text-lg">{city.icon}</span>
-                          <span className="text-xs md:text-sm font-medium text-gray-800">{city.nameEn}</span>
-                          <span className="text-[8px] md:text-xs text-gray-400">{city.nameEn}</span>
+                          <span className="text-xs md:text-sm font-medium text-gray-800">{city.name}</span>
+                          <span className="text-[8px] md:text-xs text-gray-400">{city.name}</span>
                           <span className="ml-auto text-xs text-green-600">👁️ Tiers</span>
                         </button>
                       ))}
@@ -774,11 +773,11 @@ export default function Home() {
         <meta name="description" content="Win amazing prizes. Join Merkato VIP, City VIP across 94 Ethiopian cities, or Regular Pools. 2% supports kidney & heart disease patients." />
       </Head>
 
-      <div className="min-h-screen bg-white w-full">
+      <div className="home-page min-h-screen bg-slate-50 w-full">
 
 
         {/* Navbar */}
-        <nav className="sticky top-0 z-40 bg-gray-100 shadow-md border-b border-gray-200">
+        <nav className="home-nav sticky top-0 z-40 bg-white/95 shadow-sm border-b border-slate-200 backdrop-blur">
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex items-center justify-between h-16">
               <Link href="/" className="flex items-center gap-2 group shrink-0">
@@ -882,15 +881,15 @@ export default function Home() {
         <CharityBanner />
 
         {/* Hero Banner */}
-        <div className="w-full bg-gradient-to-br from-green-700 to-teal-700">
-          <div className="max-w-7xl mx-auto">
-            <img src="/images/abbaa-carraa-bg.png" alt="PrizeHub Ethiopia" className="w-full h-auto object-cover block" loading="eager" fetchPriority="high" style={{ maxHeight: '500px', objectPosition: 'center' }} />
+        <div className="home-hero-image w-full bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-900">
+          <div className="home-hero-art-wrap max-w-7xl mx-auto">
+            <img src="/images/abbaa-carraa-bg.png" alt="PrizeHub Ethiopia" className="home-hero-art w-full h-auto object-cover block" loading="eager" fetchPriority="high" style={{ maxHeight: '500px', objectPosition: 'center' }} />
           </div>
         </div>
 
         {/* Hero Text */}
-        <div className="bg-gray-100/80 py-16 w-full border-b border-gray-200">
-          <div className="container mx-auto px-6 max-w-4xl text-center bg-white p-8 sm:p-12 rounded-3xl shadow-xl border border-gray-100">
+        <div className="home-hero-copy-wrap bg-slate-50 py-12 sm:py-16 w-full border-b border-slate-200">
+          <div className="home-hero-copy container mx-auto px-6 max-w-4xl text-center bg-white p-8 sm:p-12 rounded-3xl shadow-xl border border-slate-200">
             <div className="inline-flex items-center gap-2 bg-gradient-to-r from-yellow-400 to-yellow-500 text-gray-900 px-5 py-1.5 rounded-full text-xs sm:text-sm font-bold mb-6 shadow-sm">🔥 {t("Ethiopia's Premium Prize Platform", "Ethiopia's Premium Prize Platform")} 🏆</div>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 leading-tight">
               {t('Welcome to', 'Welcome to')} <span className="bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">PrizeHub Ethiopia</span>
@@ -914,7 +913,7 @@ export default function Home() {
         </div>
 
         {/* Stats Banner */}
-        <div ref={counterRef} className="bg-gradient-to-r from-gray-50 to-white border-y border-gray-200 py-3">
+        <div ref={counterRef} className="home-stats bg-white border-y border-slate-200 py-5">
           <div className="container mx-auto px-4">
             <div className="flex flex-wrap justify-center items-center gap-6 text-sm">
               <div className="flex items-center gap-2"><span className="text-green-600 text-lg">💰</span><span className="text-gray-600">{t('Total Prize', 'Total Prize')}:</span><span className="font-bold text-gray-800">{counterInView ? <CountUp start={0} end={Math.floor(stats.total_raised / 1000)} duration={2} separator="," /> : '0'}+K ETB</span></div>
@@ -934,7 +933,7 @@ export default function Home() {
         <AdvertisingBanner />
 
         {/* Main Content Groupings - Clean White Background */}
-        <div id="program-groups" className="bg-white py-16 scroll-mt-20">
+        <div id="program-groups" className="home-section bg-slate-50 py-16 scroll-mt-20">
           <div className="container mx-auto px-6 max-w-6xl">
             <h2 className="text-3xl font-extrabold text-center text-gray-900 mb-2">
               {t('Explore Our Programs', 'Explore Our Programs')}
@@ -943,9 +942,9 @@ export default function Home() {
               {t('Participate, save, and win with PrizeHub Ethiopia or build your own audience and earn commission.', 'Participate, save, and win with PrizeHub Ethiopia or build your own audience and earn commission.')}
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="home-program-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {/* Card 1: Join Regular Pools to win cars, houses, machinery and more */}
-              <div className="bg-gray-100 p-8 rounded-3xl border-2 border-gray-200 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all flex flex-col justify-between">
+              <div className="home-program-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between">
                 <div>
                   <div className="text-4xl mb-4">🚗</div>
                   <h3 className="text-xl font-bold text-gray-900 mb-3">
@@ -961,7 +960,7 @@ export default function Home() {
               </div>
 
               {/* Card 2: Join Merkato VIP and win upto 40 million birr */}
-              <div className="bg-gray-100 p-8 rounded-3xl border-2 border-gray-200 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all flex flex-col justify-between">
+              <div className="home-program-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between">
                 <div>
                   <div className="text-4xl mb-4">🏪</div>
                   <h3 className="text-xl font-bold text-gray-900 mb-3">
@@ -977,7 +976,7 @@ export default function Home() {
               </div>
 
               {/* Card 3: Join City VIP and win cash upto 10 million birr */}
-              <div className="bg-gray-100 p-8 rounded-3xl border-2 border-gray-200 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all flex flex-col justify-between cursor-pointer" onClick={() => { setShowCityDropdown(!showCityDropdown); }}>
+              <div className="home-program-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between cursor-pointer" onClick={() => { setShowCityDropdown(!showCityDropdown); }}>
                 <div>
                   <div className="text-4xl mb-4">🏙️</div>
                   <h3 className="text-xl font-bold text-gray-900 mb-3">
@@ -1010,7 +1009,7 @@ export default function Home() {
                             className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition border-b last:border-0 flex items-center gap-3 text-gray-800 text-xs font-semibold"
                           >
                             <span className="text-xl">{city.icon}</span>
-                            <span className="flex-1">{city.nameEn}</span>
+                            <span className="flex-1">{city.name}</span>
                           </button>
                         ))}
                       </div>
@@ -1020,7 +1019,7 @@ export default function Home() {
               </div>
 
               {/* Card 4: Join Partner Program and earn commissions */}
-              <div className="bg-gray-100 p-8 rounded-3xl border-2 border-gray-200 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all flex flex-col justify-between">
+              <div className="home-program-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between">
                 <div>
                   <div className="text-4xl mb-4">🤝</div>
                   <h3 className="text-xl font-bold text-gray-900 mb-3">
@@ -1036,7 +1035,7 @@ export default function Home() {
               </div>
 
               {/* Card 5: Open your shop and create prize pool */}
-              <div className="bg-gray-100 p-8 rounded-3xl border-2 border-gray-200 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all flex flex-col justify-between">
+              <div className="home-program-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between">
                 <div>
                   <div className="text-4xl mb-4">🏪</div>
                   <h3 className="text-xl font-bold text-gray-900 mb-3">
@@ -1055,7 +1054,7 @@ export default function Home() {
         </div>
 
         {/* Regular Pools Display Section */}
-        <div id="regular-pools-direct" className="bg-gray-50 py-16 scroll-mt-20">
+        <div id="regular-pools-direct" className="home-section bg-white py-16 scroll-mt-20 border-y border-slate-200">
           <div className="container mx-auto px-6 max-w-6xl">
             <div className="flex justify-between items-center mb-10">
               <div>
@@ -1069,7 +1068,7 @@ export default function Home() {
                 <p className="text-gray-500 font-medium">{t('No active regular pools available at the moment.', 'No active regular pools available at the moment.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div className="home-pool-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {pools.map((pool) => <PoolCard key={pool.id} pool={pool} featured={pool.is_featured === true} language={language} />)}
               </div>
             )}
@@ -1077,7 +1076,7 @@ export default function Home() {
         </div>
 
         {/* Partner Program Detailed Commission Grid */}
-        <div id="partner-program" className="bg-white py-16 border-t border-gray-100 scroll-mt-20">
+        <div id="partner-program" className="home-section bg-slate-50 py-16 border-t border-slate-200 scroll-mt-20">
           <div className="container mx-auto px-6 max-w-5xl">
             <h2 className="text-3xl font-extrabold text-center text-gray-900 mb-2">🤝 {t('Commission & Partner Roles', 'Commission & Partner Roles')}</h2>
             <p className="text-center text-gray-500 mb-12 text-sm sm:text-base">
@@ -1086,7 +1085,7 @@ export default function Home() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Agents */}
-              <div className="bg-gray-50 p-8 rounded-3xl border border-gray-200 shadow-sm">
+              <div className="home-partner-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-lg transition-shadow">
                 <span className="text-3xl block mb-4">🤝</span>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Agents', 'Verified Agents')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Merkato VIP, City VIP & Regular Pools', 'Merkato VIP, City VIP & Regular Pools')}</p>
@@ -1099,7 +1098,7 @@ export default function Home() {
               </div>
 
               {/* Vendors */}
-              <div className="bg-gray-50 p-8 rounded-3xl border border-gray-200 shadow-sm">
+              <div className="home-partner-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-lg transition-shadow">
                 <span className="text-3xl block mb-4">🏪</span>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Vendors', 'Verified Vendors')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Regular Pools property asset creation', 'Regular Pools property asset creation')}</p>
@@ -1112,7 +1111,7 @@ export default function Home() {
               </div>
 
               {/* Organizers */}
-              <div className="bg-gray-50 p-8 rounded-3xl border border-gray-200 shadow-sm">
+              <div className="home-partner-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-lg transition-shadow">
                 <span className="text-3xl block mb-4">🏢</span>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Organization Organizers', 'Organization Organizers')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Internal staff saving & reward pools', 'Internal staff saving & reward pools')}</p>
@@ -1131,21 +1130,21 @@ export default function Home() {
         <NewsletterSubscribe />
 
         {/* How It Works */}
-        <div className="bg-gray-50 py-16 w-full">
+        <div className="home-section bg-white py-16 w-full border-t border-slate-200">
           <div className="container mx-auto px-4">
-            <h2 className="text-3xl font-bold text-center mb-12">{t('እንዴት እንሳተፋለን? | How It Works', 'እንዴት እንሳተፋለን? | How It Works')}</h2>
+            <h2 className="text-3xl font-bold text-center mb-12">{'How It Works'}</h2>
             <div className="grid md:grid-cols-3 gap-8 text-center">
-              <div className="hover:scale-105 transition transform">
+              <div className="home-step-card bg-slate-50 border border-slate-200 rounded-3xl p-7 shadow-sm hover:shadow-lg transition-shadow">
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold text-green-600">1</div>
                 <h3 className="font-bold text-xl mb-2">{t('Find a Pool', 'Find a Pool')}</h3>
                 <p className="text-gray-600">{t('Browse available prize pools', 'Browse available prize pools')}</p>
               </div>
-              <div className="hover:scale-105 transition transform">
+              <div className="home-step-card bg-slate-50 border border-slate-200 rounded-3xl p-7 shadow-sm hover:shadow-lg transition-shadow">
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold text-green-600">2</div>
                 <h3 className="font-bold text-xl mb-2">{t('Contribute', 'Contribute')}</h3>
                 <p className="text-gray-600">{t('Make your contribution securely', 'Make your contribution securely')}</p>
               </div>
-              <div className="hover:scale-105 transition transform">
+              <div className="home-step-card bg-slate-50 border border-slate-200 rounded-3xl p-7 shadow-sm hover:shadow-lg transition-shadow">
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold text-green-600">3</div>
                 <h3 className="font-bold text-xl mb-2">{t('Win!', 'Win!')}</h3>
                 <p className="text-gray-600">{t('Win amazing prizes!', 'Win amazing prizes!')}</p>
