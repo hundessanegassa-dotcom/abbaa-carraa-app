@@ -194,7 +194,7 @@ export default function SeatSelector({
       const now = Date.now();
       const booked = (data || [])
         .filter(seat => seat.status === 'taken' ||
-          (seat.status === 'reserved' && seat.reserved_until && new Date(seat.reserved_until).getTime() > now))
+          (seat.status === 'reserved' && (!seat.reserved_until || new Date(seat.reserved_until).getTime() > now)))
         .map(seat => seat.seat_number);
       setBookedSeats([...new Set(booked)]);
       setLoading(false);
