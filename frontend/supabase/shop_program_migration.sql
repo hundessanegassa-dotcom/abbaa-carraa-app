@@ -317,13 +317,17 @@ declare
   v_shop public.shops%rowtype;
   v_ticket_ids uuid[] := '{}';
   v_ticket_numbers text[] := '{}';
+  v_existing_seats integer[] := '{}';
+  v_missing_seats integer[] := '{}';
   v_seat integer;
   v_base numeric;
   v_commission numeric;
   v_amount numeric;
   v_ticket_id uuid;
   v_ticket_number text;
-  v_reserved integer;
+  v_existing_count integer := 0;
+  v_existing_seat_count integer := 0;
+  v_reserved integer := 0;
   v_count integer;
 begin
   if p_shop_id is null or p_user_id is null or p_seat_numbers is null then
@@ -352,8 +356,7 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(p_shop_id::text, 0));
 
-  -- Remove expired unpaid ticket rows before reopening seats; the unique seat index
-  -- otherwise prevents a participant from reserving the same seat again.
+  -- Release expired unpaid reservations and their stale ticket rows.
   delete from public.shop_tickets
   where shop_id = p_shop_id and status = 'reserved'
     and payment_status = 'pending'
@@ -372,27 +375,47 @@ begin
   where shop_id = p_shop_id and status = 'reserved'
     and reserved_until is not null and reserved_until <= now();
 
+  -- Make reservation requests idempotent: reuse this user's still-valid tickets.
+  select
+    coalesce(array_agg(id order by seat_number), '{}'::uuid[]),
+    coalesce(array_agg(ticket_number order by seat_number), '{}'::text[]),
+    coalesce(array_agg(seat_number order by seat_number), '{}'::integer[])
+  into v_ticket_ids, v_ticket_numbers, v_existing_seats
+  from public.shop_tickets
+  where shop_id = p_shop_id and user_id = p_user_id
+    and seat_number = any(p_seat_numbers)
+    and payment_status = 'pending' and status = 'reserved'
+    and reserved_until > now();
+
+  v_existing_count := cardinality(v_existing_seats);
+  if v_existing_count > 0 then
+    update public.shop_seats
+    set reserved_until = now() + interval '10 minutes', updated_at = now()
+    where shop_id = p_shop_id and seat_number = any(v_existing_seats)
+      and status = 'reserved' and reserved_by = p_user_id;
+    get diagnostics v_existing_seat_count = row_count;
+    if v_existing_seat_count <> v_existing_count then
+      raise exception 'Your existing shop seat reservation is no longer valid';
+    end if;
+  end if;
+
+  v_missing_seats := array(
+    select x from unnest(p_seat_numbers) as u(x)
+    where not (x = any(coalesce(v_existing_seats, '{}'::integer[])))
+  );
+
   update public.shop_seats
   set status = 'reserved', reserved_by = p_user_id, user_id = p_user_id,
       reserved_at = now(), reserved_until = now() + interval '10 minutes', updated_at = now()
-  where shop_id = p_shop_id and seat_number = any(p_seat_numbers)
+  where shop_id = p_shop_id and seat_number = any(v_missing_seats)
     and status = 'available';
 
   get diagnostics v_reserved = row_count;
-  if v_reserved <> v_count then raise exception 'One or more shop seats are no longer available'; end if;
+  if v_reserved <> cardinality(v_missing_seats) then
+    raise exception 'One or more shop seats are no longer available';
+  end if;
 
-  insert into public.shop_participants(shop_id, user_id, status)
-  values (p_shop_id, p_user_id, 'pending_payment')
-  on conflict (shop_id, user_id) do update
-  set status = case
-    when exists (
-      select 1 from public.shop_tickets t
-      where t.shop_id = p_shop_id and t.user_id = p_user_id and t.payment_status = 'verified'
-    ) then 'active'
-    else 'pending_payment'
-  end;
-
-  foreach v_seat in array p_seat_numbers loop
+  foreach v_seat in array coalesce(v_missing_seats, '{}'::integer[]) loop
     v_ticket_number := 'SHOP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,14));
     insert into public.shop_tickets(
       shop_id, user_id, ticket_number, seat_number, base_amount, commission_amount,
@@ -406,6 +429,17 @@ begin
     v_ticket_ids := array_append(v_ticket_ids, v_ticket_id);
     v_ticket_numbers := array_append(v_ticket_numbers, v_ticket_number);
   end loop;
+
+  insert into public.shop_participants(shop_id, user_id, status)
+  values (p_shop_id, p_user_id, 'pending_payment')
+  on conflict (shop_id, user_id) do update
+  set status = case
+    when exists (
+      select 1 from public.shop_tickets t
+      where t.shop_id = p_shop_id and t.user_id = p_user_id and t.payment_status = 'verified'
+    ) then 'active'
+    else 'pending_payment'
+  end;
 
   return jsonb_build_object(
     'success', true, 'ticket_ids', to_jsonb(v_ticket_ids),
