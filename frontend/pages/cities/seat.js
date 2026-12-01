@@ -96,7 +96,12 @@ export default function CitySeat() {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'City seat inventory is unavailable');
         if (!cancelled) {
-          setPoolInfo(current => current ? { ...current, totalSeats: Number(result.total_seats) || current.totalSeats } : current);
+          setPoolInfo(current => current ? {
+            ...current,
+            totalSeats: Number(result.total_seats) || current.totalSeats,
+            entryFee: Number(result.entry_fee) || current.entryFee,
+            prize: Number(result.prize) || current.prize
+          } : current);
           setShowSeatSelector(true);
         }
       } catch (error) {
