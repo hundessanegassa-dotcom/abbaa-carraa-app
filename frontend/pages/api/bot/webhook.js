@@ -1,4 +1,5 @@
 // Telegram webhook endpoint. Requests are accepted only with Telegram's configured secret.
+import { timingSafeEqual } from 'crypto';
 import { bot, setupBotCommands, handleBotMessages } from '../../../lib/bot';
 
 let isBotSetup = false;
@@ -15,7 +16,7 @@ export default async function handler(req, res) {
     !expectedSecret ||
     typeof suppliedSecret !== 'string' ||
     suppliedSecret.length !== expectedSecret.length ||
-    !require('crypto').timingSafeEqual(
+    !timingSafeEqual(
       Buffer.from(suppliedSecret),
       Buffer.from(expectedSecret)
     )
