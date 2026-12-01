@@ -30,9 +30,9 @@ export default function AgentAnalytics() {
       
       const { data: commissions } = await supabase
         .from('commissions')
-        .select('amount, status')
+        .select('commission_amount, status')
         .eq('user_id', user.id);
-      const total = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+      const total = commissions?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
       setTotalCommission(total);
 
       // Monthly pool creation stats
