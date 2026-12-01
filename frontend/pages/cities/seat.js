@@ -145,7 +145,7 @@ export default function CitySeat() {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + session.access_token
         },
-        body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType, seatNumbers: seats })
+        body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType, periodStart: poolInfo?.periodStart, seatNumbers: seats })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Could not reserve selected seats');
@@ -317,6 +317,7 @@ export default function CitySeat() {
               isOpen={showSeatSelector}
               onClose={() => setShowSeatSelector(false)}
               tierId={selectedType}
+              poolId={poolInfo?.seatPoolId}
               city={city}
               entryFee={poolInfo.entryFee}
               totalSeats={poolInfo.totalSeats}
