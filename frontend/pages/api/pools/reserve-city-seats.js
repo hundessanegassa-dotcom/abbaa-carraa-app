@@ -17,7 +17,7 @@ export default async function handler(req, res) {
 
     if (!/^[a-z0-9-]{2,80}$/.test(cityId) ||
         !['daily', 'weekly', 'monthly'].includes(poolType) ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(periodStart) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(periodStart) ||
         !Array.isArray(seatNumbers) || seatNumbers.length < 1 || seatNumbers.length > 50 ||
         seatNumbers.some(n => !Number.isInteger(n) || n < 1) ||
         new Set(seatNumbers).size !== seatNumbers.length) {
