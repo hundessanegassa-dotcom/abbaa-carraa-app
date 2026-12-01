@@ -132,9 +132,10 @@ create unique index if not exists shop_participants_shop_user_uidx
   on public.shop_participants(shop_id, user_id)
   where shop_id is not null and user_id is not null;
 
-create unique index if not exists shop_tickets_shop_seat_uidx
+drop index if exists public.shop_tickets_shop_seat_uidx;
+create unique index shop_tickets_shop_seat_uidx
   on public.shop_tickets(shop_id, seat_number)
-  where seat_number is not null;
+  where seat_number is not null and status <> 'rejected';
 create index if not exists shop_tickets_shop_payment_idx
   on public.shop_tickets(shop_id, payment_status, created_at desc);
 create index if not exists shop_tickets_user_shop_idx
