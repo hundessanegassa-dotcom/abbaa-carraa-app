@@ -63,7 +63,7 @@ using (
     'verification-docs'
   )
   and (
-    owner = (select auth.uid())::text
+    owner = (select auth.uid())
     or exists (
       select 1
       from public.admins a
@@ -88,7 +88,7 @@ with check (
     'vendor-licenses',
     'verification-docs'
   )
-  and owner = (select auth.uid())::text
+  and owner = (select auth.uid())
 );
 
 create policy private_identity_docs_update_owner
@@ -106,7 +106,7 @@ using (
     'vendor-licenses',
     'verification-docs'
   )
-  and owner = (select auth.uid())::text
+  and owner = (select auth.uid())
 )
 with check (
   bucket_id in (
@@ -119,7 +119,7 @@ with check (
     'vendor-licenses',
     'verification-docs'
   )
-  and owner = (select auth.uid())::text
+  and owner = (select auth.uid())
 );
 
 create policy private_identity_docs_delete_owner
@@ -137,7 +137,7 @@ using (
     'vendor-licenses',
     'verification-docs'
   )
-  and owner = (select auth.uid())::text
+  and owner = (select auth.uid())
 );
 
 commit;
