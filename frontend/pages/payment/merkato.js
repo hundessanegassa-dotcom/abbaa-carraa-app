@@ -88,7 +88,6 @@ export default function MerkatoPayment() {
           programType: 'merkato',
           participantId: participant,
           paymentMethod: paymentSubmission.paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
-          reference: paymentSubmission.reference || '',
           proofPath: paymentSubmission.paymentProofPath
         })
       });
