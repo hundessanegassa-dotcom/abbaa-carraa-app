@@ -212,9 +212,7 @@ export default function CityVip() {
           seat_numbers: seats,
           contribution_amount: totalAmount,
           prize_amount: tierConfig.prize,
-          payment_status: 'pending',
           ticket_number: ticketNumber,
-          status: 'active',
           created_at: new Date().toISOString()
         })
         .select()
