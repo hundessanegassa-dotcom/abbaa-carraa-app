@@ -1560,6 +1560,10 @@ BEGIN
     INSERT INTO public.contributions(user_id,pool_id,amount,status,created_at)
     VALUES (v_transfer.user_id,v_transfer.pool_id,v_transfer.amount,'completed',NOW());
 
+    PERFORM public.record_agent_referral_commission(
+      v_transfer.user_id,'regular',v_transfer.pool_id,v_transfer.amount,p_transfer_id,NULL
+    );
+
     UPDATE public.bank_transfers
     SET status='verified',verified_at=NOW(),verified_by=p_admin_id
     WHERE id=p_transfer_id;
