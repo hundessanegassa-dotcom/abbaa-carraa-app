@@ -267,6 +267,7 @@ declare
   v_reserved integer;
   v_seat_count integer;
   v_seat_pool_id text;
+  v_existing record;
 begin
   if p_pool_id is null or p_pool_type not in ('daily','weekly','monthly')
      or p_user_id is null or p_seat_numbers is null then
@@ -303,31 +304,57 @@ begin
     raise exception 'Participant profile was not found';
   end if;
 
-  update public.merkato_vip_seats
-  set status = 'available',
-      user_id = null,
-      reserved_by = null,
-      reserved_at = null,
-      reserved_until = null
-  where pool_id = v_seat_pool_id
-    and status = 'reserved'
-    and reserved_until is not null
-    and reserved_until <= now();
+  delete from public.merkato_vip_participants p
+  where p.pool_id = p_pool_id and p.tier = p_pool_type and p.payment_status = 'pending'
+    and exists (
+      select 1 from public.merkato_vip_seats s
+      where s.pool_id = v_seat_pool_id and s.seat_number = any(p.seat_numbers)
+        and s.status = 'reserved' and s.reserved_by = p.user_id
+        and s.reserved_until is not null and s.reserved_until <= now()
+    );
 
   update public.merkato_vip_seats
-  set status = 'reserved',
-      user_id = p_user_id,
-      reserved_by = p_user_id,
-      reserved_at = now(),
-      reserved_until = now() + interval '10 minutes',
+  set status = 'available', user_id = null, reserved_by = null,
+      reserved_at = null, reserved_until = null
+  where pool_id = v_seat_pool_id and status = 'reserved'
+    and reserved_until is not null and reserved_until <= now();
+
+  select id, seat_numbers, contribution_amount into v_existing
+  from public.merkato_vip_participants
+  where pool_id = p_pool_id and tier = p_pool_type and user_id = p_user_id
+    and payment_status = 'pending' and cardinality(seat_numbers) = v_seat_count
+    and seat_numbers @> p_seat_numbers and p_seat_numbers @> seat_numbers
+  order by created_at desc
+  limit 1
+  for update;
+
+  if found then
+    select count(*) into v_reserved
+    from public.merkato_vip_seats
+    where pool_id = v_seat_pool_id and seat_number = any(p_seat_numbers)
+      and reserved_by = p_user_id and status = 'reserved'
+      and (reserved_until is null or reserved_until > now());
+    if v_reserved = v_seat_count then
+      update public.merkato_vip_seats
+      set reserved_until = case when reserved_until is null then null else now() + interval '10 minutes' end,
+          updated_at = now()
+      where pool_id = v_seat_pool_id and seat_number = any(p_seat_numbers)
+        and reserved_by = p_user_id and status = 'reserved';
+      return jsonb_build_object(
+        'success', true, 'participant_id', v_existing.id,
+        'amount', v_existing.contribution_amount,
+        'seat_numbers', v_existing.seat_numbers, 'reused', true
+      );
+    end if;
+    delete from public.merkato_vip_participants where id = v_existing.id;
+  end if;
+
+  update public.merkato_vip_seats
+  set status = 'reserved', user_id = p_user_id, reserved_by = p_user_id,
+      reserved_at = now(), reserved_until = now() + interval '10 minutes',
       updated_at = now()
-  where pool_id = v_seat_pool_id
-    and seat_number = any(p_seat_numbers)
-    and (
-      status = 'available'
-      or (status = 'reserved' and reserved_by = p_user_id
-          and (reserved_until is null or reserved_until > now()))
-    );
+  where pool_id = v_seat_pool_id and seat_number = any(p_seat_numbers)
+    and status = 'available';
 
   get diagnostics v_reserved = row_count;
   if v_reserved <> v_seat_count then
@@ -349,10 +376,8 @@ begin
   returning id into v_participant_id;
 
   return jsonb_build_object(
-    'success', true,
-    'participant_id', v_participant_id,
-    'amount', v_amount,
-    'seat_numbers', p_seat_numbers
+    'success', true, 'participant_id', v_participant_id,
+    'amount', v_amount, 'seat_numbers', p_seat_numbers
   );
 end;
 $function$;
