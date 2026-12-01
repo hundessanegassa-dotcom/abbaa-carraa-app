@@ -82,6 +82,12 @@ alter table public.shop_draws
   add column if not exists random_seed text,
   add column if not exists verification_hash text,
   add column if not exists eligible_ticket_count integer not null default 0;
+alter table public.shop_draws
+  add column if not exists winner_rank integer not null default 1;
+
+create unique index if not exists shop_draws_shop_rank_uidx
+  on public.shop_draws(shop_id, winner_rank)
+  where shop_id is not null;
 
 alter table public.pools
   add column if not exists drawn_at timestamptz,
@@ -651,8 +657,14 @@ declare
   v_winner record;
   v_seed text;
   v_hash text;
+  v_winner_hash text;
   v_audit_id uuid;
   v_eligible_count integer;
+  v_distinct_users integer;
+  v_winner_count integer;
+  v_prize_each numeric;
+  v_rank integer := 0;
+  v_winners jsonb := '[]'::jsonb;
   v_result jsonb;
   v_draw_id uuid;
 begin
@@ -663,72 +675,124 @@ begin
   end if;
 
   select * into v_shop from public.shops where id = p_shop_id for update;
-  if not found or v_shop.status <> 'active' or v_shop.offers_paused is true then
-    raise exception 'Shop offer is not active';
+  if not found or v_shop.status <> 'active' or v_shop.offers_paused is true
+     or v_shop.platform_fee_status = 'due' then
+    raise exception 'Shop offer is not active or its platform fee is unpaid';
   end if;
-  if coalesce(v_shop.prize_value, 0) <= 0 then
-    raise exception 'Shop prize value is not configured';
+  if coalesce(v_shop.prize_value, 0) <= 0 or coalesce(v_shop.total_seats, 0) < 1 then
+    raise exception 'Shop prize value or seat target is not configured';
   end if;
-  if v_shop.platform_fee_status = 'due' then
-    raise exception 'Shop platform fee is due; verify the two-percent fee before drawing';
+  if exists (select 1 from public.shop_draws where shop_id = p_shop_id) then
+    raise exception 'This shop offer has already been drawn';
   end if;
 
   select count(*) into v_eligible_count
   from public.shop_tickets
-  where shop_id = p_shop_id and payment_status = 'verified' and coalesce(is_winner, false) = false;
-  if v_eligible_count < 1 then raise exception 'No verified shop tickets are eligible'; end if;
+  where shop_id = p_shop_id and payment_status = 'verified'
+    and coalesce(is_winner, false) = false;
+  if v_eligible_count < v_shop.total_seats then
+    raise exception 'Shop offer has not reached its verified seat target';
+  end if;
 
+  select count(distinct user_id) into v_distinct_users
+  from public.shop_tickets
+  where shop_id = p_shop_id and payment_status = 'verified'
+    and coalesce(is_winner, false) = false;
+  v_winner_count := coalesce(v_shop.number_of_winners, 1);
+  if v_winner_count < 1 or v_winner_count > 50 or v_distinct_users < v_winner_count then
+    raise exception 'Not enough distinct verified participants for the configured winner count';
+  end if;
+
+  v_prize_each := round(v_shop.prize_value / v_winner_count, 2);
   v_seed := encode(extensions.gen_random_bytes(32), 'hex');
-
-  select t.id as ticket_id, t.user_id, t.ticket_number,
-         coalesce(pr.full_name, 'Winner') as full_name,
-         coalesce(pr.email, '') as email
-    into v_winner
-  from public.shop_tickets t
-  left join public.profiles pr on pr.id = t.user_id
-  where t.shop_id = p_shop_id and t.payment_status = 'verified'
-    and coalesce(t.is_winner, false) = false
-  order by encode(extensions.digest(v_seed || ':' || t.id::text || ':' || t.ticket_number, 'sha256'), 'hex')
-  limit 1;
-
-  v_hash := encode(extensions.digest(
-    v_seed || ':' || p_shop_id::text || ':' || v_winner.ticket_id::text || ':' || v_winner.ticket_number,
-    'sha256'
-  ), 'hex');
 
   insert into public.draw_audit_logs(
     program_type, shop_id, drawn_by, random_seed, verification_hash,
     eligible_ticket_count, winner_count
   )
-  values ('shop', p_shop_id, p_admin_id, v_seed, v_hash, v_eligible_count, 1)
+  values ('shop', p_shop_id, p_admin_id, v_seed, 'pending', v_eligible_count, v_winner_count)
   returning id into v_audit_id;
 
-  insert into public.shop_draws(
-    shop_id, draw_date, prize_amount, prize_description, winner_id, status, drawn_at,
-    draw_audit_id, winner_ticket_id, winner_ticket_number, random_seed,
-    verification_hash, eligible_ticket_count
-  )
-  values (
-    p_shop_id, now(), v_shop.prize_value, v_shop.prize_name, v_winner.user_id, 'completed', now(),
-    v_audit_id, v_winner.ticket_id, v_winner.ticket_number, v_seed, v_hash, v_eligible_count
-  )
-  returning id into v_draw_id;
+  for v_winner in
+    with ticket_candidates as (
+      select t.id as ticket_id, t.user_id, t.ticket_number,
+             encode(extensions.digest(v_seed || ':' || t.id::text || ':' || t.ticket_number, 'sha256'), 'hex') as rank_hash,
+             coalesce(pr.full_name, 'Winner') as full_name,
+             coalesce(pr.email, '') as email
+      from public.shop_tickets t
+      left join public.profiles pr on pr.id = t.user_id
+      where t.shop_id = p_shop_id and t.payment_status = 'verified'
+        and coalesce(t.is_winner, false) = false
+    ),
+    one_ticket_per_user as (
+      select distinct on (user_id) ticket_id, user_id, ticket_number, rank_hash, full_name, email
+      from ticket_candidates
+      order by user_id, rank_hash
+    )
+    select * from one_ticket_per_user
+    order by rank_hash
+    limit v_winner_count
+  loop
+    v_rank := v_rank + 1;
+    v_winner_hash := encode(extensions.digest(
+      v_seed || ':' || p_shop_id::text || ':' || v_winner.ticket_id::text ||
+      ':' || v_winner.ticket_number || ':' || v_rank::text,
+      'sha256'
+    ), 'hex');
 
-  update public.shop_tickets set is_winner = true where id = v_winner.ticket_id;
-  update public.shops set total_winners = coalesce(total_winners, 0) + 1, updated_at = now() where id = p_shop_id;
+    insert into public.shop_draws(
+      shop_id, draw_date, prize_amount, prize_description, winner_id, status, drawn_at,
+      draw_audit_id, winner_ticket_id, winner_ticket_number, random_seed,
+      verification_hash, eligible_ticket_count, winner_rank
+    )
+    values (
+      p_shop_id, now(), v_prize_each, v_shop.prize_description, v_winner.user_id,
+      'completed', now(), v_audit_id, v_winner.ticket_id, v_winner.ticket_number,
+      v_seed, v_winner_hash, v_eligible_count, v_rank
+    )
+    returning id into v_draw_id;
+
+    update public.shop_tickets set is_winner = true where id = v_winner.ticket_id;
+
+    v_winners := v_winners || jsonb_build_array(jsonb_build_object(
+      'user_id', v_winner.user_id,
+      'full_name', v_winner.full_name,
+      'email', v_winner.email,
+      'ticket_number', v_winner.ticket_number,
+      'prize_amount', v_prize_each,
+      'winner_rank', v_rank,
+      'draw_id', v_draw_id,
+      'verification_hash', v_winner_hash
+    ));
+  end loop;
+
+  if v_rank <> v_winner_count then
+    raise exception 'Could not select the configured number of distinct winners';
+  end if;
+
+  v_hash := encode(extensions.digest(
+    v_seed || ':' || p_shop_id::text || ':' || v_winners::text,
+    'sha256'
+  ), 'hex');
+
+  update public.shops
+  set total_winners = coalesce(total_winners, 0) + v_winner_count,
+      updated_at = now()
+  where id = p_shop_id;
 
   v_result := jsonb_build_object(
     'success', true,
-    'winner', jsonb_build_object(
-      'user_id', v_winner.user_id, 'full_name', v_winner.full_name,
-      'email', v_winner.email, 'ticket_number', v_winner.ticket_number,
-      'prize_amount', v_shop.prize_value
-    ),
-    'draw_id', v_draw_id, 'audit_id', v_audit_id,
-    'random_seed', v_seed, 'verification_hash', v_hash,
+    'winners', v_winners,
+    'drawn_count', v_winner_count,
+    'draw_id', (v_winners->0->>'draw_id')::uuid,
+    'audit_id', v_audit_id,
+    'random_seed', v_seed,
+    'verification_hash', v_hash,
     'eligible_ticket_count', v_eligible_count
   );
-  update public.draw_audit_logs set result = v_result where id = v_audit_id;
+  update public.draw_audit_logs
+  set verification_hash = v_hash, result = v_result
+  where id = v_audit_id;
   return v_result;
 end;
 $function$;
