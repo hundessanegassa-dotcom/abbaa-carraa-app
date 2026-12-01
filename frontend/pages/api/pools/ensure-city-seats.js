@@ -32,9 +32,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid City VIP inventory request' });
     }
     const admin = getSupabaseAdmin();
+    const periodStart = getPeriodStart(poolType);
     const { data, error } = await admin.rpc('ensure_city_vip_seat_inventory', {
       p_city_id: cityId,
-      p_pool_type: poolType
+      p_pool_type: poolType,
+      p_period_start: periodStart
     });
     if (error) {
       const message = String(error.message || '');
