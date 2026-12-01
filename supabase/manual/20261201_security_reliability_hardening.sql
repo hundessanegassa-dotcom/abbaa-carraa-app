@@ -375,17 +375,12 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
     EXECUTE format('GRANT SELECT ON TABLE public.%I TO authenticated', t);
-    IF t = 'regular_pool_participants' THEN
-      GRANT INSERT (
-        user_id, user_email, user_name, pool_id, pool_name, seat_numbers,
-        contribution_amount, prize_amount, ticket_number, created_at
-      ) ON public.regular_pool_participants TO authenticated;
-    ELSIF t = 'city_vip_participants' THEN
+    IF t = 'city_vip_participants' THEN
       GRANT INSERT (
         user_id, user_email, user_name, city, tier, pool_type, seat_numbers,
         contribution_amount, prize_amount, ticket_number, created_at
       ) ON public.city_vip_participants TO authenticated;
-    ELSE
+    ELSIF t = 'merkato_vip_participants' THEN
       GRANT INSERT (
         user_id, user_email, user_name, tier, seat_numbers,
         contribution_amount, prize_amount, ticket_number, created_at
@@ -697,6 +692,147 @@ CREATE POLICY withdrawals_admin_update ON public.withdrawals
 FOR UPDATE TO authenticated
 USING (public.is_admin((SELECT auth.uid())))
 WITH CHECK (public.is_admin((SELECT auth.uid())));
+
+-- Regular pool inventory and reservation are service-role-only RPC workflows.
+CREATE OR REPLACE FUNCTION public.ensure_regular_pool_seat_inventory(p_pool_id uuid)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $inventory$
+DECLARE
+  v_total integer;
+  v_inserted integer;
+BEGIN
+  SELECT total_seats INTO v_total
+  FROM public.pools
+  WHERE id = p_pool_id AND status = 'active';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Pool is not active or does not exist';
+  END IF;
+  IF v_total IS NULL OR v_total < 1 OR v_total > 100000 THEN
+    RAISE EXCEPTION 'Invalid seat count for this pool';
+  END IF;
+
+  INSERT INTO public.pool_seats(pool_id,seat_number,status)
+  SELECT p_pool_id,n,'available'
+  FROM generate_series(1,v_total) AS n
+  ON CONFLICT (pool_id,seat_number) DO NOTHING;
+
+  GET DIAGNOSTICS v_inserted = ROW_COUNT;
+  RETURN v_inserted;
+END;
+$inventory$;
+
+CREATE OR REPLACE FUNCTION public.reserve_regular_pool_seats(
+  p_pool_id uuid,
+  p_user_id uuid,
+  p_seat_numbers integer[]
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $reserve_regular$
+DECLARE
+  v_pool public.pools%ROWTYPE;
+  v_user_email text;
+  v_user_name text;
+  v_participant_id uuid;
+  v_amount numeric;
+  v_reserved integer;
+BEGIN
+  IF p_pool_id IS NULL OR p_user_id IS NULL OR p_seat_numbers IS NULL
+     OR cardinality(p_seat_numbers) < 1 OR cardinality(p_seat_numbers) > 50
+     OR cardinality(p_seat_numbers) <> (
+       SELECT count(DISTINCT n) FROM unnest(p_seat_numbers) AS n
+     ) THEN
+    RETURN jsonb_build_object('success',false,'error','Choose between 1 and 50 unique seats');
+  END IF;
+
+  SELECT * INTO v_pool
+  FROM public.pools
+  WHERE id=p_pool_id AND status='active'
+    AND (end_date IS NULL OR end_date > NOW())
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success',false,'error','Pool is not open for participation');
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM unnest(p_seat_numbers) n WHERE n < 1 OR n > v_pool.total_seats) THEN
+    RETURN jsonb_build_object('success',false,'error','One or more selected seats are outside this pool');
+  END IF;
+
+  PERFORM public.ensure_regular_pool_seat_inventory(p_pool_id);
+
+  PERFORM 1 FROM public.pool_seats
+  WHERE pool_id=p_pool_id AND seat_number=ANY(p_seat_numbers)
+  FOR UPDATE;
+
+  UPDATE public.pool_seats
+  SET status='reserved', user_id=p_user_id, reserved_by=p_user_id,
+      reserved_at=NOW(), reserved_until=NOW()+INTERVAL '30 minutes',
+      updated_at=NOW()
+  WHERE pool_id=p_pool_id
+    AND seat_number=ANY(p_seat_numbers)
+    AND (status='available' OR (status='reserved' AND reserved_until < NOW()));
+
+  GET DIAGNOSTICS v_reserved = ROW_COUNT;
+  IF v_reserved <> cardinality(p_seat_numbers) THEN
+    RETURN jsonb_build_object('success',false,'error','One or more selected seats are not available');
+  END IF;
+
+  SELECT email INTO v_user_email FROM auth.users WHERE id=p_user_id;
+  SELECT full_name INTO v_user_name FROM public.profiles WHERE id=p_user_id;
+  v_amount := COALESCE(v_pool.contribution_amount,v_pool.entry_fee,v_pool.ticket_price,0) * cardinality(p_seat_numbers);
+
+  IF v_amount <= 0 THEN
+    RAISE EXCEPTION 'Pool contribution amount is not configured';
+  END IF;
+
+  INSERT INTO public.regular_pool_participants(
+    user_id,user_email,user_name,pool_id,pool_name,seat_numbers,
+    contribution_amount,prize_amount,ticket_number,payment_status,status,created_at
+  ) VALUES (
+    p_user_id,COALESCE(v_user_email,''),COALESCE(v_user_name,'Participant'),
+    p_pool_id,COALESCE(v_pool.name,v_pool.prize_name,'Prize Pool'),
+    p_seat_numbers,v_amount,v_pool.target_amount,
+    'RP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,14)),
+    'pending','active',NOW()
+  )
+  RETURNING id INTO v_participant_id;
+
+  RETURN jsonb_build_object(
+    'success',true,
+    'participant_id',v_participant_id,
+    'amount',v_amount,
+    'seat_numbers',p_seat_numbers
+  );
+EXCEPTION WHEN OTHERS THEN
+  RAISE;
+END;
+$reserve_regular$;
+
+REVOKE ALL ON FUNCTION public.ensure_regular_pool_seat_inventory(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.reserve_regular_pool_seats(uuid,uuid,integer[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ensure_regular_pool_seat_inventory(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.reserve_regular_pool_seats(uuid,uuid,integer[]) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.cleanup_expired_reservations()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $cleanup_regular$
+BEGIN
+  UPDATE public.pool_seats
+  SET status='available',user_id=NULL,reserved_by=NULL,
+      reserved_at=NULL,reserved_until=NULL,updated_at=NOW()
+  WHERE status='reserved' AND reserved_until < NOW();
+END;
+$cleanup_regular$;
 
 -- Payment-proof metadata is private. No transaction reference is required;
 -- the user submits a screenshot and selects bank transfer or TeleBirr.
