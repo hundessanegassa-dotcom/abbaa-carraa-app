@@ -177,8 +177,9 @@ export default function SeatSelector({
 
   const fetchBookedSeats = async () => {
     try {
+      const cityKey = String(city || '').trim().toLowerCase();
       const seatPoolId = poolId || (
-        programType === 'city' ? `city_${city}_${tierId}` :
+        programType === 'city' ? `city_${cityKey}_${tierId}` :
         programType === 'merkato' ? `merkato_${tierId}` : null
       );
       if (!seatPoolId) throw new Error('Seat inventory is not configured');
