@@ -116,12 +116,7 @@ export async function uploadPoolImage(file, folder = 'pools') {
     throw new Error(error.message);
   }
   
-  // Get public URL
-  const { data: { publicUrl } } = supabase.storage
-    .from('pool-images')
-    .getPublicUrl(fileName);
-  
-  return publicUrl;
+  return fileName;
 }
 
 // ============================================
@@ -134,7 +129,7 @@ export async function uploadPoolImage(file, folder = 'pools') {
  * @param {string} folder - Document type folder (banners, ids, licenses)
  * @param {string} userId - User ID for folder organization
  * @param {Object} options - Upload options
- * @returns {Promise<string>} Public URL of uploaded document
+ * @returns {Promise<string>} Private storage path of uploaded document
  */
 export async function uploadCreatorDocument(file, folder, userId, options = {}) {
   if (!file) return null;
@@ -180,7 +175,7 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
 
   // Upload to Supabase Storage
   const { data, error } = await supabase.storage
-    .from('creator-documents')
+    .from('verification-docs')
     .upload(fileName, uploadFile, {
       cacheControl: '3600',
       upsert: false,
@@ -194,7 +189,7 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
 
   // Get public URL
   const { data: { publicUrl } } = supabase.storage
-    .from('creator-documents')
+    .from('verification-docs')
     .getPublicUrl(fileName);
 
   return publicUrl;
