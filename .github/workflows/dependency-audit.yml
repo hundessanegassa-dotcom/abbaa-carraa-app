@@ -5,8 +5,7 @@ on:
     branches:
       - reliability/commission-referral-chat-performance
     paths:
-      - 'frontend/package.json'
-      - 'frontend/package-lock.json'
+      - 'frontend/**'
       - '.github/workflows/dependency-audit.yml'
   pull_request:
     branches:
