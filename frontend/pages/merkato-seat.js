@@ -97,6 +97,8 @@ export default function MerkatoSeat() {
           setPoolInfo(current => ({
             ...(current || {}),
             name: result.pool.name,
+            poolId: result.pool.id,
+            seatPoolId: result.pool.seat_pool_id,
             entryFee: Number(result.pool.entry_fee),
             prize: Number(result.pool.prize),
             totalSeats: Number(result.pool.total_seats),
@@ -143,7 +145,7 @@ export default function MerkatoSeat() {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + session.access_token
         },
-        body: JSON.stringify({ poolType: selectedType, seatNumbers: seats })
+        body: JSON.stringify({ poolType: selectedType, poolId: poolInfo?.poolId, seatNumbers: seats })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Could not reserve selected seats');
