@@ -45,11 +45,10 @@ export default async function handler(req, res) {
       return res.status(200).json({ participant });
     }
 
-    const { programType, participantId, paymentMethod, reference, proofPath } = req.body || {};
+    const { programType, participantId, paymentMethod, proofPath } = req.body || {};
     if (!participantTables[programType] ||
         !/^[0-9a-f-]{36}$/i.test(String(participantId || '')) ||
         !['telebirr', 'bank_transfer'].includes(paymentMethod) ||
-        (reference != null && (typeof reference !== 'string' || reference.length > 120)) ||
         !validProofPath(programType, user.id, participantId, proofPath)) {
       return res.status(400).json({ error: 'Invalid payment proof submission' });
     }
@@ -71,7 +70,6 @@ export default async function handler(req, res) {
       p_participant_id: participantId,
       p_user_id: user.id,
       p_payment_method: paymentMethod,
-      p_reference: reference || null,
       p_proof_url: publicData.publicUrl
     });
     if (error) {
