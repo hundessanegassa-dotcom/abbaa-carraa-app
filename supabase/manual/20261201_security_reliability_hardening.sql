@@ -394,8 +394,24 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated', t);
-    EXECUTE format('GRANT SELECT, INSERT ON TABLE public.%I TO authenticated', t);
-    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_select_owner_admin', t);
+    EXECUTE format('GRANT SELECT ON TABLE public.%I TO authenticated', t);
+    -- Grant INSERT only on non-privileged owner-submitted columns. Approval,
+    -- verification, status, and accounting fields retain their safe defaults.
+    IF t = 'agents' THEN
+      GRANT INSERT (user_id, full_name, email, phone, experience, motivation,
+        digital_id_front_url, digital_id_back_url, city, region, business_name, business_type)
+      ON public.agents TO authenticated;
+    ELSIF t = 'vendors' THEN
+      GRANT INSERT (user_id, full_name, email, phone, business_name, business_type,
+        business_address, address, tin_number, tin, description, id_url,
+        business_license_url, city, region)
+      ON public.vendors TO authenticated;
+    ELSE
+      GRANT INSERT (user_id, full_name, email, phone, business_name, organization_name,
+        organization_type, registration_number, registration_document_url, city, region)
+      ON public.organizations TO authenticated;
+    END IF;
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_select_owner_admin', t || '_select_owner_admin', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (user_id = (SELECT auth.uid()))', t || '_insert_owner', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid()))) WITH CHECK (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_update_owner_admin', t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR DELETE TO authenticated USING (public.is_admin((SELECT auth.uid())))', t || '_admin_delete', t);
@@ -407,7 +423,12 @@ $$;
 -- verification flags and financial totals are not client-editable.
 ALTER TABLE public.pool_creators ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.pool_creators FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT ON TABLE public.pool_creators TO authenticated;
+GRANT SELECT ON TABLE public.pool_creators TO authenticated;
+GRANT INSERT (
+  user_id, business_name, business_type, phone, email, location, city, bio,
+  profile_image, bank_name, bank_account_number, bank_account_name,
+  telebirr_number, auto_fee_deduction, fee_collection_threshold
+) ON public.pool_creators TO authenticated;
 GRANT UPDATE (
   business_name, business_type, phone, email, location, city, bio,
   profile_image, bank_name, bank_account_number, bank_account_name,
