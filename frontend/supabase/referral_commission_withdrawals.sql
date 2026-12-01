@@ -30,6 +30,23 @@ alter table public.agents
 alter table public.agent_referrals
   add column if not exists referral_record_id uuid references public.referrals(id);
 
+do $constraints$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'agent_referrals_agent_id_fkey') then
+    alter table public.agent_referrals add constraint agent_referrals_agent_id_fkey
+      foreign key (agent_id) references public.agents(id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'agent_referrals_customer_id_profiles_fkey') then
+    alter table public.agent_referrals add constraint agent_referrals_customer_id_profiles_fkey
+      foreign key (customer_id) references public.profiles(id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'withdrawals_agent_id_fkey') then
+    alter table public.withdrawals add constraint withdrawals_agent_id_fkey
+      foreign key (agent_id) references public.agents(id) on delete cascade;
+  end if;
+end;
+$constraints$;
+
 create index if not exists agent_referrals_customer_active_idx
   on public.agent_referrals(customer_id, is_active);
 create index if not exists agent_referrals_agent_active_idx
@@ -146,6 +163,7 @@ declare
   v_program_type text;
   v_city_code text;
   v_pool_id uuid;
+  v_program_pool_id uuid;
   v_amount numeric;
   v_agent_id uuid;
   v_agent_user_id uuid;
@@ -162,13 +180,15 @@ begin
   if tg_table_name = 'regular_pool_participants' then
     v_program_type := 'regular';
     v_pool_id := new.pool_id;
+    v_program_pool_id := new.pool_id;
   elsif tg_table_name = 'city_vip_participants' then
     v_program_type := 'city_vip';
     v_city_code := new.city_id;
     v_pool_id := null;
+    v_program_pool_id := null;
   elsif tg_table_name = 'merkato_vip_participants' then
     v_program_type := 'merkato_vip';
-    v_pool_id := new.pool_id;
+    v_pool_id := null;
   else
     return new;
   end if;
@@ -197,12 +217,12 @@ begin
 
   insert into public.commissions(
     user_id, agent_id, participant_id, payment_record_id, program_type,
-    city_code, pool_id, contribution_amount, commission_rate,
+    city_code, pool_id, program_pool_id, contribution_amount, commission_rate,
     commission_amount, role, status
   )
   values (
     v_agent_user_id, v_agent_id, new.user_id, new.id, v_program_type,
-    v_city_code, v_pool_id, v_amount, 10, v_commission, 'agent', 'pending'
+    v_city_code, v_pool_id, v_program_pool_id, v_amount, 10, v_commission, 'agent', 'pending'
   )
   on conflict (agent_id, payment_record_id, program_type)
     where agent_id is not null and payment_record_id is not null
