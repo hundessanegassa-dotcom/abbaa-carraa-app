@@ -1,5 +1,23 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
 
+function getCurrentPeriodStart(poolType) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Addis_Ababa',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const date = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)));
+  if (poolType === 'weekly') {
+    const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+    date.setUTCDate(date.getUTCDate() - daysSinceMonday);
+  } else if (poolType === 'monthly') {
+    date.setUTCDate(1);
+  }
+  return date.toISOString().slice(0, 10);
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -22,6 +40,11 @@ export default async function handler(req, res) {
         seatNumbers.some(n => !Number.isInteger(n) || n < 1) ||
         new Set(seatNumbers).size !== seatNumbers.length) {
       return res.status(400).json({ error: 'Choose a valid City VIP pool and 1–50 unique seats' });
+    }
+
+    const expectedPeriodStart = getCurrentPeriodStart(poolType);
+    if (periodStart !== expectedPeriodStart) {
+      return res.status(409).json({ error: 'This City VIP period has changed. Reload the seats and try again.' });
     }
 
     const admin = getSupabaseAdmin();
