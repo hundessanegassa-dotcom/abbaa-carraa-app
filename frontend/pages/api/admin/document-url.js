@@ -9,6 +9,8 @@ function extractObject(input) {
   if (typeof input !== 'string' || input.length > 4096) return null;
   try {
     const url = new URL(input);
+    const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!configuredUrl || url.origin !== new URL(configuredUrl).origin) return null;
     const marker = '/storage/v1/object/';
     const index = url.pathname.indexOf(marker);
     if (index < 0) return null;
