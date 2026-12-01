@@ -1874,7 +1874,13 @@ export default function AdminDashboard() {
       activeTab={activeTab}
       show3D={false}
     >
-      <div className="flex justify-end mb-4">
+      <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => router.push('/admin/shop-payments')} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+          Shop Ticket Payments
+        </button>
+        <button type="button" onClick={() => router.push('/admin/shop-fees')} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800">
+          Shop Platform Fees
+        </button>
         <button
           type="button"
           onClick={configureTelegramWebhook}
