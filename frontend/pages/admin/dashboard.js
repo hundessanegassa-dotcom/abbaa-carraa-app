@@ -1079,7 +1079,7 @@ export default function AdminDashboard() {
       const { data: commissions } = await supabase
         .from('commissions')
         .select('commission_amount, status')
-        .eq('agent_id', user?.id);
+        .eq('user_id', user?.id);
       
       const totalCommission = commissions?.reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
