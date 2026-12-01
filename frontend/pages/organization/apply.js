@@ -107,7 +107,7 @@ export default function OrganizationApply() {
   const uploadFile = async (file, userId) => {
     const fileExt = 'jpg';
     const fileName = `${userId}_org_id_${Date.now()}.${fileExt}`;
-    const filePath = `organization-documents/${fileName}`;
+    const filePath = `${userId}/organization-documents/${fileName}`;
     
     const { error, data } = await supabase.storage
       .from('verification-docs')
@@ -118,11 +118,7 @@ export default function OrganizationApply() {
     
     if (error) throw error;
     
-    const { data: { publicUrl } } = supabase.storage
-      .from('verification-docs')
-      .getPublicUrl(filePath);
-    
-    return publicUrl;
+    return filePath;
   };
 
   const handleFileChange = async (e) => {
