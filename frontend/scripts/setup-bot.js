@@ -6,39 +6,38 @@ dotenv.config({ path: '.env.local' });
 
 async function setupBot() {
   if (!bot) {
-    console.log('❌ Bot not initialized. Check TELEGRAM_BOT_TOKEN in .env.local');
+    console.error('Bot not initialized. Check TELEGRAM_BOT_TOKEN.');
+    process.exitCode = 1;
+    return;
+  }
+
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (!secret || !/^[A-Za-z0-9_-]{32,256}$/.test(secret)) {
+    console.error('TELEGRAM_WEBHOOK_SECRET must be set to a random 32-256 character value.');
+    process.exitCode = 1;
+    return;
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!appUrl) {
+    console.error('NEXT_PUBLIC_APP_URL must be set to the canonical application URL.');
+    process.exitCode = 1;
     return;
   }
 
   try {
-    // Set bot commands
     await setupBotCommands();
-    console.log('✅ Bot commands set');
-    
-    // Set webhook
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://abbaacarraa.com';
-    const webhookUrl = `${appUrl}/api/bot/webhook`;
-    
-    try {
-      await bot.telegram.setWebhook(webhookUrl);
-      console.log(`✅ Webhook set to: ${webhookUrl}`);
-    } catch (webhookError) {
-      console.log('⚠️ Webhook setup failed. Using polling mode instead.');
-      console.log('ℹ️ To use webhook, make sure your app is publicly accessible.');
-    }
-    
-    // Get webhook info
-    try {
-      const info = await bot.telegram.getWebhookInfo();
-      console.log('📡 Webhook info:', info);
-    } catch (e) {
-      console.log('ℹ️ Webhook info not available');
-    }
-    
-    console.log('✅ Bot setup complete!');
-    console.log('🚀 Run "npm run bot" to start polling mode');
+    const webhookUrl = new URL('/api/bot/webhook', appUrl).toString();
+    await bot.telegram.setWebhook(webhookUrl, { secret_token: secret });
+    const info = await bot.telegram.getWebhookInfo();
+    console.log('Telegram webhook configured:', {
+      url: info.url,
+      hasCustomCertificate: info.has_custom_certificate,
+      pendingUpdateCount: info.pending_update_count
+    });
   } catch (error) {
-    console.error('❌ Setup failed:', error);
+    console.error('Telegram webhook setup failed:', error.message);
+    process.exitCode = 1;
   }
 }
 
