@@ -1,70 +1,14 @@
-// lib/shop.js
+// Public shop discovery helpers. All seat, ticket, and payment writes use authenticated server APIs.
 import { supabase } from './supabase';
 
-// Create a shop
-export const createShop = async (shopData) => {
-  try {
-    const {
-      ownerId,
-      shopName,
-      shopUsername,
-      description,
-      prizeType,
-      prizeValue,
-      prizeDescription,
-      city,
-      category,
-      shopImageUrl
-    } = shopData;
-
-    // Check if username is taken
-    const { data: existing } = await supabase
-      .from('shops')
-      .select('id')
-      .eq('shop_username', shopUsername)
-      .maybeSingle();
-
-    if (existing) {
-      return { success: false, error: 'Username already taken' };
-    }
-
-    const { data, error } = await supabase
-      .from('shops')
-      .insert({
-        owner_id: ownerId,
-        shop_name: shopName,
-        shop_username: shopUsername,
-        description,
-        prize_type: prizeType,
-        prize_value: prizeValue,
-        prize_description: prizeDescription,
-        city,
-        category,
-        shop_image_url: shopImageUrl,
-        status: 'active'
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return { success: true, data };
-  } catch (error) {
-    console.error('Error creating shop:', error);
-    return { success: false, error: error.message };
-  }
-};
-
-// Get shop by username
-export const getShopByUsername = async (username) => {
+export const getShopByUsername = async username => {
   try {
     const { data, error } = await supabase
       .from('shops')
-      .select('*, profiles!owner_id(full_name, email, phone)')
+      .select('id,owner_id,shop_name,shop_username,description,prize_type,prize_value,prize_description,city,category,shop_image_url,banner_url,status,total_participants,total_winners,rating,offer_type,contribution_amount,total_seats,number_of_winners,cash_equivalent_value,prize_fulfillment_date,customer_commission_rate,platform_fee_amount,platform_fee_due,platform_fee_status,offers_paused,bank_name,bank_account,bank_account_name,telebirr_number,payment_instructions')
       .eq('shop_username', username)
       .eq('status', 'active')
       .single();
-
     if (error) throw error;
     return { success: true, data };
   } catch (error) {
@@ -72,71 +16,7 @@ export const getShopByUsername = async (username) => {
   }
 };
 
-// Join a shop
-export const joinShop = async (shopId, userId) => {
-  try {
-    // Check if already joined
-    const { data: existing } = await supabase
-      .from('shop_participants')
-      .select('id')
-      .eq('shop_id', shopId)
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    if (existing) {
-      return { success: false, error: 'Already joined this shop' };
-    }
-
-    const { data, error } = await supabase
-      .from('shop_participants')
-      .insert({
-        shop_id: shopId,
-        user_id: userId,
-        status: 'active'
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    // Update shop participant count
-    await supabase.rpc('increment_shop_participants', { shop_id: shopId });
-
-    return { success: true, data };
-  } catch (error) {
-    console.error('Error joining shop:', error);
-    return { success: false, error: error.message };
-  }
-};
-
-// Generate shop ticket
-export const generateShopTicket = async (shopId, userId, amount, seatNumber) => {
-  try {
-    const ticketNumber = `SHOP-${shopId.substring(0, 8)}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-
-    const { data, error } = await supabase
-      .from('shop_tickets')
-      .insert({
-        shop_id: shopId,
-        user_id: userId,
-        ticket_number: ticketNumber,
-        seat_number: seatNumber,
-        contribution_amount: amount,
-        payment_status: 'pending'
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-    return { success: true, data };
-  } catch (error) {
-    console.error('Error generating ticket:', error);
-    return { success: false, error: error.message };
-  }
-};
-
-// Share shop link
-export const shareShopLink = (shopUsername) => {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
+export const shareShopLink = shopUsername => {
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== 'undefined' ? window.location.origin : '');
   return `${baseUrl}/shops/${shopUsername}`;
 };
