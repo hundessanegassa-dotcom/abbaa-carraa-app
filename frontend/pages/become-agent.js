@@ -171,11 +171,7 @@ export default function BecomeAgent() {
     
     if (uploadError) throw uploadError;
     
-    const { data: { publicUrl } } = supabase.storage
-      .from('agent-documents')
-      .getPublicUrl(filePath);
-    
-    return publicUrl;
+    return filePath;
   };
 
   const generateReferralCode = () => {
