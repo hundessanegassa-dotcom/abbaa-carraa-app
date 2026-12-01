@@ -203,7 +203,6 @@ export default function OrganizationApply() {
           organization_id_number: formData.organization_id_number,
           organization_id_url: idUrl,
           reason: formData.reason,
-          verified: false,
           created_at: new Date().toISOString()
         });
       
@@ -211,7 +210,7 @@ export default function OrganizationApply() {
       
       await supabase
         .from('profiles')
-        .update({ user_type: 'organization', role: 'organization' })
+        .update({ user_type: 'organization' })
         .eq('id', user.id);
       
       setUploadProgress(100);
