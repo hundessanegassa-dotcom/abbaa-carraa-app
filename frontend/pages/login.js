@@ -1,5 +1,5 @@
 // pages/login.js - FIXED VERSION
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
