@@ -14,7 +14,9 @@ ALTER TABLE public.pool_creators
   ADD COLUMN IF NOT EXISTS business_license_url text,
   ADD COLUMN IF NOT EXISTS default_prize_amount numeric,
   ADD COLUMN IF NOT EXISTS default_entry_fee numeric,
-  ADD COLUMN IF NOT EXISTS default_total_seats integer;
+  ADD COLUMN IF NOT EXISTS default_total_seats integer,
+  ADD COLUMN IF NOT EXISTS rejection_reason text,
+  ADD COLUMN IF NOT EXISTS rejected_at timestamptz;
 
 ALTER TABLE public.agents
   ADD COLUMN IF NOT EXISTS program_type text,
@@ -507,6 +509,66 @@ CREATE POLICY pool_creators_update_owner_admin ON public.pool_creators
 FOR UPDATE TO authenticated
 USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))
 WITH CHECK (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+
+-- Permit owner edits and admin review while blocking self-approval and ledger tampering.
+CREATE OR REPLACE FUNCTION public.prevent_partner_privilege_escalation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $
+BEGIN
+  IF NOT public.is_admin((SELECT auth.uid())) THEN
+    IF TG_TABLE_NAME = 'pool_creators' AND (
+      NEW.verification_status IS DISTINCT FROM OLD.verification_status OR
+      NEW.verified_at IS DISTINCT FROM OLD.verified_at OR
+      NEW.payment_details_verified IS DISTINCT FROM OLD.payment_details_verified OR
+      NEW.rating IS DISTINCT FROM OLD.rating OR
+      NEW.total_pools_created IS DISTINCT FROM OLD.total_pools_created OR
+      NEW.total_collected IS DISTINCT FROM OLD.total_collected OR
+      NEW.total_earnings IS DISTINCT FROM OLD.total_earnings OR
+      NEW.total_platform_fee_paid IS DISTINCT FROM OLD.total_platform_fee_paid OR
+      NEW.rejection_reason IS DISTINCT FROM OLD.rejection_reason OR
+      NEW.rejected_at IS DISTINCT FROM OLD.rejected_at
+    ) THEN
+      RAISE EXCEPTION 'Only an administrator can change creator approval or accounting fields';
+    ELSIF TG_TABLE_NAME = 'agents' AND (
+      NEW.is_approved IS DISTINCT FROM OLD.is_approved OR
+      NEW.verified IS DISTINCT FROM OLD.verified OR
+      NEW.status IS DISTINCT FROM OLD.status
+    ) THEN
+      RAISE EXCEPTION 'Only an administrator can change agent approval fields';
+    ELSIF TG_TABLE_NAME = 'vendors' AND (
+      NEW.is_approved IS DISTINCT FROM OLD.is_approved OR
+      NEW.verified IS DISTINCT FROM OLD.verified OR
+      NEW.status IS DISTINCT FROM OLD.status
+    ) THEN
+      RAISE EXCEPTION 'Only an administrator can change vendor approval fields';
+    ELSIF TG_TABLE_NAME = 'organizations' AND (
+      NEW.is_approved IS DISTINCT FROM OLD.is_approved OR
+      NEW.verified IS DISTINCT FROM OLD.verified OR
+      NEW.status IS DISTINCT FROM OLD.status
+    ) THEN
+      RAISE EXCEPTION 'Only an administrator can change organization approval fields';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER protect_pool_creator_privileges
+BEFORE UPDATE ON public.pool_creators
+FOR EACH ROW EXECUTE FUNCTION public.prevent_partner_privilege_escalation();
+CREATE TRIGGER protect_agent_privileges
+BEFORE UPDATE ON public.agents
+FOR EACH ROW EXECUTE FUNCTION public.prevent_partner_privilege_escalation();
+CREATE TRIGGER protect_vendor_privileges
+BEFORE UPDATE ON public.vendors
+FOR EACH ROW EXECUTE FUNCTION public.prevent_partner_privilege_escalation();
+CREATE TRIGGER protect_organization_privileges
+BEFORE UPDATE ON public.organizations
+FOR EACH ROW EXECUTE FUNCTION public.prevent_partner_privilege_escalation();
+
+GRANT UPDATE ON TABLE public.pool_creators, public.agents, public.vendors, public.organizations TO authenticated;
 
 -- Financial ledgers: private to the owner/admin; no direct client-side mutation.
 ALTER TABLE public.commissions ENABLE ROW LEVEL SECURITY;
