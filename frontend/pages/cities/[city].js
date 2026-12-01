@@ -280,36 +280,38 @@ export default function CityVip() {
     
     try {
       const compressedFile = await compressImage(selectedFile);
-      const fileName = `city-payments/${participantId}/${Date.now()}.jpg`;
-      
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token || !user?.id) {
+        throw new Error('Please sign in again before submitting payment proof');
+      }
+
+      // Payment proofs are stored under the authenticated user's folder.
+      const fileName = `city-payments/${user.id}/${participantId}_${Date.now()}.jpg`;
       const { error: uploadError } = await supabase.storage
         .from('payment-proofs')
-        .upload(fileName, compressedFile);
-      
+        .upload(fileName, compressedFile, { upsert: false, contentType: 'image/jpeg' });
+
       if (uploadError) throw new Error('Upload failed: ' + uploadError.message);
-      
-      const { data: { publicUrl } } = supabase.storage
-        .from('payment-proofs')
-        .getPublicUrl(fileName);
-      
-      const { error: updateError } = await supabase
-        .from('city_vip_participants')
-        .update({
-          payment_status: 'pending_verification',
-          payment_proof_url: publicUrl,
-          payment_submitted_at: new Date().toISOString()
+
+      const response = await fetch('/api/payments/manual/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          programType: 'city',
+          participantId,
+          paymentMethod,
+          proofPath: fileName
         })
-        .eq('id', participantId);
-      
-      if (updateError) throw updateError;
-      
-      const { data: updatedParticipant } = await supabase
-        .from('city_vip_participants')
-        .select('*')
-        .eq('id', participantId)
-        .single();
-      
-      setParticipantData(updatedParticipant);
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Payment proof could not be submitted');
+      }
+
+      setParticipantData(result.participant);
       setPaymentSubmitted(true);
       setShowPayment(false);
       setShowTicket(true);
