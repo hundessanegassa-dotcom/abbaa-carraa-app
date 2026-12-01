@@ -1,5 +1,5 @@
 // components/PoolListings.js - Full Pool Listings with Pagination, Filters & Advanced Features
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import PoolCard from './PoolCard';
 import PoolFilters from './PoolFilters';
@@ -169,19 +169,14 @@ export default function PoolListings({
   }, [currentPage, totalPages, loadingMore, pools.length, showPagination]);
 
 
-  const handleFilterChange = (newFilters) => {
+  const handleFilterChange = useCallback((newFilters) => {
     setSelectedCategory(newFilters.category || 'all');
     setSelectedCity(newFilters.city || 'all');
     setSelectedStatus(newFilters.status || 'all');
     setSearchQuery(newFilters.search || '');
     setSortBy(newFilters.sort || 'newest');
     setCurrentPage(1);
-  };
-
-  const handleSortChange = (newSort) => {
-    setSortBy(newSort);
-    setCurrentPage(1);
-  };
+  }, []);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
