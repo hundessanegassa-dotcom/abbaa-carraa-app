@@ -238,7 +238,7 @@ export default function CityPayment() {
       if (!participantData || participantData.user_id !== user?.id) {
         throw new Error('This payment record does not belong to your account');
       }
-      const fileName = `city-payments/${user.id}/${participant}/${Date.now()}.jpg`;
+      const fileName = `${user.id}/city_${participant}_${Date.now()}.jpg`;
       const { error: uploadError } = await supabase.storage
         .from('payment-proofs')
         .upload(fileName, optimizedFile);
