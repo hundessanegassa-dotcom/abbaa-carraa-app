@@ -21,7 +21,6 @@ export default function BankTransferUpload({
   const [timeLeft, setTimeLeft] = useState(600);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('telebirr');
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [reference, setReference] = useState('');
 
   useEffect(() => {
     return () => {
@@ -165,7 +164,7 @@ export default function BankTransferUpload({
   const uploadFile = async (file, userId) => {
     const fileExt = 'jpg';
     const fileName = `${userId}_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-    const filePath = `bank-transfers/${fileName}`;
+    const filePath = `${userId}/${fileName}`;
     
     const interval = setInterval(() => {
       if (isMounted.current) {
@@ -229,7 +228,6 @@ export default function BankTransferUpload({
         paymentProofUrl: imageUrl,
         paymentProofPath: uploadResult.path,
         paymentMethod: selectedPaymentMethod,
-        reference: reference.trim()
       };
 
       toast.success('Payment screenshot uploaded. Submitting it for admin verification.', { id: 'upload' });
@@ -313,9 +311,9 @@ export default function BankTransferUpload({
               </div>
             </button>
             <button
-              onClick={() => setSelectedPaymentMethod('cbe')}
+              onClick={() => setSelectedPaymentMethod('bank_transfer')}
               className={`p-3 rounded-lg border-2 transition ${
-                selectedPaymentMethod === 'cbe' 
+                selectedPaymentMethod === 'bank_transfer' 
                   ? 'border-gray-700 bg-gray-50' 
                   : 'border-gray-200 hover:border-gray-400'
               }`}
@@ -390,19 +388,6 @@ export default function BankTransferUpload({
             </div>
           </div>
         )}
-
-        {/* Reference Number */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-1 text-gray-700">Reference Number (Optional)</label>
-          <input
-            type="text"
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-            placeholder="e.g., Transaction ID from bank"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-500 focus:border-transparent"
-          />
-          <p className="text-xs text-gray-500 mt-1">Helps us verify your payment faster</p>
-        </div>
 
         {/* Upload Section */}
         <div className="space-y-4 mb-4">
