@@ -79,7 +79,7 @@ where status = 'active';
 
 revoke all on public.public_shop_listings from public;
 grant select on public.public_shop_listings to anon, authenticated;
-revoke select on public.shops from anon;
+revoke select on public.shops from public, anon;
 
 alter table public.shops
   drop constraint if exists shops_offer_type_check;
