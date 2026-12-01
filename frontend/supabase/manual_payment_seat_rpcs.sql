@@ -447,6 +447,7 @@ declare
   v_reserved integer;
 begin
   if p_user_id is null
+     or p_payment_method is null
      or p_payment_method not in ('telebirr','bank_transfer')
      or p_proof_url is null
      or position('/storage/v1/object/public/payment-proofs/' || p_user_id::text || '/' in p_proof_url) = 0 then
@@ -571,6 +572,7 @@ declare
   v_pool_id uuid;
   v_tier text;
   v_city text;
+  v_city_pool_id text;
   v_seats integer[];
   v_status text;
   v_amount numeric;
