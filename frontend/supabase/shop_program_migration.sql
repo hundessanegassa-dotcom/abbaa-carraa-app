@@ -638,6 +638,34 @@ for each row execute function public.record_shop_collection_and_platform_fee();
 -- Trigger functions are not public RPC endpoints; only the trigger may invoke this function.
 revoke all on function public.record_shop_collection_and_platform_fee() from public, anon, authenticated;
 
+-- Public shop banners are non-sensitive marketing images; uploads remain owner-scoped.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('shop-banners', 'shop-banners', true, 5242880, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set
+  public = true,
+  file_size_limit = 5242880,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+
+drop policy if exists shop_banners_owner_insert on storage.objects;
+create policy shop_banners_owner_insert on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'shop-banners'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+drop policy if exists shop_banners_owner_update on storage.objects;
+create policy shop_banners_owner_update on storage.objects
+for update to authenticated
+using (
+  bucket_id = 'shop-banners'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+)
+with check (
+  bucket_id = 'shop-banners'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
 -- Keep direct writes to shop money/seat tables server-side only.
 revoke all on public.shop_tickets from anon, authenticated;
 revoke all on public.shop_participants from anon, authenticated;
