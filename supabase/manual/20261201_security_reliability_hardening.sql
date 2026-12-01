@@ -362,6 +362,14 @@ WITH CHECK (
   )
 );
 
+CREATE POLICY contributions_admin_insert_completed ON public.contributions
+FOR INSERT TO authenticated
+WITH CHECK (
+  public.is_admin((SELECT auth.uid()))
+  AND amount > 0
+  AND status = 'completed'
+);
+
 -- Participant rows contain names, email addresses, ticket data, and payment proofs.
 -- Inserts are self-service; verification and payment updates are server/admin only.
 DO $$
@@ -657,6 +665,23 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.admin_notifications TO authenticate
 CREATE POLICY admin_notifications_admin_all ON public.admin_notifications
 FOR ALL TO authenticated
 USING (public.is_admin((SELECT auth.uid())))
+WITH CHECK (public.is_admin((SELECT auth.uid())));
+
+-- User notifications are private to their recipient; only admins may create
+-- notifications for other accounts.
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.notifications FROM PUBLIC, anon, authenticated;
+GRANT SELECT, UPDATE ON TABLE public.notifications TO authenticated;
+GRANT INSERT ON TABLE public.notifications TO authenticated;
+CREATE POLICY notifications_select_own_or_admin ON public.notifications
+FOR SELECT TO authenticated
+USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+CREATE POLICY notifications_update_own_or_admin ON public.notifications
+FOR UPDATE TO authenticated
+USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))
+WITH CHECK (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
+CREATE POLICY notifications_insert_admin ON public.notifications
+FOR INSERT TO authenticated
 WITH CHECK (public.is_admin((SELECT auth.uid())));
 
 -- Withdrawals are private to the agent who owns the agent record; admin controls payout.
