@@ -9,6 +9,41 @@ async function isAdmin(admin, userId) {
   return !!record;
 }
 
+function getPaymentProofPath(value) {
+  if (!value || typeof value !== 'string') return null;
+  const marker = '/storage/v1/object/public/payment-proofs/';
+  const privateMarker = '/storage/v1/object/sign/payment-proofs/';
+  try {
+    const url = new URL(value);
+    const markerIndex = url.pathname.indexOf(marker);
+    const privateIndex = url.pathname.indexOf(privateMarker);
+    if (markerIndex >= 0) {
+      return decodeURIComponent(url.pathname.slice(markerIndex + marker.length));
+    }
+    if (privateIndex >= 0) {
+      return decodeURIComponent(url.pathname.slice(privateIndex + privateMarker.length).split('?')[0]);
+    }
+  } catch (_) {
+    // The database may contain an object path rather than a URL.
+  }
+  return value.startsWith('payments/') ? value : null;
+}
+
+async function attachPrivateProofUrls(admin, rows) {
+  return Promise.all((rows || []).map(async row => {
+    const path = getPaymentProofPath(row.payment_proof_url);
+    if (!path) return { ...row, payment_proof_url: null };
+    const { data, error } = await admin.storage
+      .from('payment-proofs')
+      .createSignedUrl(path, 10 * 60);
+    if (error || !data?.signedUrl) {
+      console.error('Could not sign payment proof URL:', error?.message || 'No signed URL');
+      return { ...row, payment_proof_url: null };
+    }
+    return { ...row, payment_proof_url: data.signedUrl };
+  }));
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   try {
@@ -26,7 +61,8 @@ export default async function handler(req, res) {
     const [table, selection] = tables[type];
     const { data, error } = await admin.from(table).select(selection).order('created_at', { ascending: false }).limit(1000);
     if (error) throw error;
-    return res.status(200).json({ data: data || [] });
+    const securedData = await attachPrivateProofUrls(admin, data || []);
+    return res.status(200).json({ data: securedData });
   } catch (error) {
     console.error('Admin payment list failed:', error);
     return res.status(503).json({ error: 'Payment review data is unavailable' });
