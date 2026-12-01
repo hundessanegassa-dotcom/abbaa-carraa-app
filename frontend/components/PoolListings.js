@@ -108,25 +108,28 @@ export default function PoolListings({
         setTotalPools(count || 0);
         setTotalPages(Math.ceil((count || 0) / itemsPerPage));
 
-        // Aggregate cards are secondary UI: fetch lightweight counts separately
-        // and never make the pool cards wait for a full-table download.
+        // Statistics are non-critical. Run count-only queries in the background
+        // so pool results and the loading indicator are not blocked by them.
         if (showStats && isFirstPage) {
-          const [total, active, completed, pending, featured] = await Promise.all([
+          Promise.all([
             supabase.from('pools').select('id', { count: 'exact', head: true }),
             supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'active'),
             supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
             supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
             supabase.from('pools').select('id', { count: 'exact', head: true }).eq('is_featured', true)
-          ]);
-          if (!cancelled) {
-            setStats({
-              total: total.count || 0,
-              active: active.count || 0,
-              completed: completed.count || 0,
-              pending: pending.count || 0,
-              featured: featured.count || 0
-            });
-          }
+          ]).then(([total, active, completed, pending, featured]) => {
+            if (!cancelled) {
+              setStats({
+                total: total.count || 0,
+                active: active.count || 0,
+                completed: completed.count || 0,
+                pending: pending.count || 0,
+                featured: featured.count || 0
+              });
+            }
+          }).catch(statsError => {
+            console.error('Error loading pool statistics:', statsError);
+          });
         }
       } catch (fetchError) {
         if (!cancelled) {
