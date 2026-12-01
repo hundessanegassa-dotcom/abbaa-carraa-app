@@ -207,13 +207,7 @@ export default function OrganizationApply() {
         });
       
       if (error) throw error;
-      
-      await supabase
-        .from('profiles')
-        .update({ user_type: 'organization' })
-        .eq('id', user.id);
-      
-      setUploadProgress(100);
+setUploadProgress(100);
       toast.success('Application submitted! Admin will review within 24-48 hours.');
       setTimeout(() => router.push('/dashboard'), 2000);
       
