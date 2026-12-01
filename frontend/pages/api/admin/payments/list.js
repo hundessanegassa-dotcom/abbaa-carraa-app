@@ -26,7 +26,14 @@ export default async function handler(req, res) {
     const [table, selection] = tables[type];
     const { data, error } = await admin.from(table).select(selection).order('created_at', { ascending: false }).limit(1000);
     if (error) throw error;
-    return res.status(200).json({ data: data || [] });
+    const rows = await Promise.all((data || []).map(async (row) => {
+      if (!row.payment_proof_url) return row;
+      const { data: signed, error: signedError } = await admin.storage
+        .from('payment-proofs').createSignedUrl(row.payment_proof_url, 3600);
+      if (signedError) throw signedError;
+      return { ...row, payment_proof_url: signed.signedUrl };
+    }));
+    return res.status(200).json({ data: rows });
   } catch (error) {
     console.error('Admin payment list failed:', error);
     return res.status(503).json({ error: 'Payment review data is unavailable' });
