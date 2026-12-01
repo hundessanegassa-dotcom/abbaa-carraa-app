@@ -518,6 +518,7 @@ declare
   v_seats integer[];
   v_city_id text;
   v_pool_type text;
+  v_period_start date;
   v_tier text;
   v_merkato_pool_id uuid;
   v_city_pool_id text;
