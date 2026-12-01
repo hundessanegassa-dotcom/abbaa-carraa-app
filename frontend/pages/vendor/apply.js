@@ -99,8 +99,6 @@ export default function VendorApply() {
           phone: formData.phone,
           email: formData.email,
           description: formData.description,
-          verified: false,
-          status: 'pending',
           created_at: new Date().toISOString()
         });
 
