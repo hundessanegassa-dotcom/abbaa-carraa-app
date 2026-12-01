@@ -288,28 +288,29 @@ export default function CityVip() {
       
       if (uploadError) throw new Error('Upload failed: ' + uploadError.message);
       
-      const { data: { publicUrl } } = supabase.storage
-        .from('payment-proofs')
-        .getPublicUrl(fileName);
-      
-      const { error: updateError } = await supabase
-        .from('city_vip_participants')
-        .update({
-          payment_status: 'pending_verification',
-          payment_proof_url: publicUrl,
-          payment_submitted_at: new Date().toISOString()
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+
+      const response = await fetch('/api/payments/manual/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          programType: 'city',
+          participantId,
+          paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          reference: paymentReference?.trim() || null,
+          proofPath: fileName
         })
-        .eq('id', participantId);
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.participant) {
+        throw new Error(result.error || 'Payment proof could not be submitted');
+      }
       
-      if (updateError) throw updateError;
-      
-      const { data: updatedParticipant } = await supabase
-        .from('city_vip_participants')
-        .select('*')
-        .eq('id', participantId)
-        .single();
-      
-      setParticipantData(updatedParticipant);
+      setParticipantData(result.participant);
       setPaymentSubmitted(true);
       setShowPayment(false);
       setShowTicket(true);
