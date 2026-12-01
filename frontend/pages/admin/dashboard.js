@@ -776,7 +776,9 @@ export default function AdminDashboard() {
     
     const seats = selectedSeatViewParticipant.seat_numbers || [];
     const poolType = selectedSeatViewParticipant.pool_type || selectedSeatViewParticipant.tier || 'daily';
-    const totalSeats = poolType === 'daily' ? 2400 : poolType === 'weekly' ? 4800 : 9600;
+    const totalSeats = selectedSeatViewParticipant.city
+      ? (['silver', 'gold'].includes(poolType) ? 1200 : 2400)
+      : (poolType === 'daily' ? 2400 : poolType === 'weekly' ? 4800 : 9600);
     const participantName = selectedSeatViewParticipant.user_name || 'Unknown';
     const participantEmail = selectedSeatViewParticipant.user_email || 'No email';
     const amount = selectedSeatViewParticipant.contribution_amount || 0;
