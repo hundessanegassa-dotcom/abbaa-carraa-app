@@ -1,7 +1,5 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
 
-const allowedTiers = new Set(['silver', 'gold', 'platinum', 'diamond', 'royal']);
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -12,28 +10,29 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Please sign in to reserve City VIP seats' });
 
-    const city = String(req.body?.city || '').trim();
-    const tier = String(req.body?.tier || '');
+    const cityId = String(req.body?.cityId || '').toLowerCase();
+    const poolType = String(req.body?.poolType || '');
     const seatNumbers = req.body?.seatNumbers;
 
-    if (city.length < 2 || city.length > 100 || !allowedTiers.has(tier) ||
-        !Array.isArray(seatNumbers) || seatNumbers.length < 1 || seatNumbers.length > 5 ||
+    if (!/^[a-z0-9-]{2,80}$/.test(cityId) ||
+        !['daily', 'weekly', 'monthly'].includes(poolType) ||
+        !Array.isArray(seatNumbers) || seatNumbers.length < 1 || seatNumbers.length > 50 ||
         seatNumbers.some(n => !Number.isInteger(n) || n < 1) ||
         new Set(seatNumbers).size !== seatNumbers.length) {
-      return res.status(400).json({ error: 'Choose a valid City VIP tier and 1–5 unique seats' });
+      return res.status(400).json({ error: 'Choose a valid City VIP pool and 1–50 unique seats' });
     }
 
     const admin = getSupabaseAdmin();
     const { data, error } = await admin.rpc('reserve_city_vip_seats', {
-      p_city: city,
-      p_tier: tier,
+      p_city_id: cityId,
+      p_pool_type: poolType,
       p_user_id: user.id,
       p_seat_numbers: seatNumbers
     });
 
     if (error) {
       const message = String(error.message || '');
-      if (/not available|invalid City VIP|unique positive|between 1 and 5|not configured/i.test(message)) {
+      if (/not available|invalid City VIP|unique positive|between 1 and 50|not active|disabled|not configured/i.test(message)) {
         return res.status(409).json({ error: message });
       }
       throw error;
