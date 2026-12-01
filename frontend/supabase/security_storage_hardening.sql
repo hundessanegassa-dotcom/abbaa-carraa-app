@@ -4,6 +4,30 @@
 
 begin;
 
+-- New profiles created directly by a signed-in user must start as ordinary participants.
+-- The database defaults are role='individual' and user_type='individual'.
+create or replace function public.prevent_profile_privilege_assignment()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog, public, auth
+as $
+begin
+  if auth.uid() is not null
+     and new.id = auth.uid()
+     and not public.is_admin(auth.uid()) then
+    new.role := 'individual';
+    new.user_type := 'individual';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists prevent_profile_privilege_assignment on public.profiles;
+create trigger prevent_profile_privilege_assignment
+before insert on public.profiles
+for each row execute function public.prevent_profile_privilege_assignment();
+
 -- 1) Applicants may edit their own application details, but cannot approve/verify themselves
 -- or change workflow status. Admins retain normal approval controls.
 create or replace function public.prevent_self_approval_changes()
