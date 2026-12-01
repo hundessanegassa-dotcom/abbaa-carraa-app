@@ -136,17 +136,19 @@ export default function AdminDashboard() {
   // Document viewer modal
   const [viewingDocument, setViewingDocument] = useState(null);
   const [showDocumentModal, setShowDocumentModal] = useState(false);
-  const openApplicationDocument = async (documentUrl) => {
+  const openApplicationDocument = async (documentUrl, bucket) => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error('Please sign in again.');
+      const isObjectPath = bucket && typeof documentUrl === 'string' && !/^https?:\\/\\//i.test(documentUrl);
+      const requestBody = isObjectPath ? { bucket, path: documentUrl } : { documentUrl };
       const response = await fetch('/api/admin/document-url', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({ documentUrl })
+        body: JSON.stringify(requestBody)
       });
       const result = await response.json();
       if (!response.ok || !result.signedUrl) throw new Error(result.error || 'Document unavailable.');
@@ -2138,7 +2140,7 @@ export default function AdminDashboard() {
                           </div>
                           <div className="flex flex-col gap-2">
                             {participant.payment_proof_url && (
-                              <button onClick={() => window.open(participant.payment_proof_url, '_blank')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
+                              <button onClick={() => openApplicationDocument(participant.payment_proof_url, 'payment-proofs')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
                             )}
                             <button
                               onClick={() => openSeatView(participant, 'merkato')}
@@ -2226,7 +2228,7 @@ export default function AdminDashboard() {
                             </div>
                             <div className="flex flex-col gap-2">
                               {participant.payment_proof_url && (
-                                <button onClick={() => window.open(participant.payment_proof_url, '_blank')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
+                                <button onClick={() => openApplicationDocument(participant.payment_proof_url, 'payment-proofs')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
                               )}
                               <button
                                 onClick={() => openSeatView(participant, 'city')}
@@ -2326,7 +2328,7 @@ export default function AdminDashboard() {
                         </div>
                         <div className="flex flex-col gap-2">
                           {participant.payment_proof_url && (
-                            <button onClick={() => window.open(participant.payment_proof_url, '_blank')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
+                            <button onClick={() => openApplicationDocument(participant.payment_proof_url, 'payment-proofs')} className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">📸 View Proof</button>
                           )}
                           {participant.payment_status === 'pending_verification' && (
                             <div className="flex gap-2">
