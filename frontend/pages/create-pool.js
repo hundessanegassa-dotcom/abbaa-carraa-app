@@ -34,6 +34,7 @@ export default function CreatePool() {
     winner_prizes_text: '',
     winner_cash_values_text: '',
     prize_description: '',
+    creator_commission_rate: '0',
     end_date: ''
   });
 
@@ -191,9 +192,10 @@ export default function CreatePool() {
 
   const targetAmount = parseFloat(formData.target_amount) || 0;
   const isAdmin = profile?.user_type === 'admin';
-  const commission = targetAmount > 0 ? calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type) : null;
+  const commissionRate = isAdmin ? 20 : Math.min(100, Math.max(0, Number(formData.creator_commission_rate) || 0));
+  const commission = targetAmount > 0 ? calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type, commissionRate) : null;
   const seatPlan = targetAmount > 0 && parseFloat(formData.contribution_amount) > 0
-    ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount))
+    ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount), commissionRate)
     : { seats: 0, totalCollection: 0, requiredCollection: 0, overage: 0 };
   const totalCollection = seatPlan.totalCollection;
   const numberOfSeats = seatPlan.seats;
@@ -295,6 +297,27 @@ export default function CreatePool() {
                 )}
               </div>
             </div>
+
+            {!isAdmin && (
+              <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+                <label className="block text-sm font-semibold text-gray-800 mb-1">
+                  Your optional shop commission (%)
+                </label>
+                <input
+                  type="number"
+                  name="creator_commission_rate"
+                  value={formData.creator_commission_rate}
+                  onChange={handleChange}
+                  min="0"
+                  max="100"
+                  step="0.5"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                />
+                <p className="text-xs text-gray-600 mt-1">
+                  Set 0 if you do not add a shop commission. The separate 2% platform fee is due when accumulated collection reaches your shop threshold.
+                </p>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -404,13 +427,20 @@ export default function CreatePool() {
                     <span className="font-bold text-green-600">ETB {targetAmount.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Gross commission (20%):</span>
+                    <span>{isAdmin ? 'Gross commission (20%):' : `Shop commission (${commissionRate}%):`}</span>
                     <span className="font-bold text-yellow-600">ETB {commission?.grossCommission.toLocaleString() || '0'}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Charity (2% of commission):</span>
-                    <span className="font-bold text-blue-600">ETB {commission?.charityContribution.toLocaleString() || '0'}</span>
-                  </div>
+                  {isAdmin ? (
+                    <div className="flex justify-between">
+                      <span>Charity (2% of commission):</span>
+                      <span className="font-bold text-blue-600">ETB {commission?.charityContribution.toLocaleString() || '0'}</span>
+                    </div>
+                  ) : (
+                    <div className="flex justify-between">
+                      <span>Platform fee (2% after threshold):</span>
+                      <span className="font-bold text-blue-600">ETB {profile?.fee_collection_threshold_amount?.toLocaleString() || '100,000'} threshold</span>
+                    </div>
+                  )}
                   <div className="border-t pt-2 mt-2">
                     <div className="flex justify-between">
                       <span className="font-semibold">Total to collect:</span>
@@ -418,7 +448,9 @@ export default function CreatePool() {
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. Charity is funded from commission, not the winner's prize. Eligible referral earnings are calculated separately from verified contributions.</p>
+                <p className="text-xs text-gray-500 mt-2">{isAdmin
+                  ? 'Winner receives the full advertised prize. Charity is funded from the admin commission, not the winner’s prize.'
+                  : 'Your optional shop commission is added above the winner’s prize. The 2% platform fee is assessed separately after your accumulated collection reaches the threshold.'} Eligible referral earnings are calculated separately from verified contributions.</p>
                 <p className="text-xs text-gray-500 mt-1">Required pool collection: ETB {(commission?.totalCollection || 0).toLocaleString()} before seat-rounding; seat plan: ETB {totalCollection.toLocaleString()} ({seatPlan.overage.toLocaleString()} ETB rounding difference).</p>
               </div>
             )}
