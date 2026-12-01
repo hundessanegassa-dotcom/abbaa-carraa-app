@@ -673,6 +673,16 @@ SET agent_id=a.id
 FROM public.agents a
 WHERE c.user_id=a.user_id AND c.agent_id IS NULL
   AND COALESCE(c.role,c.commission_type)='agent';
+UPDATE public.commissions c
+SET vendor_id=v.id
+FROM public.vendors v
+WHERE c.user_id=v.user_id AND c.vendor_id IS NULL
+  AND COALESCE(c.role,c.commission_type)='vendor';
+UPDATE public.commissions c
+SET organization_id=o.id
+FROM public.organizations o
+WHERE c.user_id=o.user_id AND c.organization_id IS NULL
+  AND COALESCE(c.role,c.commission_type)='organization';
 
 CREATE OR REPLACE FUNCTION public.ensure_agent_referral_code()
 RETURNS trigger
