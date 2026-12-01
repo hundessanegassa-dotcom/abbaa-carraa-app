@@ -437,7 +437,8 @@ export default function AdminDashboard() {
         { data: orgsData },
         { data: pools },
         { data: contributions },
-        { data: commissions }
+        { data: commissions },
+        { data: platformFeesData }
       ] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('agents').select('*').eq('is_approved', true),
@@ -452,7 +453,7 @@ export default function AdminDashboard() {
       const total_volume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
       const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
       const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
-      const completedAdminPools = (poolsData || []).filter(p =>
+      const completedAdminPools = (pools || []).filter(p =>
         Number(p.admin_commission_rate || 0) > 0 &&
         (p.status === 'completed' || p.lifecycle_status === 'completed')
       );
