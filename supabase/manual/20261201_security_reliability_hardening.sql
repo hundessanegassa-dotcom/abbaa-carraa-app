@@ -698,6 +698,135 @@ FOR UPDATE TO authenticated
 USING (public.is_admin((SELECT auth.uid())))
 WITH CHECK (public.is_admin((SELECT auth.uid())));
 
+-- Payment-proof metadata is private. No transaction reference is required;
+-- the user submits a screenshot and selects bank transfer or TeleBirr.
+ALTER TABLE public.regular_pool_participants
+  ADD COLUMN IF NOT EXISTS payment_method text;
+ALTER TABLE public.city_vip_participants
+  ADD COLUMN IF NOT EXISTS payment_method text;
+ALTER TABLE public.merkato_vip_participants
+  ADD COLUMN IF NOT EXISTS payment_method text;
+
+CREATE OR REPLACE FUNCTION public.submit_manual_pool_payment_proof(
+  p_program_type text,
+  p_participant_id uuid,
+  p_user_id uuid,
+  p_payment_method text,
+  p_reference text,
+  p_proof_url text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $payment$
+DECLARE
+  v_rows integer := 0;
+  v_message text;
+BEGIN
+  IF p_program_type NOT IN ('regular','city','merkato')
+     OR p_user_id IS NULL
+     OR p_participant_id IS NULL
+     OR p_payment_method NOT IN ('telebirr','bank_transfer')
+     OR p_proof_url IS NULL
+     OR length(p_proof_url) > 1000 THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Invalid payment proof submission');
+  END IF;
+
+  IF p_program_type = 'regular' THEN
+    UPDATE public.regular_pool_participants
+    SET payment_status = 'pending_verification',
+        payment_method = p_payment_method,
+        payment_proof_url = p_proof_url,
+        payment_submitted_at = NOW()
+    WHERE id = p_participant_id
+      AND user_id = p_user_id
+      AND payment_status IN ('pending','rejected');
+  ELSIF p_program_type = 'city' THEN
+    UPDATE public.city_vip_participants
+    SET payment_status = 'pending_verification',
+        payment_method = p_payment_method,
+        payment_proof_url = p_proof_url,
+        payment_submitted_at = NOW()
+    WHERE id = p_participant_id
+      AND user_id = p_user_id
+      AND payment_status IN ('pending','rejected');
+  ELSE
+    UPDATE public.merkato_vip_participants
+    SET payment_status = 'pending_verification',
+        payment_method = p_payment_method,
+        payment_proof_url = p_proof_url,
+        payment_submitted_at = NOW()
+    WHERE id = p_participant_id
+      AND user_id = p_user_id
+      AND payment_status IN ('pending','rejected');
+  END IF;
+
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN
+    RETURN jsonb_build_object('success', false, 'error', 'Participation not found, not owned by this account, or payment is not awaiting proof');
+  END IF;
+
+  IF p_program_type = 'regular' THEN
+    SELECT COALESCE(user_name,'A participant') || ' submitted payment proof for ' ||
+      COALESCE(pool_name,'a regular pool') || '. Amount: ETB ' || contribution_amount::text
+    INTO v_message FROM public.regular_pool_participants WHERE id=p_participant_id;
+  ELSIF p_program_type = 'city' THEN
+    SELECT COALESCE(user_name,'A participant') || ' submitted payment proof for ' ||
+      COALESCE(city,'a city') || ' City VIP. Amount: ETB ' || contribution_amount::text
+    INTO v_message FROM public.city_vip_participants WHERE id=p_participant_id;
+  ELSE
+    SELECT COALESCE(user_name,'A participant') || ' submitted payment proof for Merkato VIP. Amount: ETB ' ||
+      contribution_amount::text
+    INTO v_message FROM public.merkato_vip_participants WHERE id=p_participant_id;
+  END IF;
+
+  INSERT INTO public.admin_notifications(type,title,message,reference_id)
+  VALUES ('payment_pending','Payment proof awaiting verification',v_message,p_participant_id);
+
+  RETURN jsonb_build_object('success', true);
+END;
+$payment$;
+
+REVOKE ALL ON FUNCTION public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_manual_pool_payment_proof(text,uuid,uuid,text,text,text)
+TO service_role;
+
+-- Payment screenshots must not be publicly readable or globally writable.
+UPDATE storage.buckets SET public = false WHERE id = 'payment-proofs';
+
+DROP POLICY IF EXISTS "Allow authenticated users to upload payment proofs" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated users upload payment proofs" ON storage.objects;
+DROP POLICY IF EXISTS "Allow public to view payment proofs" ON storage.objects;
+DROP POLICY IF EXISTS "Payment proofs are readable" ON storage.objects;
+DROP POLICY IF EXISTS "Allow users to update their own uploads" ON storage.objects;
+DROP POLICY IF EXISTS "Allow users to view their own uploads" ON storage.objects;
+DROP POLICY IF EXISTS "Public storage access" ON storage.objects;
+DROP POLICY IF EXISTS "Public storage delete" ON storage.objects;
+DROP POLICY IF EXISTS "Public storage update" ON storage.objects;
+DROP POLICY IF EXISTS "Public storage upload" ON storage.objects;
+DROP POLICY IF EXISTS "payment_proofs_insert" ON storage.objects;
+DROP POLICY IF EXISTS "payment_proofs_select_admin" ON storage.objects;
+DROP POLICY IF EXISTS "payment_proofs_select_owner" ON storage.objects;
+
+CREATE POLICY payment_proofs_upload_own ON storage.objects
+FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'payment-proofs'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
+
+CREATE POLICY payment_proofs_select_owner_admin ON storage.objects
+FOR SELECT TO authenticated
+USING (
+  bucket_id = 'payment-proofs'
+  AND (
+    (storage.foldername(name))[1] = (SELECT auth.uid())::text
+    OR public.is_admin((SELECT auth.uid()))
+  )
+);
+
 -- ---------------------------------------------------------------------------
 -- 3. Harden callable helper functions and remove unsafe public RPCs.
 -- ---------------------------------------------------------------------------
