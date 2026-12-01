@@ -228,16 +228,16 @@ export default function BecomeAgent() {
           email: formData.email,
           phone: formData.phone,
           program_type: formData.program_type,
+          business_type: formData.program_type,
           city_code: formData.city_code || null,
           city_name: cityInfo?.name || null,
+          city: cityInfo?.name || formData.city_code || null,
           business_name: formData.business_name,
           business_address: formData.business_address,
           tin_number: formData.tin_number,
           digital_id_url: digitalIdUrl,
           business_license_url: businessLicenseUrl,
           referral_code: referralCode,
-          is_approved: false,
-          status: 'pending',
           created_at: new Date().toISOString()
         });
       
