@@ -138,7 +138,15 @@ BEGIN
   WHERE pc.user_id = v_pool.created_by
   LIMIT 1;
   -- Admin-owned pools retain their separate 20% commission rules.
-  IF NOT FOUND THEN RETURN NEW; END IF;
+  IF NOT FOUND OR EXISTS (
+    SELECT 1 FROM public.admins a
+    WHERE a.user_id = v_pool.created_by AND a.is_active = true
+  ) OR EXISTS (
+    SELECT 1 FROM public.profiles pr
+    WHERE pr.id = v_pool.created_by AND pr.role = 'admin'
+  ) THEN
+    RETURN NEW;
+  END IF;
 
   v_threshold_amount := COALESCE(NULLIF(v_creator.fee_collection_threshold_amount, 0), 100000);
 
@@ -1544,6 +1552,25 @@ REVOKE ALL ON FUNCTION public.prevent_pool_control_tampering() FROM PUBLIC, anon
 REVOKE ALL ON FUNCTION public.increment_wins(uuid) FROM PUBLIC, anon, authenticated;
 
 -- Trigger/maintenance functions are not public RPC endpoints.
+CREATE OR REPLACE FUNCTION public.auto_create_pool_creator()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $autocreator$
+BEGIN
+  -- Only explicitly registered creator accounts receive a placeholder.
+  -- Ordinary individual users apply through the creator form.
+  IF lower(COALESCE(NEW.raw_user_meta_data->>'role','')) IN ('creator','pool_creator')
+     OR lower(COALESCE(NEW.raw_user_meta_data->>'user_type','')) IN ('creator','pool_creator') THEN
+    INSERT INTO public.pool_creators(user_id,business_name,email)
+    VALUES (NEW.id,NEW.raw_user_meta_data->>'full_name',NEW.email)
+    ON CONFLICT (user_id) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END;
+$autocreator$;
+
 REVOKE ALL ON FUNCTION public.auto_create_pool_creator() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rls_auto_enable() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.check_fee_collection_threshold() FROM PUBLIC, anon, authenticated;
