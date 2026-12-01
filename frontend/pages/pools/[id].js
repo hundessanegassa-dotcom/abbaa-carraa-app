@@ -330,7 +330,7 @@ export default function PoolDetails() {
         body: JSON.stringify({
           programType: 'regular',
           participantId,
-          paymentMethod: paymentMethod === 'cbe' ? 'bank_transfer' : 'telebirr',
+          paymentMethod,
           proofPath: fileName
         })
       });
@@ -482,7 +482,7 @@ export default function PoolDetails() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Payment method</label>
                   <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-lg px-3 py-2 mb-3">
                     <option value="telebirr">TeleBirr</option>
-                    <option value="cbe">CBE Bank Transfer</option>
+                    <option value="bank_transfer">Bank transfer</option>
                   </select>
 
                   
