@@ -39,6 +39,7 @@ export default function PoolListings({
     featured: 0
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const [language, setLanguage] = useState('am');
   const observerRef = useRef(null);
   const lastElementRef = useRef(null);
@@ -103,7 +104,7 @@ export default function PoolListings({
         if (queryError) throw queryError;
         if (cancelled) return;
 
-        setPools(data || []);
+        setPools(showPagination || isFirstPage ? (data || []) : previous => [...previous, ...(data || [])]);
         setTotalPools(count || 0);
         setTotalPages(Math.ceil((count || 0) / itemsPerPage));
 
@@ -144,13 +145,13 @@ export default function PoolListings({
     fetchPools();
     return () => { cancelled = true; };
   }, [
-    autoLoad, currentPage, itemsPerPage, featuredFirst, sortBy,
+    autoLoad, currentPage, itemsPerPage, featuredFirst, sortBy, refreshTick,
     selectedCategory, selectedCity, selectedStatus, searchQuery, showStats, language
   ]);
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined' || loadingMore) return;
+    if (showPagination || typeof IntersectionObserver === 'undefined' || loadingMore) return;
     const node = lastElementRef.current;
     if (!node) return;
 
@@ -165,14 +166,8 @@ export default function PoolListings({
     observer.observe(node);
     observerRef.current = observer;
     return () => observer.disconnect();
-  }, [currentPage, totalPages, loadingMore, pools.length]);
+  }, [currentPage, totalPages, loadingMore, pools.length, showPagination]);
 
-
-  const loadMorePools = () => {
-    if (currentPage < totalPages && !loadingMore) {
-      setCurrentPage(prev => prev + 1);
-    }
-  };
 
   const handleFilterChange = (newFilters) => {
     setSelectedCategory(newFilters.category || 'all');
@@ -192,7 +187,7 @@ export default function PoolListings({
     setIsRefreshing(true);
     setCurrentPage(1);
     setError(null);
-    setIsRefreshing(true);
+    setRefreshTick(value => value + 1);
     setTimeout(() => setIsRefreshing(false), 1000);
   };
 
@@ -283,7 +278,7 @@ export default function PoolListings({
       {showFilters && (
         <PoolFilters
           onFilterChange={handleFilterChange}
-          initialFilters={filters}
+          initialFilters={initialFilters}
           show3D={true}
           autoRotate={true}
           showSearch={true}
