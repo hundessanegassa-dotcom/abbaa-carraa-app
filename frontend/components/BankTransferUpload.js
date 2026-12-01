@@ -190,11 +190,7 @@ export default function BankTransferUpload({
     
     if (error) throw error;
     
-    const { data: { publicUrl } } = supabase.storage
-      .from('payment-proofs')
-      .getPublicUrl(filePath);
-    
-    return { publicUrl, path: filePath };
+    return { path: filePath };
   };
 
 
@@ -221,7 +217,7 @@ export default function BankTransferUpload({
     try {
       toast.loading('Uploading screenshot...', { id: 'upload' });
       const uploadResult = await uploadFile(file, user.id);
-      const imageUrl = uploadResult.publicUrl;
+      const imageUrl = uploadResult.path;
       toast.success('Screenshot uploaded!', { id: 'upload' });
 
       const paymentSubmission = {
