@@ -463,7 +463,7 @@ CREATE OR REPLACE FUNCTION public.prevent_pool_control_tampering()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, public
-AS $
+AS $func$
 BEGIN
   IF NOT public.is_admin((SELECT auth.uid())) AND
      current_setting('app.pool_aggregate_update', true) IS DISTINCT FROM 'on' AND (
@@ -479,7 +479,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$func$;
 
 CREATE TRIGGER protect_pool_control_fields
 BEFORE UPDATE ON public.pools
@@ -558,7 +558,7 @@ CREATE OR REPLACE FUNCTION public.prevent_partner_privilege_escalation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, public
-AS $
+AS $func$
 BEGIN
   IF NOT public.is_admin((SELECT auth.uid())) THEN
     IF TG_TABLE_NAME = 'pool_creators' AND (
@@ -596,7 +596,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$func$;
 
 CREATE TRIGGER protect_pool_creator_privileges
 BEFORE UPDATE ON public.pool_creators
