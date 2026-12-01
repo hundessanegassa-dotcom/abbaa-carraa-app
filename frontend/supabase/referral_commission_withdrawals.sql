@@ -273,7 +273,7 @@ declare
   v_take numeric;
 begin
   if p_user_id is null or p_amount is null or p_amount < 100
-     or p_payment_method not in ('telebirr','bank_transfer')
+     or p_payment_method is null or p_payment_method not in ('telebirr','bank_transfer')
      or (p_payment_method = 'bank_transfer' and coalesce(trim(p_account_number), '') = '')
      or (p_payment_method = 'telebirr' and coalesce(trim(p_account_phone), '') = '') then
     raise exception 'Invalid withdrawal request';
@@ -384,7 +384,7 @@ declare
   v_withdrawal public.withdrawals%rowtype;
   v_agent public.agents%rowtype;
 begin
-  if p_admin_id is null or not exists (
+  if p_admin_id is null or p_approved is null or not exists (
     select 1 from public.admins where user_id = p_admin_id and is_active is true
   ) then
     raise exception 'Administrator authorization required';
