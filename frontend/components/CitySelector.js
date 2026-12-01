@@ -188,15 +188,15 @@ export default function SeatSelector({
         data = d;
       } else if (poolId) {
         const { data: d } = await supabase
-          .from('pool_seats')
-          .select('seat_number, status, reserved_by')
+          .from('pool_seat_inventory')
+          .select('seat_number, status, is_reserved_by_current_user')
           .eq('pool_id', poolId);
         
         const takenSeats = (d || [])
           .filter(seat => seat.status === 'taken')
           .map(seat => seat.seat_number);
         const reservedByOthers = (d || [])
-          .filter(seat => seat.status === 'reserved' && seat.reserved_by !== currentUser?.id)
+          .filter(seat => seat.status === 'reserved' && !seat.is_reserved_by_current_user)
           .map(seat => seat.seat_number);
         const allBooked = [...new Set([...takenSeats, ...reservedByOthers])];
         
@@ -232,10 +232,10 @@ export default function SeatSelector({
     try {
       if (poolId) {
         const { data, error } = await supabase
-          .from('pool_seats')
+          .from('pool_seat_inventory')
           .select('seat_number, reserved_until')
           .eq('pool_id', poolId)
-          .eq('reserved_by', currentUser.id)
+          .eq('is_reserved_by_current_user', true)
           .eq('status', 'reserved')
           .gte('reserved_until', new Date().toISOString());
         
