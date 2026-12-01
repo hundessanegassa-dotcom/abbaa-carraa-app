@@ -5,6 +5,6 @@ export default async function handler(req, res) {
   }
 
   return res.status(410).json({
-    error: 'Chapa checkout is temporarily unavailable. Please pay using TeleBirr or CBE bank transfer, then submit your payment screenshot for administrator verification.'
+    error: 'Chapa checkout is temporarily unavailable. Please pay using bank transfer or Telebirr, then submit your payment screenshot for administrator verification.'
   });
 }
