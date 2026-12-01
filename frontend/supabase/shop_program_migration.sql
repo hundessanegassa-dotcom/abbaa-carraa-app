@@ -381,8 +381,15 @@ begin
   if v_reserved <> v_count then raise exception 'One or more shop seats are no longer available'; end if;
 
   insert into public.shop_participants(shop_id, user_id, status)
-  values (p_shop_id, p_user_id, 'active')
-  on conflict (shop_id, user_id) do nothing;
+  values (p_shop_id, p_user_id, 'pending_payment')
+  on conflict (shop_id, user_id) do update
+  set status = case
+    when exists (
+      select 1 from public.shop_tickets t
+      where t.shop_id = p_shop_id and t.user_id = p_user_id and t.payment_status = 'verified'
+    ) then 'active'
+    else 'pending_payment'
+  end;
 
   foreach v_seat in array p_seat_numbers loop
     v_ticket_number := 'SHOP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,14));
@@ -530,6 +537,29 @@ begin
       where shop_id = p_shop_id and seat_number = v_ticket.seat_number;
     end if;
   end loop;
+
+  update public.shop_participants sp
+  set status = case
+    when exists (
+      select 1 from public.shop_tickets t
+      where t.shop_id = p_shop_id and t.user_id = sp.user_id and t.payment_status = 'verified'
+    ) then 'active'
+    when exists (
+      select 1 from public.shop_tickets t
+      where t.shop_id = p_shop_id and t.user_id = sp.user_id
+        and t.payment_status = 'pending' and t.status in ('reserved','pending_payment')
+    ) then 'pending_payment'
+    else 'rejected'
+  end
+  where sp.shop_id = p_shop_id
+    and sp.user_id in (select distinct user_id from public.shop_tickets where id = any(p_ticket_ids));
+
+  update public.shops
+  set total_participants = (
+    select count(distinct user_id) from public.shop_tickets
+    where shop_id = p_shop_id and payment_status = 'verified'
+  )
+  where id = p_shop_id;
 
   return jsonb_build_object('success', true, 'status', case when p_approved then 'verified' else 'rejected' end);
 end;
