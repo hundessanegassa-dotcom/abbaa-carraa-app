@@ -2,10 +2,19 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../../../lib/supabaseA
 
 const PRIVATE_BUCKETS = new Set([
   'agent-documents', 'digital-ids', 'applications', 'registration-docs',
-  'vendor-documents', 'vendor-ids', 'vendor-licenses', 'verification-docs'
+  'vendor-documents', 'vendor-ids', 'vendor-licenses', 'verification-docs', 'payment-proofs'
 ]);
 
-function extractObject(input) {
+function extractObject(input, bucketInput, pathInput) {
+  if (bucketInput !== undefined || pathInput !== undefined) {
+    if (typeof bucketInput !== 'string' || !PRIVATE_BUCKETS.has(bucketInput) ||
+        typeof pathInput !== 'string' || pathInput.length > 500 ||
+        pathInput.includes('..') || pathInput.includes(String.fromCharCode(92))) return null;
+    const segments = pathInput.split('/');
+    if (segments.length < 2 || !/^[0-9a-f-]{36}$/i.test(segments[0]) ||
+        segments.some(part => !part || part === '.' || part === '..')) return null;
+    return { bucket: bucketInput, path: pathInput };
+  }
   if (typeof input !== 'string' || input.length > 4096) return null;
   try {
     const url = new URL(input);
@@ -44,7 +53,7 @@ export default async function handler(req, res) {
   if (authError || !authData?.user) return res.status(401).json({ error: 'Invalid session' });
 
   const userId = authData.user.id;
-  const object = extractObject(req.body?.documentUrl);
+  const object = extractObject(req.body?.documentUrl, req.body?.bucket, req.body?.path);
   if (!object) return res.status(400).json({ error: 'Unsupported document reference' });
 
   const { data: storedObject, error: objectError } = await supabaseAdmin
