@@ -578,9 +578,8 @@ declare
   v_amount numeric;
   v_updated integer;
 begin
-  if p_admin_id is null or not (
-    exists (select 1 from public.admins where user_id = p_admin_id and is_active = true)
-    or exists (select 1 from public.profiles where id = p_admin_id and (role = 'admin' or user_type = 'admin'))
+  if p_admin_id is null or not exists (
+    select 1 from public.admins where user_id = p_admin_id and is_active = true
   ) then
     raise exception 'Administrator authorization required';
   end if;
