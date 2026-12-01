@@ -136,6 +136,27 @@ export default function AdminDashboard() {
   // Document viewer modal
   const [viewingDocument, setViewingDocument] = useState(null);
   const [showDocumentModal, setShowDocumentModal] = useState(false);
+  const openApplicationDocument = async (documentUrl) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again.');
+      const response = await fetch('/api/admin/document-url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ documentUrl })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.signedUrl) throw new Error(result.error || 'Document unavailable.');
+      setViewingDocument(result.signedUrl);
+      setShowDocumentModal(true);
+    } catch (error) {
+      toast.error(error.message || 'Unable to open document.');
+    }
+  };
+
 
   const tierConfig = {
     daily: { name: 'Daily Millionaire', contribution: 500, prize: 1000000, frequency: 'daily', winnerCount: 1, icon: '⭐', slogan: 'Make ONE participant a MILLIONAIRE Today!' },
