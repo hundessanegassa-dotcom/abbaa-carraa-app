@@ -11,7 +11,7 @@ function validProofPath(programType, userId, participantId, proofPath) {
       proofPath.startsWith('/') || proofPath.includes('..') ||
       proofPath.includes('\\')) return false;
   if (programType === 'regular') return proofPath.startsWith(userId + '/');
-  if (programType === 'city') return proofPath.startsWith('city-payments/' + userId + '/');
+  if (programType === 'city') return proofPath.startsWith(userId + '/');
   return proofPath.startsWith(userId + '/') ||
     proofPath.startsWith('merkato-payments/' + participantId + '/') ||
     proofPath.startsWith('bank-transfers/' + userId + '_');
@@ -42,6 +42,12 @@ export default async function handler(req, res) {
       }
       const participant = await getOwnedParticipant(admin, programType, participantId, user.id);
       if (!participant) return res.status(404).json({ error: 'Participation record not found' });
+      if (participant.payment_proof_url) {
+        const { data: signed, error: signedError } = await admin.storage
+          .from('payment-proofs').createSignedUrl(participant.payment_proof_url, 3600);
+        if (signedError) throw signedError;
+        participant.payment_proof_url = signed.signedUrl;
+      }
       return res.status(200).json({ participant });
     }
 
@@ -65,14 +71,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Payment screenshot was not found in your upload' });
     }
 
-    const { data: publicData } = admin.storage.from('payment-proofs').getPublicUrl(proofPath);
     const { data, error } = await admin.rpc('submit_manual_pool_payment_proof', {
       p_program_type: programType,
       p_participant_id: participantId,
       p_user_id: user.id,
       p_payment_method: paymentMethod,
       p_reference: reference || null,
-      p_proof_url: publicData.publicUrl
+      p_proof_url: proofPath
     });
     if (error) {
       const message = String(error.message || '');
@@ -83,6 +88,12 @@ export default async function handler(req, res) {
     }
     if (!data?.success) return res.status(409).json({ error: data?.error || 'Payment proof could not be submitted' });
     const participant = await getOwnedParticipant(admin, programType, participantId, user.id);
+    if (participant?.payment_proof_url) {
+      const { data: signed, error: signedError } = await admin.storage
+        .from('payment-proofs').createSignedUrl(participant.payment_proof_url, 3600);
+      if (signedError) throw signedError;
+      participant.payment_proof_url = signed.signedUrl;
+    }
     return res.status(200).json({ success: true, payment_status: 'pending_verification', participant });
   } catch (error) {
     console.error('Manual payment proof request failed:', error);
