@@ -16,6 +16,7 @@ alter table public.city_vip_participants
   add column if not exists verified_by uuid references auth.users(id);
 
 alter table public.merkato_vip_participants
+  add column if not exists pool_id uuid references public.merkato_vip_pools(id),
   add column if not exists payment_method text,
   add column if not exists verified_at timestamptz,
   add column if not exists verified_by uuid references auth.users(id);
@@ -33,40 +34,45 @@ create index if not exists city_vip_participants_city_tier_status_idx
   on public.city_vip_participants(city, tier, payment_status);
 create index if not exists merkato_vip_participants_tier_status_idx
   on public.merkato_vip_participants(tier, payment_status);
+create index if not exists merkato_vip_participants_pool_id_idx
+  on public.merkato_vip_participants(pool_id);
 
 -- Idempotently provision the three Merkato VIP seat inventories.
-create or replace function public.ensure_merkato_vip_seat_inventory(p_pool_type text)
+create or replace function public.ensure_merkato_vip_seat_inventory(p_pool_id uuid)
 returns integer
 language plpgsql
 security definer
 set search_path = pg_catalog, public
 as $function$
 declare
-  v_total_seats integer;
-  v_status text;
+  v_pool public.merkato_vip_pools%rowtype;
   v_inserted integer := 0;
+  v_seat_pool_id text;
 begin
-  if p_pool_type not in ('daily','weekly','monthly') then
-    raise exception 'Invalid Merkato VIP period';
+  if p_pool_id is null then
+    raise exception 'Merkato pool ID is required';
   end if;
 
-  select total_seats, status
-    into v_total_seats, v_status
+  select * into v_pool
   from public.merkato_vip_pools
-  where tier = p_pool_type
+  where id = p_pool_id
   for update;
 
-  if not found or v_status <> 'active' then
+  if not found or v_pool.status <> 'active' then
     raise exception 'Merkato pool is not configured or active';
   end if;
 
-  if v_total_seats is null or v_total_seats < 1 or v_total_seats > 10000 then
+  if v_pool.tier not in ('daily','weekly','monthly')
+     or v_pool.total_seats is null or v_pool.total_seats < 1
+     or v_pool.total_seats > 10000 then
     raise exception 'Invalid seat count for Merkato pool';
   end if;
 
+  v_seat_pool_id := 'merkato_' || v_pool.tier || '_' || v_pool.id::text;
+
   insert into public.merkato_vip_seats(pool_id, seat_number, status)
-  select 'merkato_' || p_pool_type, n, 'available'
-  from generate_series(1, v_total_seats) as n
+  select v_seat_pool_id, n, 'available'
+  from generate_series(1, v_pool.total_seats) as n
   on conflict (pool_id, seat_number) do nothing;
 
   get diagnostics v_inserted = row_count;
@@ -192,6 +198,7 @@ $function$;
 
 -- Atomically reserve Merkato VIP seats and create the participant record.
 create or replace function public.reserve_merkato_vip_seats(
+  p_pool_id uuid,
   p_pool_type text,
   p_user_id uuid,
   p_seat_numbers integer[]
@@ -210,9 +217,9 @@ declare
   v_ticket_number text;
   v_reserved integer;
   v_seat_count integer;
-  v_pool_id text;
+  v_seat_pool_id text;
 begin
-  if p_pool_type not in ('daily','weekly','monthly')
+  if p_pool_id is null or p_pool_type not in ('daily','weekly','monthly')
      or p_user_id is null or p_seat_numbers is null then
     raise exception 'Invalid Merkato VIP reservation request';
   end if;
@@ -226,7 +233,7 @@ begin
 
   select * into v_pool
   from public.merkato_vip_pools
-  where tier = p_pool_type
+  where id = p_pool_id and tier = p_pool_type
   for update;
 
   if not found or v_pool.status <> 'active' then
@@ -238,8 +245,8 @@ begin
     raise exception 'One or more Merkato seats are not available';
   end if;
 
-  perform public.ensure_merkato_vip_seat_inventory(p_pool_type);
-  v_pool_id := 'merkato_' || p_pool_type;
+  perform public.ensure_merkato_vip_seat_inventory(p_pool_id);
+  v_seat_pool_id := 'merkato_' || p_pool_type || '_' || p_pool_id::text;
 
   select email, full_name into v_email, v_full_name
   from public.profiles where id = p_user_id;
@@ -253,7 +260,7 @@ begin
       reserved_by = null,
       reserved_at = null,
       reserved_until = null
-  where pool_id = v_pool_id
+  where pool_id = v_seat_pool_id
     and status = 'reserved'
     and reserved_until is not null
     and reserved_until <= now();
@@ -265,7 +272,7 @@ begin
       reserved_at = now(),
       reserved_until = now() + interval '10 minutes',
       updated_at = now()
-  where pool_id = v_pool_id
+  where pool_id = v_seat_pool_id
     and seat_number = any(p_seat_numbers)
     and (
       status = 'available'
@@ -282,12 +289,12 @@ begin
   v_ticket_number := 'MRK-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 14));
 
   insert into public.merkato_vip_participants(
-    user_id, user_email, user_name, tier, seat_numbers,
+    user_id, user_email, user_name, pool_id, tier, seat_numbers,
     contribution_amount, prize_amount, payment_status, ticket_number, status
   )
   values (
     p_user_id, v_email, coalesce(v_full_name, split_part(v_email, '@', 1)),
-    p_pool_type, p_seat_numbers, v_amount, v_pool.prize_amount,
+    p_pool_id, p_pool_type, p_seat_numbers, v_amount, v_pool.prize_amount,
     'pending', v_ticket_number, 'active'
   )
   returning id into v_participant_id;
@@ -443,6 +450,7 @@ declare
   v_seats integer[];
   v_city text;
   v_tier text;
+  v_merkato_pool_id uuid;
   v_city_pool_id text;
   v_reserved integer;
 begin
@@ -465,7 +473,7 @@ begin
     where id = p_participant_id and user_id = p_user_id
     for update;
   elsif p_program_type = 'merkato' then
-    select payment_status, tier, seat_numbers into v_status, v_tier, v_seats
+    select payment_status, pool_id, tier, seat_numbers into v_status, v_merkato_pool_id, v_tier, v_seats
     from public.merkato_vip_participants
     where id = p_participant_id and user_id = p_user_id
     for update;
@@ -500,7 +508,7 @@ begin
   elsif p_program_type = 'merkato' then
     select count(*) into v_reserved
     from public.merkato_vip_seats
-    where pool_id = 'merkato_' || v_tier
+    where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text
       and seat_number = any(v_seats)
       and reserved_by = p_user_id
       and status = 'reserved'
@@ -509,7 +517,7 @@ begin
       raise exception 'Seat reservation mismatch: please select your seats again';
     end if;
     update public.merkato_vip_seats set reserved_until = null, updated_at = now()
-    where pool_id = 'merkato_' || v_tier and seat_number = any(v_seats) and reserved_by = p_user_id and status = 'reserved';
+    where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text and seat_number = any(v_seats) and reserved_by = p_user_id and status = 'reserved';
 
   elsif p_program_type = 'city' then
     v_city_pool_id := 'city_' || lower(trim(v_city)) || '_' || v_tier;
@@ -571,6 +579,7 @@ declare
   v_user_id uuid;
   v_pool_id uuid;
   v_tier text;
+  v_merkato_pool_id uuid;
   v_city text;
   v_city_pool_id text;
   v_seats integer[];
@@ -597,8 +606,8 @@ begin
     where id = p_participant_id
     for update;
   elsif p_program_type = 'merkato' then
-    select user_id, tier, seat_numbers, payment_status, contribution_amount
-      into v_user_id, v_tier, v_seats, v_status, v_amount
+    select user_id, pool_id, tier, seat_numbers, payment_status, contribution_amount
+      into v_user_id, v_merkato_pool_id, v_tier, v_seats, v_status, v_amount
     from public.merkato_vip_participants
     where id = p_participant_id
     for update;
@@ -649,7 +658,7 @@ begin
       update public.merkato_vip_seats
       set status = 'taken', user_id = v_user_id, reserved_by = null,
           reserved_until = null, reserved_at = null, updated_at = now()
-      where pool_id = 'merkato_' || v_tier and seat_number = any(v_seats)
+      where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text and seat_number = any(v_seats)
         and reserved_by = v_user_id and status = 'reserved';
       get diagnostics v_updated = row_count;
       if v_updated <> cardinality(v_seats) then
@@ -659,12 +668,12 @@ begin
       set total_collected = coalesce(total_collected, 0) + v_amount,
           total_participants = coalesce(total_participants, 0) + 1,
           updated_at = now()
-      where tier = v_tier;
+      where id = v_merkato_pool_id;
     else
       update public.merkato_vip_seats
       set status = 'available', user_id = null, reserved_by = null,
           reserved_until = null, reserved_at = null, updated_at = now()
-      where pool_id = 'merkato_' || v_tier and seat_number = any(v_seats)
+      where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text and seat_number = any(v_seats)
         and reserved_by = v_user_id and status = 'reserved';
     end if;
 
@@ -708,16 +717,16 @@ end;
 $function$;
 
 -- These RPCs are only called by authenticated server routes using the service-role client.
-revoke all on function public.ensure_merkato_vip_seat_inventory(text) from public, anon, authenticated;
+revoke all on function public.ensure_merkato_vip_seat_inventory(uuid) from public, anon, authenticated;
 revoke all on function public.reserve_regular_pool_seats(uuid, uuid, integer[]) from public, anon, authenticated;
-revoke all on function public.reserve_merkato_vip_seats(text, uuid, integer[]) from public, anon, authenticated;
+revoke all on function public.reserve_merkato_vip_seats(uuid, text, uuid, integer[]) from public, anon, authenticated;
 revoke all on function public.reserve_city_vip_seats(text, text, uuid, integer[]) from public, anon, authenticated;
 revoke all on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text, text) from public, anon, authenticated;
 revoke all on function public.verify_manual_pool_payment(text, uuid, uuid, boolean) from public, anon, authenticated;
 
-grant execute on function public.ensure_merkato_vip_seat_inventory(text) to service_role;
+grant execute on function public.ensure_merkato_vip_seat_inventory(uuid) to service_role;
 grant execute on function public.reserve_regular_pool_seats(uuid, uuid, integer[]) to service_role;
-grant execute on function public.reserve_merkato_vip_seats(text, uuid, integer[]) to service_role;
+grant execute on function public.reserve_merkato_vip_seats(uuid, text, uuid, integer[]) to service_role;
 grant execute on function public.reserve_city_vip_seats(text, text, uuid, integer[]) to service_role;
 grant execute on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text, text) to service_role;
 grant execute on function public.verify_manual_pool_payment(text, uuid, uuid, boolean) to service_role;
