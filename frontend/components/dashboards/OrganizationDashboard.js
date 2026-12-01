@@ -141,12 +141,12 @@ export default function OrganizationDashboard() {
     
     const { data: commissions } = await supabase
       .from('commissions')
-      .select('amount, status, net_amount')
+      .select('commission_amount, status')
       .eq('user_id', userId)
       .eq('commission_type', 'organization');
 
-    const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-    const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.net_amount || c.amount || 0), 0) || 0;
+    const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
+    const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
     const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
 
     setStats({
