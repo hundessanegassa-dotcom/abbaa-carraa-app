@@ -295,7 +295,24 @@ export async function deleteImage(imageUrl, bucket = 'pool-images') {
  * @returns {Promise<boolean>} Success status
  */
 export async function deleteCreatorDocument(documentUrl) {
-  return deleteImage(documentUrl, 'creator-documents');
+  if (!documentUrl) return false;
+  try {
+    const url = new URL(documentUrl);
+    const marker = '/storage/v1/object/authenticated/applications/';
+    const index = url.pathname.indexOf(marker);
+    if (index < 0) return false;
+    const filePath = url.pathname.slice(index + marker.length).split('/').map(decodeURIComponent).join('/');
+    if (!filePath || filePath.includes('..')) return false;
+    const { error } = await supabase.storage.from('applications').remove([filePath]);
+    if (error) {
+      console.error('Delete creator document error:', error);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('Delete creator document error:', error);
+    return false;
+  }
 }
 
 // ============================================
