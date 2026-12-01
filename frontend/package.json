@@ -17,13 +17,15 @@
     "tiktok:sync": "node scripts/sync-tiktok-analytics.js",
     "db:migrate": "node scripts/db-migrate.js",
     "error:detect": "node scripts/detect-errors.js",
-    "error:fix": "node scripts/fix-errors.js"
+    "error:fix": "node scripts/fix-errors.js",
+    "audit:prod": "npm audit --omit=dev",
+    "audit:all": "npm audit"
   },
   "dependencies": {
     "@heroicons/react": "^2.0.18",
     "@supabase/supabase-js": "^2.39.0",
     "@tanstack/react-query": "^5.12.2",
-    "axios": "^1.6.2",
+    "axios": "^1.21.1",
     "chart.js": "^4.4.1",
     "date-fns": "^3.0.6",
     "html2canvas": "^1.4.1",
@@ -66,7 +68,7 @@
     "@types/node-cron": "^3.0.11"
   },
   "engines": {
-    "node": ">=20.x"
+    "node": "24.x"
   },
   "optionalDependencies": {
     "@next/swc-linux-x64-gnu": "^14.2.35"
