@@ -16,6 +16,12 @@ ALTER TABLE public.pool_creators
   ADD COLUMN IF NOT EXISTS default_entry_fee numeric,
   ADD COLUMN IF NOT EXISTS default_total_seats integer;
 
+ALTER TABLE public.organizations
+  ADD COLUMN IF NOT EXISTS position text,
+  ADD COLUMN IF NOT EXISTS organization_id_number text,
+  ADD COLUMN IF NOT EXISTS organization_id_url text,
+  ADD COLUMN IF NOT EXISTS reason text;
+
 -- ---------------------------------------------------------------------------
 -- 1. Repair contribution triggers against the LIVE pools schema.
 --    pools has current_amount and created_by; it does not have current_participants,
@@ -241,7 +247,7 @@ GRANT UPDATE (
   full_name, full_name_am, phone, location, address, address_am,
   city, city_am, profile_image, bio, bio_am, birth_date, gender,
   occupation, occupation_am, emergency_contact, emergency_phone,
-  telegram, instagram, twitter, facebook, agreement_accepted, updated_at
+  telegram, instagram, twitter, facebook, user_type, agreement_accepted, updated_at
 ) ON public.profiles TO authenticated;
 
 CREATE POLICY profiles_select_own_or_admin ON public.profiles
@@ -422,16 +428,16 @@ BEGIN
     -- verification, status, and accounting fields retain their safe defaults.
     IF t = 'agents' THEN
       GRANT INSERT (user_id, full_name, email, phone, experience, motivation,
-        digital_id_front_url, digital_id_back_url, city, region, business_name, business_type)
+        digital_id_front_url, digital_id_back_url, city, region, business_name, business_type, created_at)
       ON public.agents TO authenticated;
     ELSIF t = 'vendors' THEN
       GRANT INSERT (user_id, full_name, email, phone, business_name, business_type,
         business_address, address, tin_number, tin, description, id_url,
-        business_license_url, city, region)
+        business_license_url, city, region, created_at)
       ON public.vendors TO authenticated;
     ELSE
       GRANT INSERT (user_id, full_name, email, phone, business_name, organization_name,
-        organization_type, registration_number, registration_document_url, city, region)
+        organization_type, registration_number, registration_document_url, position, organization_id_number, organization_id_url, reason, city, region, created_at)
       ON public.organizations TO authenticated;
     END IF;
     EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())))', t || '_select_owner_admin', t);
