@@ -188,12 +188,19 @@ export default function AgentDashboard() {
 
       setReferrals(formattedReferrals);
 
-      // 6. Calculate stats
-      const totalEarned = commissionsData?.reduce((sum, c) => sum + (c.status === 'paid' ? c.commission_amount : 0), 0) || 0;
-      const pending = commissionsData?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const paid = commissionsData?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
+      // 6. Calculate commission totals and fetch the server-calculated withdrawable balance.
+      const totalEarned = commissionsData?.reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
+      const paid = commissionsData?.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const walletResponse = await fetch('/api/agent/wallet', {
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      const walletResult = await walletResponse.json();
+      if (!walletResponse.ok) throw new Error(walletResult.error || 'Could not load available balance');
+      const pending = Number(walletResult.available_balance || 0);
       const totalCustomers = formattedReferrals.length;
-      const totalContributions = commissionsData?.reduce((sum, c) => sum + c.contribution_amount, 0) || 0;
+      const totalContributions = commissionsData?.reduce((sum, c) => sum + Number(c.contribution_amount || 0), 0) || 0;
 
       setStats({ totalEarned, pending, paid, totalCustomers, totalContributions });
 
@@ -269,30 +276,37 @@ export default function AgentDashboard() {
     }
 
     setSubmitting(true);
-    const { error } = await supabase
-      .from('withdrawals')
-      .insert({
-        agent_id: agentDetails?.id,
-        amount: amount,
-        payment_method: paymentMethod,
-        account_number: paymentMethod === 'telebirr' ? accountInfo.account_phone : accountInfo.account_number,
-        account_name: accountInfo.account_name,
-        account_phone: accountInfo.account_phone,
-        status: 'pending',
-        requested_at: new Date().toISOString()
+    try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/agent/withdrawals/request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          amount,
+          paymentMethod,
+          accountNumber: accountInfo.account_number,
+          accountName: accountInfo.account_name,
+          accountPhone: accountInfo.account_phone
+        })
       });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Withdrawal request failed');
 
-    if (error) {
-      console.error('Withdrawal error:', error);
-      toast.error('Failed to submit withdrawal request. Please try again.');
-    } else {
       toast.success(`Withdrawal request of ${amount.toLocaleString()} ETB submitted!`);
       setWithdrawalAmount('');
       setAccountInfo({ account_number: '', account_name: '', account_phone: '' });
       setShowWithdrawModal(false);
       await loadAgentData(user.id);
+    } catch (error) {
+      console.error('Withdrawal error:', error);
+      toast.error(error.message || 'Failed to submit withdrawal request. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   if (loading) return <LoadingSpinner fullPage message="Loading Agent Dashboard..." />;
