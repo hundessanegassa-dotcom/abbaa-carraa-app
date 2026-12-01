@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
-import ChapaPayment from '../../components/ChapaPayment';
+import ShopManualPayment from '../../components/ShopManualPayment';
 import Head from 'next/head';
 import { getShopByUsername, joinShop } from '../../lib/shop';
 import toast from 'react-hot-toast';
@@ -18,8 +18,7 @@ export default function ShopPage() {
   const [showDrawModal, setShowDrawModal] = useState(false);
   const [seats, setSeats] = useState([]);
   const [selectedSeats, setSelectedSeats] = useState([]);
-  const [feePaymentReference, setFeePaymentReference] = useState('');
-  const [submittingFee, setSubmittingFee] = useState(false);
+  const [showFeePayment, setShowFeePayment] = useState(false);
 
   useEffect(() => {
     if (username) {
@@ -38,7 +37,7 @@ export default function ShopPage() {
     const result = await getShopByUsername(username);
     if (result.success) {
       setShop(result.data);
-      const { data: seatData, error: seatError } = await supabase.from('shop_seats').select('seat_number,status').eq('shop_id', result.data.id).order('seat_number', { ascending: true });
+      const { data: seatData, error: seatError } = await supabase.from('shop_seat_inventory').select('seat_number,status').eq('shop_id', result.data.id).order('seat_number', { ascending: true });
       if (seatError) console.error('Shop seat inventory could not be loaded:', seatError);
       setSeats(seatData || []);
       // Check if user is joined
@@ -75,28 +74,6 @@ export default function ShopPage() {
       toast.success('Successfully joined the shop!');
     } else {
       toast.error(result.error || 'Failed to join shop');
-    }
-  };
-
-  const submitShopFeeReference = async () => {
-    if (!shop?.id || !feePaymentReference.trim()) return;
-    setSubmittingFee(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('Sign in again to submit payment');
-      const response = await fetch('/api/shops/fee-payment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-        body: JSON.stringify({ shopId: shop.id, paymentReference: feePaymentReference.trim() })
-      });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || 'Could not submit payment reference');
-      toast.success('Payment reference submitted. Sales remain paused until an admin verifies payment.');
-      setFeePaymentReference('');
-    } catch (error) {
-      toast.error(error.message || 'Payment reference submission failed');
-    } finally {
-      setSubmittingFee(false);
     }
   };
 
@@ -211,11 +188,10 @@ export default function ShopPage() {
                   {user?.id === shop.owner_id && (
                     <div className="mt-3 space-y-2">
                       <p className="font-semibold">Fee due: ETB {Number(shop.platform_fee_amount || 0).toLocaleString()}</p>
-                      <label className="block text-xs font-medium">Payment reference</label>
-                      <input value={feePaymentReference} onChange={e => setFeePaymentReference(e.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm" placeholder="Enter your bank / transfer reference" />
-                      <button type="button" onClick={submitShopFeeReference} disabled={submittingFee || feePaymentReference.trim().length < 3} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                        {submittingFee ? 'Submitting…' : 'Submit payment reference for verification'}
+                      <button type="button" onClick={() => setShowFeePayment(value => !value)} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white">
+                        {showFeePayment ? 'Close payment form' : 'Pay platform fee by bank transfer or Telebirr'}
                       </button>
+                      {showFeePayment && <div className="mt-3"><ShopManualPayment shop={shop} mode="fee" onSuccess={() => { setShowFeePayment(false); loadShop(); }} /></div>}
                       <p className="text-xs">Your payment is not considered complete until Platform Admin verifies it. You can still view records and contact support while sales are paused.</p>
                     </div>
                   )}
@@ -303,7 +279,7 @@ export default function ShopPage() {
                 <div className="mt-4 border-t pt-4">
                   <p className="font-semibold">{selectedSeats.length} seat(s) selected • ETB {(selectedSeats.length * Number(shop.contribution_amount || 0)).toLocaleString()}</p>
                   <div className="mt-3">
-                    {selectedSeats.length > 0 && <ChapaPayment shopId={shop.id} amount={selectedSeats.length * Number(shop.contribution_amount || 0)} seatNumbers={selectedSeats} />}
+                    {selectedSeats.length > 0 && <ShopManualPayment shop={shop} mode="tickets" seatNumbers={selectedSeats} onSuccess={() => { setShowDrawModal(false); setSelectedSeats([]); loadShop(); }} />}
                   </div>
                 </div>
               </div>
