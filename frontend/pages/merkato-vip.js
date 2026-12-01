@@ -338,7 +338,7 @@ export default function MerkatoVIP() {
     
     try {
       const compressedFile = await compressImage(selectedFile);
-      const fileName = `merkato-payments/${participantId}/${Date.now()}.jpg`;
+      const fileName = `${user.id}/merkato_${participantId}_${Date.now()}.jpg`;
       
       const { error: uploadError } = await supabase.storage
         .from('payment-proofs')
