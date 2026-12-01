@@ -136,7 +136,8 @@ export default function PoolFilters({
       const { data, error } = await supabase
         .from('pools')
         .select('city')
-        .not('city', 'is', null);
+        .not('city', 'is', null)
+        .limit(500);
       
       if (error) throw error;
       
