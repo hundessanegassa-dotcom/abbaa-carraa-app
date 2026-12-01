@@ -182,7 +182,7 @@ export default function BankTransferUpload({
       .from('payment-proofs')
       .upload(filePath, file, {
         cacheControl: '3600',
-        upsert: true
+        upsert: false
       });
     
     clearInterval(interval);
@@ -190,11 +190,8 @@ export default function BankTransferUpload({
     
     if (error) throw error;
     
-    const { data: { publicUrl } } = supabase.storage
-      .from('payment-proofs')
-      .getPublicUrl(filePath);
-    
-    return { publicUrl, path: filePath };
+    // payment-proofs is private; keep only the object path for the authenticated API.
+    return { path: filePath };
   };
 
 
@@ -221,11 +218,9 @@ export default function BankTransferUpload({
     try {
       toast.loading('Uploading screenshot...', { id: 'upload' });
       const uploadResult = await uploadFile(file, user.id);
-      const imageUrl = uploadResult.publicUrl;
       toast.success('Screenshot uploaded!', { id: 'upload' });
 
       const paymentSubmission = {
-        paymentProofUrl: imageUrl,
         paymentProofPath: uploadResult.path,
         paymentMethod: selectedPaymentMethod,
       };
