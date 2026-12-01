@@ -15,6 +15,7 @@ ALTER TABLE public.pool_creators
   ADD COLUMN IF NOT EXISTS default_prize_amount numeric,
   ADD COLUMN IF NOT EXISTS default_entry_fee numeric,
   ADD COLUMN IF NOT EXISTS default_total_seats integer,
+  ADD COLUMN IF NOT EXISTS fee_collection_threshold_amount numeric NOT NULL DEFAULT 100000,
   ADD COLUMN IF NOT EXISTS rejection_reason text,
   ADD COLUMN IF NOT EXISTS rejected_at timestamptz;
 
@@ -118,53 +119,44 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
-AS $$
+AS $fee$
 DECLARE
   v_pool public.pools%ROWTYPE;
   v_creator public.pool_creators%ROWTYPE;
   v_total numeric;
-  v_threshold_percent numeric;
+  v_threshold_amount numeric;
+  v_paid numeric;
   v_fee numeric;
 BEGIN
   SELECT p.* INTO v_pool
   FROM public.pools p
   WHERE p.id = NEW.pool_id;
-
-  IF NOT FOUND THEN
-    RETURN NEW;
-  END IF;
+  IF NOT FOUND THEN RETURN NEW; END IF;
 
   SELECT pc.* INTO v_creator
   FROM public.pool_creators pc
   WHERE pc.user_id = v_pool.created_by
   LIMIT 1;
+  -- Admin-owned pools retain their separate 20% commission rules.
+  IF NOT FOUND THEN RETURN NEW; END IF;
 
-  -- Admin-owned pools are governed by their 20% admin commission rule,
-  -- not the independent creator threshold fee.
-  IF NOT FOUND THEN
-    RETURN NEW;
-  END IF;
-
-  v_threshold_percent := COALESCE(NULLIF(v_creator.fee_collection_threshold, 0), 10.00);
+  v_threshold_amount := COALESCE(NULLIF(v_creator.fee_collection_threshold_amount, 0), 100000);
 
   SELECT COALESCE(SUM(c.amount), 0) INTO v_total
   FROM public.contributions c
-  WHERE c.pool_id = NEW.pool_id
-    AND c.status = 'completed';
+  WHERE c.pool_id = NEW.pool_id AND c.status = 'completed';
 
-  IF v_total < (v_pool.target_amount * v_threshold_percent / 100.0) THEN
-    RETURN NEW;
-  END IF;
+  IF v_total < v_threshold_amount THEN RETURN NEW; END IF;
 
-  IF EXISTS (
-    SELECT 1 FROM public.platform_fees pf
-    WHERE pf.pool_id = NEW.pool_id
-      AND pf.collection_status IN ('collected', 'paid')
-  ) THEN
-    RETURN NEW;
-  END IF;
+  SELECT COALESCE(SUM(pf.fee_amount), 0) INTO v_paid
+  FROM public.platform_fees pf
+  WHERE pf.pool_id = NEW.pool_id
+    AND pf.collection_status IN ('collected','paid');
 
-  v_fee := ROUND(v_total * 0.02, 2);
+  -- The independent-shop platform fee is 2% of cumulative collection.
+  -- Any amount already collected is subtracted; later collection growth
+  -- creates only the additional outstanding balance.
+  v_fee := GREATEST(ROUND(v_total * 0.02, 2) - v_paid, 0);
 
   UPDATE public.platform_fees pf
   SET total_collected = v_total,
@@ -173,10 +165,15 @@ BEGIN
       collection_method = 'manual',
       collection_trigger = 'threshold',
       updated_at = NOW()
-  WHERE pf.pool_id = NEW.pool_id
-    AND pf.collection_status = 'pending';
+  WHERE pf.id = (
+    SELECT pending.id FROM public.platform_fees pending
+    WHERE pending.pool_id = NEW.pool_id
+      AND pending.collection_status = 'pending'
+    ORDER BY pending.created_at DESC
+    LIMIT 1
+  );
 
-  IF NOT FOUND THEN
+  IF NOT FOUND AND v_fee > 0 THEN
     INSERT INTO public.platform_fees (
       pool_id, creator_id, total_collected, fee_amount,
       fee_percentage, collection_method, collection_status, collection_trigger
@@ -188,7 +185,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$$;
+$fee$;
 
 -- The existing trigger is retained but now calls the schema-compatible function.
 DROP TRIGGER IF EXISTS check_fee_collection_trigger ON public.contributions;
@@ -539,7 +536,7 @@ GRANT INSERT (
   default_prize_amount, default_entry_fee, default_total_seats,
   bank_name, bank_account_number, bank_account_name,
   telebirr_number, auto_fee_deduction, fee_collection_threshold,
-  created_at, updated_at
+  fee_collection_threshold_amount, created_at, updated_at
 ) ON public.pool_creators TO authenticated;
 GRANT UPDATE ON TABLE public.pool_creators TO authenticated;
 
