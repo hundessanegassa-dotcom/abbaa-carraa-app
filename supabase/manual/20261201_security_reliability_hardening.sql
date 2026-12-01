@@ -34,6 +34,22 @@ ALTER TABLE public.organizations
   ADD COLUMN IF NOT EXISTS organization_id_url text,
   ADD COLUMN IF NOT EXISTS reason text;
 
+-- Columns already used by the pool creation API and current pool cards.
+ALTER TABLE public.pools
+  ADD COLUMN IF NOT EXISTS title text,
+  ADD COLUMN IF NOT EXISTS prize_description text,
+  ADD COLUMN IF NOT EXISTS required_collection numeric,
+  ADD COLUMN IF NOT EXISTS gross_commission_amount numeric,
+  ADD COLUMN IF NOT EXISTS charity_amount numeric,
+  ADD COLUMN IF NOT EXISTS net_commission_amount numeric,
+  ADD COLUMN IF NOT EXISTS cash_equivalent_value numeric,
+  ADD COLUMN IF NOT EXISTS prize_fulfillment_date date,
+  ADD COLUMN IF NOT EXISTS number_of_winners integer NOT NULL DEFAULT 1,
+  ADD COLUMN IF NOT EXISTS prize_structure jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS banner_url text,
+  ADD COLUMN IF NOT EXISTS city text,
+  ADD COLUMN IF NOT EXISTS prize_image text;
+
 -- ---------------------------------------------------------------------------
 -- 1. Repair contribution triggers against the LIVE pools schema.
 --    pools has current_amount and created_by; it does not have current_participants,
