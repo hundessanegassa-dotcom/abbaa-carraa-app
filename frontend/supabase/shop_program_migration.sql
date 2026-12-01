@@ -1,0 +1,633 @@
+-- Independent Shop schema and secure manual-payment workflow.
+-- Run after secure_draws_and_shop_rules.sql. No Chapa or transaction-reference dependency.
+
+begin;
+
+alter table public.shops
+  add column if not exists shop_name text,
+  add column if not exists shop_username text,
+  add column if not exists shop_image_url text,
+  add column if not exists banner_url text,
+  add column if not exists category text,
+  add column if not exists prize_description text,
+  add column if not exists offer_type text not null default 'regular',
+  add column if not exists contribution_amount numeric not null default 0,
+  add column if not exists total_seats integer not null default 0,
+  add column if not exists number_of_winners integer not null default 1,
+  add column if not exists cash_equivalent_value numeric not null default 0,
+  add column if not exists prize_fulfillment_date date,
+  add column if not exists merkato_area text,
+  add column if not exists customer_commission_rate numeric not null default 0,
+  add column if not exists platform_fee_amount numeric not null default 0,
+  add column if not exists bank_name text,
+  add column if not exists bank_account text,
+  add column if not exists bank_account_name text,
+  add column if not exists telebirr_number text,
+  add column if not exists payment_instructions text;
+
+update public.shops
+set shop_name = coalesce(shop_name, name),
+    prize_description = coalesce(prize_description, prize_name),
+    shop_image_url = coalesce(shop_image_url, image_url),
+    contribution_amount = coalesce(nullif(contribution_amount, 0), ticket_price, 0),
+    platform_fee_amount = coalesce(platform_fee_amount, platform_fee_due, 0)
+where shop_name is null or prize_description is null or shop_image_url is null;
+
+create unique index if not exists shops_shop_username_uidx
+  on public.shops(lower(shop_username))
+  where shop_username is not null;
+create index if not exists shops_owner_created_idx
+  on public.shops(owner_id, created_at desc);
+create index if not exists shops_offer_status_idx
+  on public.shops(offer_type, status, offers_paused);
+
+alter table public.shops
+  drop constraint if exists shops_offer_type_check;
+alter table public.shops
+  add constraint shops_offer_type_check
+  check (offer_type = any (array['regular','city_vip','merkato_vip']::text[]));
+
+alter table public.shops
+  drop constraint if exists shops_customer_commission_rate_check;
+alter table public.shops
+  add constraint shops_customer_commission_rate_check
+  check (customer_commission_rate >= 0 and customer_commission_rate <= 100);
+
+create table if not exists public.shop_owner_agreements (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id) on delete cascade,
+  owner_id uuid not null references auth.users(id),
+  agreement_version text not null,
+  accepted boolean not null default true,
+  accepted_at timestamptz not null default now(),
+  user_agent text,
+  unique (shop_id, owner_id, agreement_version)
+);
+
+create table if not exists public.shop_seats (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id) on delete cascade,
+  seat_number integer not null check (seat_number > 0),
+  status text not null default 'available' check (status in ('available','reserved','pending_payment','taken')),
+  reserved_by uuid references auth.users(id),
+  reserved_at timestamptz,
+  reserved_until timestamptz,
+  user_id uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (shop_id, seat_number)
+);
+
+alter table public.shop_tickets
+  add column if not exists seat_number integer,
+  add column if not exists status text not null default 'pending',
+  add column if not exists payment_method text,
+  add column if not exists payment_proof_path text,
+  add column if not exists payment_submitted_at timestamptz,
+  add column if not exists reserved_until timestamptz,
+  add column if not exists base_amount numeric,
+  add column if not exists commission_amount numeric not null default 0;
+
+create unique index if not exists shop_tickets_shop_seat_uidx
+  on public.shop_tickets(shop_id, seat_number)
+  where seat_number is not null;
+create index if not exists shop_tickets_shop_payment_idx
+  on public.shop_tickets(shop_id, payment_status, created_at desc);
+create index if not exists shop_tickets_user_shop_idx
+  on public.shop_tickets(user_id, shop_id, created_at desc);
+
+create table if not exists public.shop_fee_ledger (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id) on delete cascade,
+  fee_amount numeric not null check (fee_amount >= 0),
+  fee_rate numeric not null default 2,
+  fee_threshold numeric not null,
+  collection_amount numeric not null,
+  status text not null default 'due' check (status in ('due','pending','paid','rejected')),
+  payment_method text check (payment_method in ('telebirr','bank_transfer')),
+  payment_proof_path text,
+  submitted_at timestamptz,
+  verified_by uuid references auth.users(id),
+  verified_at timestamptz,
+  admin_notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists shop_fee_one_open_ledger_uidx
+  on public.shop_fee_ledger(shop_id)
+  where status in ('due','pending');
+create index if not exists shop_fee_ledger_status_created_idx
+  on public.shop_fee_ledger(status, created_at desc);
+
+alter table public.shop_owner_agreements enable row level security;
+alter table public.shop_seats enable row level security;
+alter table public.shop_fee_ledger enable row level security;
+revoke all on public.shop_fee_ledger from public, anon, authenticated;
+revoke all on public.shop_owner_agreements from public, anon;
+revoke all on public.shop_seats from public, anon, authenticated;
+
+drop policy if exists shop_owner_agreements_select_owner_admin on public.shop_owner_agreements;
+create policy shop_owner_agreements_select_owner_admin
+on public.shop_owner_agreements for select to authenticated
+using (public.is_admin(auth.uid()) or owner_id = auth.uid());
+
+drop policy if exists shop_seats_select_owner_admin on public.shop_seats;
+create policy shop_seats_select_owner_admin
+on public.shop_seats for select to authenticated
+using (
+  public.is_admin(auth.uid())
+  or exists (select 1 from public.shops s where s.id = shop_seats.shop_id and s.owner_id = auth.uid())
+);
+
+create or replace view public.shop_seat_inventory
+with (security_barrier = true)
+as
+select shop_id, seat_number, status
+from public.shop_seats;
+
+revoke all on public.shop_seat_inventory from public;
+grant select on public.shop_seat_inventory to anon, authenticated;
+
+-- Create a shop and record the accepted agreement in one transaction.
+create or replace function public.create_shop_with_agreement(
+  p_user_id uuid,
+  p_shop_name text,
+  p_shop_username text,
+  p_description text,
+  p_prize_type text,
+  p_prize_value numeric,
+  p_prize_description text,
+  p_city text,
+  p_category text,
+  p_shop_image_url text,
+  p_offer_type text,
+  p_contribution_amount numeric,
+  p_total_seats integer,
+  p_number_of_winners integer,
+  p_banner_url text,
+  p_cash_equivalent_value numeric,
+  p_prize_fulfillment_date date,
+  p_merkato_area text,
+  p_agreement_version text,
+  p_user_agent text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_shop public.shops%rowtype;
+  v_target numeric;
+  v_fee numeric;
+begin
+  if p_user_id is null or length(trim(coalesce(p_shop_name,''))) < 2
+     or p_shop_username !~ '^[a-z0-9-]{3,30}$'
+     or p_offer_type not in ('regular','city_vip','merkato_vip')
+     or p_prize_value is null or p_prize_value <= 0
+     or p_contribution_amount is null or p_contribution_amount <= 0
+     or p_total_seats is null or p_total_seats < 1 or p_total_seats > 10000
+     or p_number_of_winners is null or p_number_of_winners < 1 or p_number_of_winners > p_total_seats
+     or p_cash_equivalent_value is null or p_cash_equivalent_value <= 0
+     or p_prize_fulfillment_date is null or p_prize_fulfillment_date < (now() at time zone 'Africa/Addis_Ababa')::date
+     or coalesce(trim(p_agreement_version),'') = '' then
+    raise exception 'Invalid shop offer or agreement details';
+  end if;
+
+  if exists (select 1 from public.shops where lower(shop_username) = lower(p_shop_username)) then
+    raise exception 'Shop username is already taken';
+  end if;
+
+  if p_offer_type = 'city_vip' and not exists (
+    select 1 from public.city_vip_config
+    where city_name = p_city and is_active is true
+  ) then
+    raise exception 'Select a city enabled by the Platform Admin';
+  end if;
+
+  if p_offer_type = 'merkato_vip' and not exists (
+    select 1 from public.merkato_vip_pools
+    where name = p_merkato_area and status = 'active'
+  ) then
+    raise exception 'Select an active admin-configured Merkato offer';
+  end if;
+
+  v_target := p_contribution_amount * p_total_seats;
+  v_fee := round(v_target * 0.02, 2);
+
+  insert into public.shops(
+    owner_id, name, shop_name, shop_username, description,
+    prize_type, prize_value, prize_name, prize_description,
+    city, category, image_url, shop_image_url, banner_url,
+    offer_type, contribution_amount, ticket_price, total_seats,
+    number_of_winners, cash_equivalent_value, prize_fulfillment_date,
+    merkato_area, status, total_participants, total_winners, rating,
+    platform_fee_rate, platform_fee_threshold, platform_fee_amount,
+    platform_fee_status, platform_fee_due, platform_fee_paid,
+    fee_cycle_collected, total_collected, offers_paused,
+    created_at, updated_at
+  )
+  values (
+    p_user_id, trim(p_shop_name), trim(p_shop_name), lower(p_shop_username), left(coalesce(p_description,''),3000),
+    p_prize_type, p_prize_value, trim(p_prize_description), left(coalesce(p_prize_description,''),3000),
+    trim(p_city), trim(p_category), nullif(p_shop_image_url,''), nullif(p_shop_image_url,''), nullif(p_banner_url,''),
+    p_offer_type, p_contribution_amount, p_contribution_amount, p_total_seats,
+    p_number_of_winners, p_cash_equivalent_value, p_prize_fulfillment_date,
+    nullif(p_merkato_area,''), 'active', 0, 0, 0,
+    2, v_target, v_fee, 'not_due', 0, 0, 0, 0, false, now(), now()
+  )
+  returning * into v_shop;
+
+  insert into public.shop_owner_agreements(shop_id, owner_id, agreement_version, accepted, accepted_at, user_agent)
+  values (v_shop.id, p_user_id, p_agreement_version, true, now(), left(coalesce(p_user_agent,''),500));
+
+  insert into public.shop_seats(shop_id, seat_number, status)
+  select v_shop.id, n, 'available'
+  from generate_series(1, p_total_seats) as n
+  on conflict (shop_id, seat_number) do nothing;
+
+  return jsonb_build_object(
+    'success', true,
+    'shop', to_jsonb(v_shop),
+    'agreement', jsonb_build_object('version', p_agreement_version, 'accepted', true)
+  );
+end;
+$function$;
+
+-- Reserve seats and create one pending ticket per seat.
+create or replace function public.reserve_shop_seats(
+  p_shop_id uuid,
+  p_user_id uuid,
+  p_seat_numbers integer[]
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_shop public.shops%rowtype;
+  v_ticket_ids uuid[] := '{}';
+  v_ticket_numbers text[] := '{}';
+  v_seat integer;
+  v_base numeric;
+  v_commission numeric;
+  v_amount numeric;
+  v_ticket_id uuid;
+  v_ticket_number text;
+  v_reserved integer;
+  v_count integer;
+begin
+  if p_shop_id is null or p_user_id is null or p_seat_numbers is null then
+    raise exception 'Invalid shop seat request';
+  end if;
+  v_count := cardinality(p_seat_numbers);
+  if v_count < 1 or v_count > 50
+     or (select count(distinct x) from unnest(p_seat_numbers) as x) <> v_count
+     or exists (select 1 from unnest(p_seat_numbers) as x where x < 1) then
+    raise exception 'Choose between 1 and 50 unique shop seats';
+  end if;
+
+  select * into v_shop from public.shops where id = p_shop_id for update;
+  if not found or v_shop.status <> 'active' or v_shop.offers_paused is true
+     or v_shop.platform_fee_status = 'due' then
+    raise exception 'Shop sales are paused or unavailable';
+  end if;
+  if exists (select 1 from unnest(p_seat_numbers) as x where x > v_shop.total_seats) then
+    raise exception 'One or more shop seats are outside the published inventory';
+  end if;
+
+  v_base := v_shop.contribution_amount;
+  v_commission := round(v_base * coalesce(v_shop.customer_commission_rate,0) / 100, 2);
+  v_amount := v_base + v_commission;
+  if v_base <= 0 or v_amount <= 0 then raise exception 'Shop contribution is not configured'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_shop_id::text, 0));
+
+  update public.shop_seats
+  set status = 'available', reserved_by = null, reserved_at = null,
+      reserved_until = null, user_id = null, updated_at = now()
+  where shop_id = p_shop_id and status = 'reserved'
+    and reserved_until is not null and reserved_until <= now();
+
+  update public.shop_seats
+  set status = 'reserved', reserved_by = p_user_id, user_id = p_user_id,
+      reserved_at = now(), reserved_until = now() + interval '10 minutes', updated_at = now()
+  where shop_id = p_shop_id and seat_number = any(p_seat_numbers)
+    and (status = 'available' or (status = 'reserved' and reserved_by = p_user_id and reserved_until > now()));
+
+  get diagnostics v_reserved = row_count;
+  if v_reserved <> v_count then raise exception 'One or more shop seats are no longer available'; end if;
+
+  insert into public.shop_participants(shop_id, user_id, status)
+  values (p_shop_id, p_user_id, 'active')
+  on conflict (shop_id, user_id) do nothing;
+
+  foreach v_seat in array p_seat_numbers loop
+    v_ticket_number := 'SHOP-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,14));
+    insert into public.shop_tickets(
+      shop_id, user_id, ticket_number, seat_number, base_amount, commission_amount,
+      contribution_amount, payment_status, status, reserved_until
+    )
+    values (
+      p_shop_id, p_user_id, v_ticket_number, v_seat, v_base, v_commission,
+      v_amount, 'pending', 'reserved', now() + interval '10 minutes'
+    )
+    returning id into v_ticket_id;
+    v_ticket_ids := array_append(v_ticket_ids, v_ticket_id);
+    v_ticket_numbers := array_append(v_ticket_numbers, v_ticket_number);
+  end loop;
+
+  return jsonb_build_object(
+    'success', true, 'ticket_ids', to_jsonb(v_ticket_ids),
+    'ticket_numbers', to_jsonb(v_ticket_numbers),
+    'seat_numbers', to_jsonb(p_seat_numbers),
+    'amount', v_amount * v_count,
+    'amount_per_seat', v_amount,
+    'base_amount', v_base,
+    'commission_amount', v_commission,
+    'expires_at', now() + interval '10 minutes'
+  );
+end;
+$function$;
+
+-- Attach screenshot proof to the user's reserved shop tickets.
+create or replace function public.submit_shop_payment_proof(
+  p_shop_id uuid,
+  p_user_id uuid,
+  p_ticket_ids uuid[],
+  p_payment_method text,
+  p_proof_path text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_count integer;
+  v_updated integer;
+begin
+  if p_shop_id is null or p_user_id is null or p_ticket_ids is null
+     or cardinality(p_ticket_ids) < 1 or cardinality(p_ticket_ids) > 50
+     or p_payment_method not in ('bank_transfer','telebirr')
+     or p_proof_path is null
+     or split_part(p_proof_path, '/', 1) <> p_user_id::text
+     or position('/shop-payments/' || p_shop_id::text || '/' in p_proof_path) = 0 then
+    raise exception 'Invalid shop payment proof submission';
+  end if;
+
+  select count(*) into v_count
+  from public.shop_tickets
+  where id = any(p_ticket_ids) and shop_id = p_shop_id and user_id = p_user_id
+    and payment_status = 'pending' and status = 'reserved'
+    and reserved_until > now()
+  for update;
+
+  if v_count <> cardinality(p_ticket_ids) then
+    raise exception 'Shop seat reservation expired or is no longer valid';
+  end if;
+
+  update public.shop_tickets
+  set payment_method = p_payment_method,
+      payment_proof_path = p_proof_path,
+      payment_submitted_at = now(),
+      status = 'pending_payment',
+      reserved_until = null
+  where id = any(p_ticket_ids) and shop_id = p_shop_id and user_id = p_user_id;
+
+  get diagnostics v_updated = row_count;
+  if v_updated <> cardinality(p_ticket_ids) then raise exception 'Could not save shop payment proof'; end if;
+
+  update public.shop_seats
+  set status = 'pending_payment', reserved_until = null, updated_at = now()
+  where shop_id = p_shop_id and reserved_by = p_user_id
+    and seat_number in (
+      select seat_number from public.shop_tickets where id = any(p_ticket_ids)
+    );
+
+  return jsonb_build_object('success', true, 'ticket_count', v_updated, 'status', 'pending_payment');
+end;
+$function$;
+
+-- Admin-only verification changes tickets and seat inventory atomically.
+create or replace function public.verify_shop_payment(
+  p_shop_id uuid,
+  p_ticket_ids uuid[],
+  p_admin_id uuid,
+  p_approved boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_count integer;
+  v_ticket record;
+begin
+  if p_admin_id is null or p_approved is null or not exists (
+    select 1 from public.admins where user_id = p_admin_id and is_active is true
+  ) then
+    raise exception 'Administrator authorization required';
+  end if;
+  if p_shop_id is null or p_ticket_ids is null or cardinality(p_ticket_ids) < 1 then
+    raise exception 'Invalid shop payment verification request';
+  end if;
+
+  select count(*) into v_count
+  from public.shop_tickets
+  where id = any(p_ticket_ids) and shop_id = p_shop_id and payment_status = 'pending'
+  for update;
+  if v_count <> cardinality(p_ticket_ids) then
+    raise exception 'One or more shop tickets are no longer pending verification';
+  end if;
+
+  for v_ticket in
+    select seat_number, user_id from public.shop_tickets
+    where id = any(p_ticket_ids) and shop_id = p_shop_id
+  loop
+    if p_approved then
+      update public.shop_tickets
+      set payment_status = 'verified', status = 'active',
+          verified_at = now(), verified_by = p_admin_id
+      where id = any(p_ticket_ids) and shop_id = p_shop_id;
+      update public.shop_seats
+      set status = 'taken', user_id = v_ticket.user_id,
+          reserved_by = null, reserved_until = null, updated_at = now()
+      where shop_id = p_shop_id and seat_number = v_ticket.seat_number;
+    else
+      update public.shop_tickets
+      set payment_status = 'rejected', status = 'rejected',
+          verified_at = now(), verified_by = p_admin_id
+      where id = any(p_ticket_ids) and shop_id = p_shop_id;
+      update public.shop_seats
+      set status = 'available', user_id = null,
+          reserved_by = null, reserved_at = null, reserved_until = null, updated_at = now()
+      where shop_id = p_shop_id and seat_number = v_ticket.seat_number;
+    end if;
+  end loop;
+
+  return jsonb_build_object('success', true, 'status', case when p_approved then 'verified' else 'rejected' end);
+end;
+$function$;
+
+-- Owner submits a screenshot for the shop platform fee; an admin must verify it.
+create or replace function public.submit_shop_fee_payment_proof(
+  p_shop_id uuid,
+  p_user_id uuid,
+  p_payment_method text,
+  p_proof_path text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_shop public.shops%rowtype;
+  v_ledger public.shop_fee_ledger%rowtype;
+begin
+  select * into v_shop from public.shops where id = p_shop_id for update;
+  if not found or v_shop.owner_id <> p_user_id then raise exception 'Shop owner authorization required'; end if;
+  if p_payment_method not in ('bank_transfer','telebirr')
+     or p_proof_path is null
+     or split_part(p_proof_path, '/', 1) <> p_user_id::text
+     or position('/shop-fees/' || p_shop_id::text || '/' in p_proof_path) = 0 then
+    raise exception 'Invalid shop platform fee proof';
+  end if;
+
+  select * into v_ledger from public.shop_fee_ledger
+  where shop_id = p_shop_id and status in ('due','rejected')
+  order by created_at desc limit 1 for update;
+  if not found then raise exception 'No unpaid platform fee is due'; end if;
+
+  update public.shop_fee_ledger
+  set status = 'pending', payment_method = p_payment_method,
+      payment_proof_path = p_proof_path, submitted_at = now(), updated_at = now()
+  where id = v_ledger.id;
+
+  return jsonb_build_object('success', true, 'fee_id', v_ledger.id, 'status', 'pending');
+end;
+$function$;
+
+create or replace function public.verify_shop_fee_payment(
+  p_fee_id uuid,
+  p_admin_id uuid,
+  p_approved boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_fee public.shop_fee_ledger%rowtype;
+begin
+  if p_admin_id is null or p_approved is null or not exists (
+    select 1 from public.admins where user_id = p_admin_id and is_active is true
+  ) then raise exception 'Administrator authorization required'; end if;
+
+  select * into v_fee from public.shop_fee_ledger where id = p_fee_id for update;
+  if not found or v_fee.status <> 'pending' then raise exception 'Shop fee payment is no longer pending'; end if;
+
+  if p_approved then
+    update public.shop_fee_ledger
+    set status = 'paid', verified_by = p_admin_id, verified_at = now(), updated_at = now()
+    where id = p_fee_id;
+
+    update public.shops
+    set platform_fee_status = 'paid',
+        platform_fee_paid = coalesce(platform_fee_paid,0) + v_fee.fee_amount,
+        platform_fee_due = 0,
+        platform_fee_amount = 0,
+        fee_cycle_collected = 0,
+        offers_paused = false,
+        updated_at = now()
+    where id = v_fee.shop_id;
+  else
+    update public.shop_fee_ledger
+    set status = 'rejected', verified_by = p_admin_id, verified_at = now(), updated_at = now()
+    where id = p_fee_id;
+  end if;
+
+  return jsonb_build_object('success', true, 'status', case when p_approved then 'paid' else 'rejected' end);
+end;
+$function$;
+
+-- Add a due-fee ledger row whenever verified collections cross the shop's target.
+create or replace function public.record_shop_collection_and_platform_fee()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_shop public.shops%rowtype;
+  v_fee_cycle numeric;
+  v_fee_due numeric;
+begin
+  if new.payment_status <> 'verified'
+     or (tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified') then
+    return new;
+  end if;
+
+  select * into v_shop from public.shops where id = new.shop_id for update;
+  if not found then raise exception 'Shop not found for verified ticket'; end if;
+
+  v_fee_cycle := coalesce(v_shop.fee_cycle_collected,0) + coalesce(new.contribution_amount,0);
+  v_fee_due := case when v_fee_cycle >= coalesce(v_shop.platform_fee_threshold,0)
+    then round(v_fee_cycle * coalesce(v_shop.platform_fee_rate,2) / 100, 2)
+    else coalesce(v_shop.platform_fee_due,0) end;
+
+  update public.shops
+  set total_collected = coalesce(total_collected,0) + coalesce(new.contribution_amount,0),
+      fee_cycle_collected = v_fee_cycle,
+      platform_fee_due = v_fee_due,
+      platform_fee_amount = case when v_fee_cycle >= platform_fee_threshold then v_fee_due else platform_fee_amount end,
+      platform_fee_status = case when v_fee_cycle >= platform_fee_threshold then 'due' else platform_fee_status end,
+      offers_paused = case when v_fee_cycle >= platform_fee_threshold then true else offers_paused end,
+      updated_at = now()
+  where id = new.shop_id;
+
+  if v_fee_cycle >= coalesce(v_shop.platform_fee_threshold,0) then
+    insert into public.shop_fee_ledger(shop_id, fee_amount, fee_rate, fee_threshold, collection_amount, status)
+    select new.shop_id, v_fee_due, coalesce(v_shop.platform_fee_rate,2),
+           coalesce(v_shop.platform_fee_threshold,0), v_fee_cycle, 'due'
+    where not exists (
+      select 1 from public.shop_fee_ledger
+      where shop_id = new.shop_id and status in ('due','pending')
+    )
+    on conflict do nothing;
+
+    update public.shop_fee_ledger
+    set fee_amount = v_fee_due, collection_amount = v_fee_cycle, updated_at = now()
+    where shop_id = new.shop_id and status = 'due';
+  end if;
+
+  return new;
+end;
+$function$;
+
+-- Keep direct writes to shop money/seat tables server-side only.
+revoke all on public.shop_tickets from anon, authenticated;
+revoke all on public.shop_participants from anon, authenticated;
+revoke all on public.shop_seats from anon, authenticated;
+revoke all on public.shop_fee_ledger from anon, authenticated;
+
+revoke all on function public.create_shop_with_agreement(uuid,text,text,text,text,numeric,text,text,text,text,text,numeric,integer,integer,text,numeric,date,text,text,text) from public, anon, authenticated;
+revoke all on function public.reserve_shop_seats(uuid,uuid,integer[]) from public, anon, authenticated;
+revoke all on function public.submit_shop_payment_proof(uuid,uuid,uuid[],text,text) from public, anon, authenticated;
+revoke all on function public.verify_shop_payment(uuid,uuid[],uuid,boolean) from public, anon, authenticated;
+revoke all on function public.submit_shop_fee_payment_proof(uuid,uuid,text,text) from public, anon, authenticated;
+revoke all on function public.verify_shop_fee_payment(uuid,uuid,boolean) from public, anon, authenticated;
+
+grant execute on function public.create_shop_with_agreement(uuid,text,text,text,text,numeric,text,text,text,text,text,numeric,integer,integer,text,numeric,date,text,text,text) to service_role;
+grant execute on function public.reserve_shop_seats(uuid,uuid,integer[]) to service_role;
+grant execute on function public.submit_shop_payment_proof(uuid,uuid,uuid[],text,text) to service_role;
+grant execute on function public.verify_shop_payment(uuid,uuid[],uuid,boolean) to service_role;
+grant execute on function public.submit_shop_fee_payment_proof(uuid,uuid,text,text) to service_role;
+grant execute on function public.verify_shop_fee_payment(uuid,uuid,boolean) to service_role;
+
+commit;
