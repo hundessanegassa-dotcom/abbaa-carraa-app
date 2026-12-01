@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import ShopManualPayment from '../../components/ShopManualPayment';
 import Head from 'next/head';
-import { getShopByUsername, joinShop } from '../../lib/shop';
+import { getShopByUsername } from '../../lib/shop';
 import toast from 'react-hot-toast';
 
 export default function ShopPage() {
