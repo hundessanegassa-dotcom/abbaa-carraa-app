@@ -452,7 +452,8 @@ GRANT INSERT (
   profile_image, shop_banner_url, digital_id_url, business_license_url,
   default_prize_amount, default_entry_fee, default_total_seats,
   bank_name, bank_account_number, bank_account_name,
-  telebirr_number, auto_fee_deduction, fee_collection_threshold
+  telebirr_number, auto_fee_deduction, fee_collection_threshold,
+  created_at, updated_at
 ) ON public.pool_creators TO authenticated;
 GRANT UPDATE (
   full_name, business_name, business_type, phone, email, location, city, bio,
