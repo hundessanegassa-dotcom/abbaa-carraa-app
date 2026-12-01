@@ -195,6 +195,7 @@ set search_path = pg_catalog, public
 as $function$
 begin
   if auth.uid() = old.owner_id and not public.is_admin(auth.uid()) then
+    -- Platform-controlled balances, thresholds, approval status and counters are never owner-editable.
     new.platform_fee_rate := old.platform_fee_rate;
     new.platform_fee_threshold := old.platform_fee_threshold;
     new.platform_fee_due := old.platform_fee_due;
@@ -206,6 +207,35 @@ begin
     new.status := old.status;
     new.total_participants := old.total_participants;
     new.total_winners := old.total_winners;
+
+    -- Once the first ticket is created, freeze the published offer and payment terms.
+    if exists (select 1 from public.shop_tickets where shop_id = old.id) then
+      new.shop_name := old.shop_name;
+      new.shop_username := old.shop_username;
+      new.description := old.description;
+      new.prize_type := old.prize_type;
+      new.prize_value := old.prize_value;
+      new.prize_name := old.prize_name;
+      new.prize_description := old.prize_description;
+      new.city := old.city;
+      new.category := old.category;
+      new.offer_type := old.offer_type;
+      new.contribution_amount := old.contribution_amount;
+      new.ticket_price := old.ticket_price;
+      new.total_seats := old.total_seats;
+      new.number_of_winners := old.number_of_winners;
+      new.cash_equivalent_value := old.cash_equivalent_value;
+      new.prize_fulfillment_date := old.prize_fulfillment_date;
+      new.merkato_area := old.merkato_area;
+      new.customer_commission_rate := old.customer_commission_rate;
+      new.commission_strategy := old.commission_strategy;
+      new.commission_value := old.commission_value;
+      new.bank_name := old.bank_name;
+      new.bank_account := old.bank_account;
+      new.bank_account_name := old.bank_account_name;
+      new.telebirr_number := old.telebirr_number;
+      new.payment_instructions := old.payment_instructions;
+    end if;
   end if;
   return new;
 end;
