@@ -1,5 +1,7 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -8,15 +10,20 @@ export default async function handler(req, res) {
   try {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Please sign in to reserve Merkato VIP seats' });
+
     const poolType = String(req.body?.poolType || '');
+    const poolId = String(req.body?.poolId || '');
     const seatNumbers = req.body?.seatNumbers;
-    if (!['daily','weekly','monthly'].includes(poolType) ||
+    if (!['daily', 'weekly', 'monthly'].includes(poolType) || !uuidPattern.test(poolId) ||
         !Array.isArray(seatNumbers) || seatNumbers.length < 1 ||
-        seatNumbers.length > 50 || seatNumbers.some(n => !Number.isInteger(n) || n < 1)) {
-      return res.status(400).json({ error: 'Choose a valid Merkato period and 1–50 seats' });
+        seatNumbers.length > 50 || seatNumbers.some(n => !Number.isInteger(n) || n < 1) ||
+        new Set(seatNumbers).size !== seatNumbers.length) {
+      return res.status(400).json({ error: 'Choose a valid Merkato pool and 1–50 unique seats' });
     }
+
     const admin = getSupabaseAdmin();
     const { data, error } = await admin.rpc('reserve_merkato_vip_seats', {
+      p_pool_id: poolId,
       p_pool_type: poolType,
       p_user_id: user.id,
       p_seat_numbers: seatNumbers
