@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     if (!Number.isFinite(prizeValue) || prizeValue <= 0
       || !Number.isFinite(contributionAmount) || contributionAmount <= 0
       || !Number.isInteger(totalSeats) || totalSeats < 1
-      || !Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > totalSeats
+      || !Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > 50 || winnerCount > totalSeats
       || !Number.isFinite(cashEquivalentValue) || cashEquivalentValue <= 0
       || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fulfillmentDate)
       || fulfillmentDate < new Date().toISOString().slice(0, 10)) {
