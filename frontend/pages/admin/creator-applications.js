@@ -291,9 +291,25 @@ export default function AdminCreatorApplications() {
     );
   };
 
-  const openDocument = (url) => {
-    setViewingDocument(url);
-    setShowDocumentModal(true);
+  const openDocument = async (documentUrl) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again.');
+      const response = await fetch('/api/admin/document-url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ documentUrl })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.signedUrl) throw new Error(result.error || 'Document unavailable.');
+      setViewingDocument(result.signedUrl);
+      setShowDocumentModal(true);
+    } catch (error) {
+      toast.error(error.message || 'Unable to open document.');
+    }
   };
 
   if (loading) {
