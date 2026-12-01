@@ -12,10 +12,12 @@ export default async function handler(req, res) {
 
     const cityId = String(req.body?.cityId || '').toLowerCase();
     const poolType = String(req.body?.poolType || '');
+    const periodStart = String(req.body?.periodStart || '');
     const seatNumbers = req.body?.seatNumbers;
 
     if (!/^[a-z0-9-]{2,80}$/.test(cityId) ||
         !['daily', 'weekly', 'monthly'].includes(poolType) ||
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(periodStart) ||
         !Array.isArray(seatNumbers) || seatNumbers.length < 1 || seatNumbers.length > 50 ||
         seatNumbers.some(n => !Number.isInteger(n) || n < 1) ||
         new Set(seatNumbers).size !== seatNumbers.length) {
@@ -26,6 +28,7 @@ export default async function handler(req, res) {
     const { data, error } = await admin.rpc('reserve_city_vip_seats', {
       p_city_id: cityId,
       p_pool_type: poolType,
+      p_period_start: periodStart,
       p_user_id: user.id,
       p_seat_numbers: seatNumbers
     });
