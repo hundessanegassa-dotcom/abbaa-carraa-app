@@ -1527,20 +1527,25 @@ export default function AdminDashboard() {
   }
 
   async function processWithdrawal(requestId, approved) {
+    if (!confirm(approved ? 'Approve and pay this withdrawal?' : 'Reject this withdrawal request?')) return;
     try {
-      await supabase
-        .from('withdrawals')
-        .update({ 
-          status: approved ? 'completed' : 'rejected', 
-          processed_at: new Date().toISOString(), 
-          processed_by: user?.id 
-        })
-        .eq('id', requestId);
-      
-      toast.success(`Withdrawal ${approved ? 'approved' : 'rejected'}`);
-      loadWithdrawalRequests();
-    } catch (error) { 
-      toast.error('Failed to process withdrawal'); 
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/admin/withdrawals/process', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ withdrawalId: requestId, approved })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Withdrawal processing failed');
+      toast.success(approved ? 'Withdrawal approved and commissions settled' : 'Withdrawal rejected; balance released');
+      await loadWithdrawalRequests();
+    } catch (error) {
+      console.error('Withdrawal processing failed:', error);
+      toast.error(error.message || 'Failed to process withdrawal');
     }
   }
 
