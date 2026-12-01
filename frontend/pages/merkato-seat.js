@@ -23,7 +23,6 @@ export default function MerkatoSeat() {
   const [participantData, setParticipantData] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
-  const [paymentReference, setPaymentReference] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [language, setLanguage] = useState('en');
@@ -226,7 +225,6 @@ export default function MerkatoSeat() {
           programType: 'merkato',
           participantId,
           paymentMethod: ['cbe', 'bank_transfer'].includes(paymentMethod) ? 'bank_transfer' : 'telebirr',
-          reference: paymentReference.trim(),
           proofPath: fileName
         })
       });
@@ -371,8 +369,6 @@ export default function MerkatoSeat() {
                     <option value="telebirr">TeleBirr</option>
                     <option value="cbe">CBE Bank Transfer</option>
                   </select>
-                  <label className="block text-sm font-medium mb-1">Transaction reference</label>
-                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} maxLength={120} className="w-full border rounded-lg px-3 py-2 mb-3" placeholder="Enter transaction ID if available" />
                   <div className="border-2 border-dashed rounded-xl p-4 text-center mb-4">
                     <input
                       type="file"
