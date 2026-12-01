@@ -781,7 +781,7 @@ BEGIN
 
   GET DIAGNOSTICS v_reserved = ROW_COUNT;
   IF v_reserved <> cardinality(p_seat_numbers) THEN
-    RETURN jsonb_build_object('success',false,'error','One or more selected seats are not available');
+    RAISE EXCEPTION 'One or more selected seats are not available';
   END IF;
 
   SELECT email INTO v_user_email FROM auth.users WHERE id=p_user_id;
@@ -859,6 +859,9 @@ AS $payment$
 DECLARE
   v_rows integer := 0;
   v_message text;
+  v_seat_numbers integer[];
+  v_pool_id text;
+  v_reserved integer;
 BEGIN
   IF p_program_type NOT IN ('regular','city','merkato')
      OR p_user_id IS NULL
@@ -867,6 +870,54 @@ BEGIN
      OR p_proof_url IS NULL
      OR length(p_proof_url) > 1000 THEN
     RETURN jsonb_build_object('success', false, 'error', 'Invalid payment proof submission');
+  END IF;
+
+  -- Confirm every seat is still reserved by this account before accepting proof.
+  IF p_program_type = 'regular' THEN
+    SELECT seat_numbers INTO v_seat_numbers
+    FROM public.regular_pool_participants
+    WHERE id=p_participant_id AND user_id=p_user_id
+      AND payment_status IN ('pending','rejected');
+    IF NOT FOUND OR v_seat_numbers IS NULL OR cardinality(v_seat_numbers)=0 THEN
+      RETURN jsonb_build_object('success',false,'error','Participation not found or no seats are reserved');
+    END IF;
+    UPDATE public.pool_seats
+    SET reserved_until=NOW()+INTERVAL '48 hours',updated_at=NOW()
+    WHERE pool_id=(SELECT pool_id FROM public.regular_pool_participants WHERE id=p_participant_id)
+      AND seat_number=ANY(v_seat_numbers)
+      AND reserved_by=p_user_id AND status='reserved' AND reserved_until>NOW();
+  ELSIF p_program_type = 'city' THEN
+    SELECT seat_numbers,
+      'city_' || trim(both '-' from regexp_replace(lower(trim(city)), '[^a-z0-9]+', '-', 'g')) || '_' || tier
+    INTO v_seat_numbers,v_pool_id
+    FROM public.city_vip_participants
+    WHERE id=p_participant_id AND user_id=p_user_id
+      AND payment_status IN ('pending','rejected');
+    IF NOT FOUND OR v_seat_numbers IS NULL OR cardinality(v_seat_numbers)=0 THEN
+      RETURN jsonb_build_object('success',false,'error','Participation not found or no seats are reserved');
+    END IF;
+    UPDATE public.city_vip_seats
+    SET reserved_until=NOW()+INTERVAL '48 hours'
+    WHERE pool_id=v_pool_id AND seat_number=ANY(v_seat_numbers)
+      AND reserved_by=p_user_id AND status='reserved' AND reserved_until>NOW();
+  ELSE
+    SELECT seat_numbers,'merkato_' || tier
+    INTO v_seat_numbers,v_pool_id
+    FROM public.merkato_vip_participants
+    WHERE id=p_participant_id AND user_id=p_user_id
+      AND payment_status IN ('pending','rejected');
+    IF NOT FOUND OR v_seat_numbers IS NULL OR cardinality(v_seat_numbers)=0 THEN
+      RETURN jsonb_build_object('success',false,'error','Participation not found or no seats are reserved');
+    END IF;
+    UPDATE public.merkato_vip_seats
+    SET reserved_until=NOW()+INTERVAL '48 hours',updated_at=NOW()
+    WHERE pool_id=v_pool_id AND seat_number=ANY(v_seat_numbers)
+      AND reserved_by=p_user_id AND status='reserved' AND reserved_until>NOW();
+  END IF;
+
+  GET DIAGNOSTICS v_reserved = ROW_COUNT;
+  IF v_reserved <> cardinality(v_seat_numbers) THEN
+    RETURN jsonb_build_object('success',false,'error','Your seat reservation expired. Please select the seats again');
   END IF;
 
   IF p_program_type = 'regular' THEN
