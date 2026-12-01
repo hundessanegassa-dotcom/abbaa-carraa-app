@@ -15,15 +15,22 @@ async function setupBot() {
   }
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-  if (!appUrl) {
-    console.error('NEXT_PUBLIC_APP_URL must be set to the canonical application URL.');
+  let appOrigin;
+  try {
+    const parsedAppUrl = new URL(appUrl);
+    if (parsedAppUrl.protocol !== 'https:' || parsedAppUrl.username || parsedAppUrl.password) {
+      throw new Error('Application URL must be a valid HTTPS origin.');
+    }
+    appOrigin = parsedAppUrl.origin;
+  } catch {
+    console.error('NEXT_PUBLIC_APP_URL must be set to a valid HTTPS application URL.');
     process.exitCode = 1;
     return;
   }
 
   try {
     await setupBotCommands();
-    const webhookUrl = new URL('/api/bot/webhook', appUrl).toString();
+    const webhookUrl = new URL('/api/bot/webhook', appOrigin).toString();
     await bot.telegram.setWebhook(webhookUrl, { secret_token: secret });
     const info = await bot.telegram.getWebhookInfo();
     console.log('Telegram webhook configured:', {
