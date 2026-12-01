@@ -44,6 +44,7 @@ ALTER TABLE public.pools
   ADD COLUMN IF NOT EXISTS prize_description text,
   ADD COLUMN IF NOT EXISTS required_collection numeric,
   ADD COLUMN IF NOT EXISTS gross_commission_amount numeric,
+  ADD COLUMN IF NOT EXISTS creator_commission_rate numeric NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS charity_amount numeric,
   ADD COLUMN IF NOT EXISTS net_commission_amount numeric,
   ADD COLUMN IF NOT EXISTS cash_equivalent_value numeric,
