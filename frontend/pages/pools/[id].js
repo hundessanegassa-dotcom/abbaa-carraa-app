@@ -34,6 +34,7 @@ export default function PoolDetails() {
   const [ticketVerified, setTicketVerified] = useState(false);
   const [checkingVerification, setCheckingVerification] = useState(false);
   const [paymentSubmitted, setPaymentSubmitted] = useState(false);
+  const autoSeatStarted = useRef(false);
 
   // Load language preference
   useEffect(() => {
@@ -177,7 +178,7 @@ export default function PoolDetails() {
 
   const handleJoinNow = async () => {
     if (!user) {
-      const redirectUrl = `/pools/${id}`;
+      const redirectUrl = `/pools/${id}?selectSeat=1`;
       localStorage.setItem('abbaa_redirect_after_login', redirectUrl);
       localStorage.setItem('pendingRole', 'individual');
       sessionStorage.setItem('redirectAfterLogin', redirectUrl);
@@ -205,6 +206,30 @@ export default function PoolDetails() {
       toast.error(error.message || 'Could not load pool seats');
     }
   };
+
+  // Resume the seat-selection step after a user returns from login.
+  useEffect(() => {
+    if (!router.isReady || !id || !pool || !user || router.query.selectSeat !== '1' || autoSeatStarted.current) return;
+    autoSeatStarted.current = true;
+    router.replace(`/pools/${id}`, undefined, { shallow: true });
+    (async () => {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+        const response = await fetch('/api/pools/ensure-regular-seats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({ poolId: pool.id })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.error || 'Pool seat inventory is unavailable');
+        if (isMounted.current) setShowSeatSelector(true);
+      } catch (error) {
+        console.error('Automatic seat selection after login failed:', error);
+        if (isMounted.current) toast.error(error.message || 'Could not load pool seats');
+      }
+    })();
+  }, [router.isReady, router.query.selectSeat, id, pool, user]);
 
   const handleSeatsSelected = async ({ seats }) => {
     if (!Array.isArray(seats) || seats.length < 1) {
