@@ -91,65 +91,6 @@ export default function AuthCallback() {
 
   }, []);
 
-  // ✅ Handle Telegram Login - COMPLETE
-  const handleTelegramLogin = useCallback(async (token, telegramId) => {
-    console.log('📱 Processing Telegram login...');
-    console.log('📱 Token:', token?.substring(0, 30) + '...');
-    console.log('📱 Telegram ID:', telegramId);
-    
-    setLoading(true);
-    setError(null);
-    
-    try {
-      // ✅ Call the API to verify token
-      const response = await fetch('/api/auth/telegram-login', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          token, 
-          telegram_id: telegramId 
-        })
-      });
-
-      console.log('📡 Response status:', response.status);
-      
-      const result = await response.json();
-      console.log('📡 Response data:', result);
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || 'Telegram login failed');
-      }
-
-      // ✅ Store session
-      sessionStorage.setItem('telegram_session_token', result.sessionToken);
-      sessionStorage.setItem('telegram_user', JSON.stringify({
-        id: telegramId,
-        ...result.user
-      }));
-
-      toast.success('Login successful! 🎉');
-      
-      // ✅ Redirect to dashboard
-      const redirectUrl = getStoredRedirectUrl();
-      if (redirectUrl) {
-        window.location.href = redirectUrl;
-        return;
-      }
-      
-      router.push('/workspace');
-      
-    } catch (error) {
-      console.error('❌ Telegram login error:', error);
-      setError(error.message);
-      toast.error(error.message || 'Telegram login failed');
-      setTimeout(() => router.push('/login'), 2000);
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
-
   // Process individual user
   const processIndividualUser = useCallback(async (session, redirectUrl) => {
     console.log('👤 Processing INDIVIDUAL user');
@@ -259,16 +200,6 @@ export default function AuthCallback() {
       if (callbackStarted.current) return;
       callbackStarted.current = true;
       try {
-        // ✅ Check for Telegram login token first
-        const { token, telegram_id } = router.query;
-        console.log('🔍 Router query:', { token: token?.substring(0, 20), telegram_id });
-        
-        if (token && telegram_id) {
-          console.log('📱 Telegram login detected!');
-          await handleTelegramLogin(token, telegram_id);
-          return;
-        }
-
         // Supabase may already have exchanged the OAuth code during client initialization.
         // Only exchange it manually if no session exists yet.
         let { data: { session }, error: sessionError } = await supabase.auth.getSession();
