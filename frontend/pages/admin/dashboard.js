@@ -500,22 +500,20 @@ export default function AdminDashboard() {
     }
   }
 
+  async function loadAdminPaymentList(type) {
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+    const response = await fetch('/api/admin/payments/list?type=' + encodeURIComponent(type), {
+      headers: { Authorization: 'Bearer ' + session.access_token }
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not load payment review records');
+    return result.data || [];
+  }
+
   async function loadCityVipData() {
     try {
-      const { data: participants, error } = await supabase
-        .from('city_vip_participants')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (error) {
-        console.error('City VIP participants error:', error);
-        if (isMounted.current) {
-          setCityVipParticipants([]);
-          setCityVipPools([]);
-        }
-        return;
-      }
-      
+      const participants = await loadAdminPaymentList('city');
       if (!isMounted.current) return;
       setCityVipParticipants(participants || []);
       
@@ -697,14 +695,13 @@ export default function AdminDashboard() {
 
   async function loadMerkatoData() {
     try {
-      const [{ data: pools, error: poolsError }, { data: participants, error: participantsError }, { data: winners, error: winnersError }] = await Promise.all([
+      const [{ data: pools, error: poolsError }, participants, { data: winners, error: winnersError }] = await Promise.all([
         supabase.from('merkato_vip_pools').select('*').order('created_at', { ascending: false }),
-        supabase.from('merkato_vip_participants').select('*').order('created_at', { ascending: false }),
+        loadAdminPaymentList('merkato'),
         supabase.from('merkato_vip_pools').select('*').eq('status', 'completed').not('winner_id', 'is', null)
       ]);
-      
+
       if (poolsError) console.error('Merkato pools error:', poolsError);
-      if (participantsError) console.error('Merkato participants error:', participantsError);
       if (winnersError) console.error('Merkato winners error:', winnersError);
       
       if (!isMounted.current) return;
@@ -712,9 +709,9 @@ export default function AdminDashboard() {
       setMerkatoParticipants(participants || []);
       setMerkatoWinners(winners || []);
       
-      const dailyParticipants = participants?.filter(p => p.pool_type === 'daily' && p.payment_status === 'verified')?.length || 0;
-      const weeklyParticipants = participants?.filter(p => p.pool_type === 'weekly' && p.payment_status === 'verified')?.length || 0;
-      const monthlyParticipants = participants?.filter(p => p.pool_type === 'monthly' && p.payment_status === 'verified')?.length || 0;
+      const dailyParticipants = participants?.filter(p => p.tier === 'daily' && p.payment_status === 'verified')?.length || 0;
+      const weeklyParticipants = participants?.filter(p => p.tier === 'weekly' && p.payment_status === 'verified')?.length || 0;
+      const monthlyParticipants = participants?.filter(p => p.tier === 'monthly' && p.payment_status === 'verified')?.length || 0;
       const totalCollected = participants?.filter(p => p.payment_status === 'verified').reduce((sum, p) => sum + (p.contribution_amount || 0), 0) || 0;
       const totalPaidOut = winners?.reduce((sum, w) => sum + (w.prize_amount || 0), 0) || 0;
       const pendingDraws = pools?.filter(p => p.status === 'active' && new Date(p.draw_time) <= new Date())?.length || 0;
@@ -742,19 +739,7 @@ export default function AdminDashboard() {
 
   async function loadRegularPoolData() {
     try {
-      const { data: participants, error } = await supabase
-        .from('regular_pool_participants')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (error) {
-        console.error('Regular pool participants error:', error);
-        if (isMounted.current) {
-          setRegularParticipants([]);
-          setRegularPoolStats({ total_participants: 0, pending_verification: 0, total_collected: 0 });
-        }
-        return;
-      }
+      const participants = await loadAdminPaymentList('regular');
       
       if (!isMounted.current) return;
       setRegularParticipants(participants || []);
