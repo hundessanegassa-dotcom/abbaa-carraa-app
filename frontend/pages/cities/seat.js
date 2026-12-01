@@ -99,6 +99,8 @@ export default function CitySeat() {
           setPoolInfo(current => current ? {
             ...current,
             totalSeats: Number(result.total_seats) || current.totalSeats,
+            periodStart: result.period_start,
+            seatPoolId: result.seat_pool_id,
             entryFee: Number(result.entry_fee) || current.entryFee,
             prize: Number(result.prize) || current.prize
           } : current);
