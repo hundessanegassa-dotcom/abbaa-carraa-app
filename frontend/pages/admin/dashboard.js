@@ -990,63 +990,27 @@ export default function AdminDashboard() {
 
   async function verifyBankTransfer(transferId, userId, poolId, amount, seatNumbers, approved) {
     if (!confirm(approved ? 'Approve this payment and confirm seats?' : 'Reject this payment?')) return;
-    
     const toastId = toast.loading(approved ? 'Approving payment...' : 'Rejecting payment...');
-    
     try {
-      if (approved) {
-        await supabase
-          .from('bank_transfers')
-          .update({ status: 'verified', verified_at: new Date().toISOString(), verified_by: user?.id })
-          .eq('id', transferId);
-        
-        if (seatNumbers && seatNumbers.length > 0) {
-          await supabase
-            .from('pool_seats')
-            .update({ status: 'taken', user_id: userId })
-            .in('seat_number', seatNumbers)
-            .eq('pool_id', poolId);
-        }
-        
-        const { error: contributionError } = await supabase
-          .from('contributions')
-          .insert({
-            user_id: userId,
-            pool_id: poolId,
-            amount,
-            status: 'completed',
-            created_at: new Date().toISOString()
-          });
-        if (contributionError) throw contributionError;
-        
-        toast.success('✅ Payment approved! Seats confirmed.', { id: toastId });
-      } else {
-        await supabase
-          .from('bank_transfers')
-          .update({ status: 'rejected' })
-          .eq('id', transferId);
-        
-        if (seatNumbers && seatNumbers.length > 0) {
-          await supabase
-            .from('pool_seats')
-            .update({ status: 'available', user_id: null })
-            .in('seat_number', seatNumbers)
-            .eq('pool_id', poolId);
-        }
-        
-        toast.success('❌ Payment rejected. Seats released.', { id: toastId });
-      }
-      await loadBankTransfers();
-      await loadStats();
-    } catch (error) { 
-      console.error('Verification error:', error);
-      toast.error('Failed to process payment', { id: toastId });
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/admin/bank-transfers/verify', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ transferId, approved })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Bank transfer review failed');
+      toast.success(approved ? 'Payment verified and seats confirmed' : 'Payment rejected and held seats released', { id: toastId });
+      await Promise.all([loadBankTransfers(), loadRegularPoolData(), loadStats()]);
+    } catch (error) {
+      console.error('Bank transfer verification failed:', error);
+      toast.error(error.message || 'Bank transfer review failed', { id: toastId });
     }
   }
-
-  // ============================================
-  // PENDING APPROVALS - FIXED
-  // ============================================
 
   async function loadPendingApprovals() {
     try {
