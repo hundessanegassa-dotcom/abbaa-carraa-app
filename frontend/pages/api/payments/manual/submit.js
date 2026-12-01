@@ -11,10 +11,7 @@ function validProofPath(programType, userId, participantId, proofPath) {
       proofPath.startsWith('/') || proofPath.includes('..') ||
       proofPath.includes('\\')) return false;
   if (programType === 'regular') return proofPath.startsWith(userId + '/');
-  if (programType === 'city') return proofPath.startsWith(userId + '/');
-  return proofPath.startsWith(userId + '/') ||
-    proofPath.startsWith('merkato-payments/' + participantId + '/') ||
-    proofPath.startsWith('bank-transfers/' + userId + '_');
+  return proofPath.startsWith(userId + '/');
 }
 
 async function getOwnedParticipant(admin, programType, participantId, userId) {
@@ -81,7 +78,7 @@ export default async function handler(req, res) {
     });
     if (error) {
       const message = String(error.message || '');
-      if (/not found for this account|only a pending|seat reservation mismatch|seat reservation could not be matched|no reserved seats|choose TeleBirr/i.test(message)) {
+      if (/not found for this account|only a pending|seat reservation mismatch|seat reservation could not be matched|no reserved seats|seat reservation expired|choose TeleBirr/i.test(message)) {
         return res.status(409).json({ error: message });
       }
       throw error;
