@@ -138,7 +138,7 @@ export default function ShopPage() {
                 <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
                   <p className="font-bold">New seat sales are paused</p>
                   <p>The shop's platform fee is due. Existing records and support remain accessible.</p>
-                  {user?.id === shop.owner_id && (
+                  {shop.is_owner && (
                     <div className="mt-3 space-y-2">
                       <p className="font-semibold">Fee due: ETB {Number(shop.platform_fee_amount || 0).toLocaleString()}</p>
                       <button type="button" onClick={() => setShowFeePayment(value => !value)} className="rounded-lg bg-amber-700 px-4 py-2 text-sm font-semibold text-white">
