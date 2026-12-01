@@ -344,31 +344,15 @@ USING (public.is_admin((SELECT auth.uid())));
 -- only the owner/admin may read; payment confirmation is server-side.
 ALTER TABLE public.contributions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.contributions FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT ON TABLE public.contributions TO authenticated;
+GRANT SELECT ON TABLE public.contributions TO authenticated;
 
 CREATE POLICY contributions_select_own_or_admin ON public.contributions
 FOR SELECT TO authenticated
 USING (user_id = (SELECT auth.uid()) OR public.is_admin((SELECT auth.uid())));
 
-CREATE POLICY contributions_insert_own_pending ON public.contributions
-FOR INSERT TO authenticated
-WITH CHECK (
-  user_id = (SELECT auth.uid())
-  AND amount > 0
-  AND COALESCE(status, 'pending') = 'pending'
-  AND EXISTS (
-    SELECT 1 FROM public.pools p
-    WHERE p.id = pool_id AND p.status = 'active'
-  )
-);
-
-CREATE POLICY contributions_admin_insert_completed ON public.contributions
-FOR INSERT TO authenticated
-WITH CHECK (
-  public.is_admin((SELECT auth.uid()))
-  AND amount > 0
-  AND status = 'completed'
-);
+DROP POLICY IF EXISTS contributions_insert_own_pending ON public.contributions;
+DROP POLICY IF EXISTS contributions_admin_insert_completed ON public.contributions;
+-- Only trusted server-side RPCs can create completed contribution ledger rows.
 
 -- Participant rows contain names, email addresses, ticket data, and payment proofs.
 -- Inserts are self-service; verification and payment updates are server/admin only.
