@@ -436,7 +436,6 @@ create or replace function public.submit_manual_pool_payment_proof(
   p_participant_id uuid,
   p_user_id uuid,
   p_payment_method text,
-  p_reference text,
   p_proof_url text
 )
 returns jsonb
@@ -721,7 +720,7 @@ revoke all on function public.ensure_merkato_vip_seat_inventory(uuid) from publi
 revoke all on function public.reserve_regular_pool_seats(uuid, uuid, integer[]) from public, anon, authenticated;
 revoke all on function public.reserve_merkato_vip_seats(uuid, text, uuid, integer[]) from public, anon, authenticated;
 revoke all on function public.reserve_city_vip_seats(text, text, uuid, integer[]) from public, anon, authenticated;
-revoke all on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text, text) from public, anon, authenticated;
+revoke all on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function public.verify_manual_pool_payment(text, uuid, uuid, boolean) from public, anon, authenticated;
 
 grant execute on function public.ensure_merkato_vip_seat_inventory(uuid) to service_role;
