@@ -194,48 +194,41 @@ export default function CityVip() {
   };
 
   const handleSeatsSelected = async ({ seats, totalAmount, seatCount, tier }) => {
-    const tierConfig = TIERS[tier];
     setLoading(true);
-    
     try {
-      const ticketNumber = `CT-${tier.toUpperCase()}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-      
-      const { data: participant, error } = await supabase
-        .from('city_vip_participants')
-        .insert({
-          user_id: user.id,
-          user_email: user.email,
-          user_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error('Please sign in again');
+
+      const response = await fetch('/api/pools/reserve-city-seats', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
           city: cityInfo?.name?.split('|')[0] || city || 'Unknown City',
-          tier: tier,
-          pool_type: tier,
-          seat_numbers: seats,
-          contribution_amount: totalAmount,
-          prize_amount: tierConfig.prize,
-          payment_status: 'pending',
-          ticket_number: ticketNumber,
-          status: 'active',
-          created_at: new Date().toISOString()
+          tier,
+          seatNumbers: seats
         })
-        .select()
-        .single();
-      
-      if (error) throw error;
-      
-      setParticipantId(participant.id);
-      setSelectedSeats(seats);
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.participant) {
+        throw new Error(result.error || 'City VIP seats could not be reserved');
+      }
+
+      setParticipantId(result.participant_id);
+      setParticipantData(result.participant);
+      setSelectedSeats(result.seat_numbers || seats);
       setShowSeats(false);
       setShowPayment(true);
-      
-      toast.success('Seats reserved! Please complete payment.');
-      
+      toast.success('Seats reserved. Please transfer the exact amount and upload your payment proof.');
     } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to reserve seats');
+      console.error('City VIP seat reservation failed:', error);
+      toast.error(error.message || 'Failed to reserve City VIP seats');
     } finally {
       setLoading(false);
     }
-  };
+  };;
 
   const compressImage = (file) => new Promise((resolve) => {
     const reader = new FileReader();
