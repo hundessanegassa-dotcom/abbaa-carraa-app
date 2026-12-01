@@ -66,7 +66,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = pg_catalog, public
-AS $$
+AS $progress$
 DECLARE
   v_pool_id uuid;
 BEGIN
@@ -80,30 +80,40 @@ BEGIN
 
   UPDATE public.pools p
   SET current_amount = COALESCE((
-    SELECT SUM(c.amount)
-    FROM public.contributions c
-    WHERE c.pool_id = v_pool_id
-      AND c.status = 'completed'
-  ), 0)
+        SELECT SUM(c.amount) FROM public.contributions c
+        WHERE c.pool_id = v_pool_id AND c.status = 'completed'
+      ), 0),
+      total_collected = COALESCE((
+        SELECT SUM(c.amount) FROM public.contributions c
+        WHERE c.pool_id = v_pool_id AND c.status = 'completed'
+      ), 0),
+      current_participants = COALESCE((
+        SELECT COUNT(DISTINCT c.user_id) FROM public.contributions c
+        WHERE c.pool_id = v_pool_id AND c.status = 'completed'
+      ), 0)
   WHERE p.id = v_pool_id;
 
   IF TG_OP = 'UPDATE' AND OLD.pool_id IS DISTINCT FROM NEW.pool_id THEN
     UPDATE public.pools p
     SET current_amount = COALESCE((
-      SELECT SUM(c.amount)
-      FROM public.contributions c
-      WHERE c.pool_id = OLD.pool_id
-        AND c.status = 'completed'
-    ), 0)
+          SELECT SUM(c.amount) FROM public.contributions c
+          WHERE c.pool_id = OLD.pool_id AND c.status = 'completed'
+        ), 0),
+        total_collected = COALESCE((
+          SELECT SUM(c.amount) FROM public.contributions c
+          WHERE c.pool_id = OLD.pool_id AND c.status = 'completed'
+        ), 0),
+        current_participants = COALESCE((
+          SELECT COUNT(DISTINCT c.user_id) FROM public.contributions c
+          WHERE c.pool_id = OLD.pool_id AND c.status = 'completed'
+        ), 0)
     WHERE p.id = OLD.pool_id;
   END IF;
 
-  IF TG_OP = 'DELETE' THEN
-    RETURN OLD;
-  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
-$$;
+$progress$;
 
 -- Keep one canonical total-recalculation trigger.
 DROP TRIGGER IF EXISTS update_pool_after_contribution ON public.contributions;
@@ -485,6 +495,8 @@ BEGIN
        NEW.winner_id IS DISTINCT FROM OLD.winner_id OR
        NEW.admin_commission_rate IS DISTINCT FROM OLD.admin_commission_rate OR
        NEW.current_amount IS DISTINCT FROM OLD.current_amount OR
+       NEW.total_collected IS DISTINCT FROM OLD.total_collected OR
+       NEW.current_participants IS DISTINCT FROM OLD.current_participants OR
        NEW.created_by IS DISTINCT FROM OLD.created_by
      ) THEN
     RAISE EXCEPTION 'Only an administrator can change pool status, winner, featured, or accounting controls';
