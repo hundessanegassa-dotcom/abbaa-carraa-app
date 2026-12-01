@@ -81,8 +81,6 @@ export default function AgentRegister() {
           phone: formData.phone,
           email: formData.email,
           description: formData.description || null,
-          is_active: true,
-          verified: false
         }]);
 
       if (insertError) {
