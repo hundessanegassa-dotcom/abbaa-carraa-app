@@ -11,7 +11,7 @@ function validProofPath(programType, userId, participantId, proofPath) {
       proofPath.startsWith('/') || proofPath.includes('..') ||
       proofPath.includes('\\')) return false;
   if (programType === 'regular') return proofPath.startsWith(userId + '/');
-  if (programType === 'city') return proofPath.startsWith('city-payments/' + userId + '/');
+  if (programType === 'city') return proofPath.startsWith(userId + '/') || proofPath.startsWith('city-payments/' + userId + '/');
   return proofPath.startsWith(userId + '/') ||
     proofPath.startsWith('merkato-payments/' + participantId + '/') ||
     proofPath.startsWith('bank-transfers/' + userId + '_');
