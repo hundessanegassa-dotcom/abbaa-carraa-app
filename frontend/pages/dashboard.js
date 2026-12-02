@@ -1065,6 +1065,9 @@ export default function Dashboard() {
             <div className="p-6">
               <TicketImage
                 participant={{
+                  // Preserve the verified participation row ID for the secure ticket API.
+                  id: selectedTicket.id,
+                  contribution_id: selectedTicket.id,
                   user_name: selectedTicket.user_name,
                   user_email: selectedTicket.user_email,
                   phone: selectedTicket.user_phone,
