@@ -208,6 +208,10 @@ begin
     and ar.is_active is true
     and a.is_approved is true
     and (ar.program_type = 'all' or ar.program_type = v_program_type)
+    and (a.program_type = 'all' or a.program_type = v_program_type)
+    and (ar.city_code is null or (v_program_type = 'city_vip' and ar.city_code = v_city_code))
+    and (a.city_code is null or (v_program_type = 'city_vip' and a.city_code = v_city_code))
+    and (ar.pool_id is null or ar.pool_id = v_program_pool_id)
   order by ar.assigned_at desc
   limit 1;
 

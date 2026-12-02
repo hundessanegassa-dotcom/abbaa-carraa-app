@@ -17,7 +17,7 @@ export default async function handler(req, res) {
 
     const poolId = String(req.body?.poolId || '');
     if (!/^[0-9a-f-]{36}$/i.test(poolId)) return res.status(400).json({ error: 'Valid pool ID required' });
-    const { data, error } = await admin.rpc('execute_pool_draw', { p_pool_id: poolId });
+    const { data, error } = await admin.rpc('execute_pool_draw', { p_pool_id: poolId, p_admin_id: user.id });
     if (error) return res.status(409).json({ error: error.message || 'Draw could not be completed' });
     return res.status(200).json(data);
   } catch (error) {

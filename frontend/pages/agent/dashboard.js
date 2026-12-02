@@ -153,9 +153,9 @@ export default function AgentDashboard() {
       });
 
       commissionsData?.forEach(comm => {
-        if (comm.program_type === 'regular') programStatsCalc.regular.commission += comm.commission_amount;
-        else if (comm.program_type === 'city_vip') programStatsCalc.cityVip.commission += comm.commission_amount;
-        else if (comm.program_type === 'merkato_vip') programStatsCalc.merkatoVip.commission += comm.commission_amount;
+        if (comm.program_type === 'regular') programStatsCalc.regular.commission += Number(comm.commission_amount || 0);
+        else if (comm.program_type === 'city_vip') programStatsCalc.cityVip.commission += Number(comm.commission_amount || 0);
+        else if (comm.program_type === 'merkato_vip') programStatsCalc.merkatoVip.commission += Number(comm.commission_amount || 0);
       });
 
       setProgramStats(programStatsCalc);
@@ -163,13 +163,12 @@ export default function AgentDashboard() {
       // 5. Format referrals for display
       const formattedReferrals = (referralsData || []).map(ref => {
         // Find matching commission for this customer
-        const customerCommissions = (commissionsData || []).filter(c => 
-          c.participant_id === ref.customer_id || 
-          (c.program_type === ref.program_type && c.city_code === ref.city_code)
+        const customerCommissions = (commissionsData || []).filter(c =>
+          String(c.participant_id || '') === String(ref.customer_id || '')
         );
         
-        const totalCommission = customerCommissions.reduce((sum, c) => sum + c.commission_amount, 0);
-        const paidCommission = customerCommissions.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0);
+        const totalCommission = customerCommissions.reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
+        const paidCommission = customerCommissions.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
         
         return {
           id: ref.id,
@@ -680,7 +679,7 @@ export default function AgentDashboard() {
               />
             )}
             
-            {paymentMethod === 'bank' && (
+            {paymentMethod === 'bank_transfer' && (
               <>
                 <input
                   type="text"

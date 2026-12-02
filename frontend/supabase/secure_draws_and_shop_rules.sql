@@ -2,6 +2,33 @@
 -- Run after manual_payment_seat_rpcs.sql and referral_commission_withdrawals.sql.
 
 begin;
+-- Additive fields required by the current pool creation API and audited draw flow.
+alter table public.pools
+  add column if not exists required_collection numeric(14,2) not null default 0,
+  add column if not exists gross_commission_amount numeric(14,2) not null default 0,
+  add column if not exists charity_amount numeric(14,2) not null default 0,
+  add column if not exists net_commission_amount numeric(14,2) not null default 0,
+  add column if not exists cash_equivalent_value numeric(14,2) not null default 0,
+  add column if not exists prize_fulfillment_date date,
+  add column if not exists prize_description text,
+  add column if not exists banner_url text,
+  add column if not exists city text,
+  add column if not exists number_of_winners integer not null default 1,
+  add column if not exists prize_structure jsonb not null default '[]'::jsonb;
+
+alter table public.pools
+  drop constraint if exists pools_number_of_winners_check;
+alter table public.pools
+  add constraint pools_number_of_winners_check
+  check (number_of_winners between 1 and 100);
+
+alter table public.pools
+  drop constraint if exists pools_prize_structure_array_check;
+alter table public.pools
+  add constraint pools_prize_structure_array_check
+  check (jsonb_typeof(prize_structure) = 'array');
+
+
 
 create table if not exists public.draw_audit_logs (
   id uuid primary key default gen_random_uuid(),
@@ -45,6 +72,10 @@ create table if not exists public.pool_winners (
   unique (pool_id, winner_rank),
   unique (draw_audit_id, winner_rank)
 );
+
+alter table public.pool_winners
+  add column if not exists prize_description text,
+  add column if not exists cash_equivalent_value numeric(14,2) not null default 0;
 
 create table if not exists public.city_vip_draws (
   id uuid primary key default gen_random_uuid(),
@@ -318,91 +349,229 @@ as $function$
 declare
   v_pool public.pools%rowtype;
   v_seed text;
-  v_hash text;
   v_audit_id uuid;
-  v_verified_total numeric;
+  v_verified_total numeric(14,2);
+  v_required_collection numeric(14,2);
   v_eligible_count integer;
+  v_distinct_users integer;
+  v_winner_count integer;
+  v_rank integer := 0;
   v_winner record;
+  v_prize_entry jsonb;
+  v_prize_amount numeric(14,2);
+  v_cash_value numeric(14,2);
+  v_prize_description text;
+  v_winner_hash text;
+  v_winners jsonb := '[]'::jsonb;
+  v_winner_ids jsonb := '[]'::jsonb;
+  v_first_winner_id uuid;
+  v_verification_hash text;
   v_result jsonb;
 begin
-  if p_admin_id is null or not exists (
-    select 1 from public.admins where user_id = p_admin_id and is_active is true
+  if p_pool_id is null or p_admin_id is null then
+    raise exception 'Pool ID and administrator ID are required';
+  end if;
+
+  if not exists (
+    select 1 from public.admins
+    where user_id = p_admin_id and is_active is true
   ) then
     raise exception 'Administrator authorization required';
   end if;
 
-  select * into v_pool from public.pools where id = p_pool_id for update;
+  select * into v_pool
+  from public.pools
+  where id = p_pool_id
+  for update;
+
   if not found or v_pool.status <> 'active' or v_pool.winner_id is not null then
     raise exception 'Regular pool is not eligible for drawing';
   end if;
-
-  select coalesce(sum(contribution_amount), 0)
-    into v_verified_total
-  from public.regular_pool_participants
-  where pool_id = p_pool_id and payment_status = 'verified' and coalesce(status, 'active') = 'active';
-
-  if v_verified_total < v_pool.target_amount then
-    raise exception 'Pool has not reached its verified collection target';
+  if exists (
+    select 1 from public.draw_audit_logs
+    where program_type = 'regular' and pool_id = p_pool_id
+  ) then
+    raise exception 'This pool has already been drawn';
+  end if;
+  if coalesce(v_pool.target_amount, 0) <= 0 then
+    raise exception 'Pool prize value is invalid';
   end if;
 
-  select count(*) into v_eligible_count
-  from public.regular_pool_participants p
-  cross join lateral unnest(p.seat_numbers) as seat(seat_number)
-  where p.pool_id = p_pool_id and p.payment_status = 'verified'
-    and coalesce(p.status, 'active') = 'active';
+  v_required_collection := coalesce(
+    nullif(v_pool.required_collection, 0),
+    round(v_pool.target_amount * 1.20, 2)
+  );
+  v_winner_count := coalesce(v_pool.number_of_winners, 1);
 
-  if v_eligible_count < 1 then
-    raise exception 'No verified tickets are eligible for this pool';
+  if v_winner_count < 1 or v_winner_count > 100 then
+    raise exception 'Winner count is outside the allowed range';
+  end if;
+  if jsonb_typeof(coalesce(v_pool.prize_structure, '[]'::jsonb)) <> 'array' then
+    raise exception 'Pool prize structure is invalid';
+  end if;
+  if v_winner_count > 1 and jsonb_array_length(v_pool.prize_structure) < v_winner_count then
+    raise exception 'Prize structure must define a prize for every winner';
+  end if;
+
+  select
+    coalesce(sum(contribution_amount), 0)::numeric(14,2),
+    coalesce(sum(cardinality(seat_numbers)), 0)::integer,
+    count(distinct user_id)::integer
+  into v_verified_total, v_eligible_count, v_distinct_users
+  from public.regular_pool_participants
+  where pool_id = p_pool_id
+    and payment_status = 'verified'
+    and coalesce(status, 'active') = 'active';
+
+  if v_verified_total < v_required_collection then
+    raise exception 'Pool has not reached its required collection target of % ETB', v_required_collection;
+  end if;
+  if v_eligible_count < v_winner_count or v_distinct_users < v_winner_count then
+    raise exception 'Not enough verified seats and distinct participants for the configured winner count';
   end if;
 
   v_seed := encode(extensions.gen_random_bytes(32), 'hex');
 
-  select p.id as participant_id, p.user_id, p.ticket_number, seat.seat_number,
-         coalesce(pr.full_name, p.user_name, 'Winner') as full_name,
-         coalesce(pr.email, p.user_email, '') as email
-    into v_winner
-  from public.regular_pool_participants p
-  cross join lateral unnest(p.seat_numbers) as seat(seat_number)
-  left join public.profiles pr on pr.id = p.user_id
-  where p.pool_id = p_pool_id and p.payment_status = 'verified'
-    and coalesce(p.status, 'active') = 'active'
-  order by encode(extensions.digest(v_seed || ':' || p.id::text || ':' || seat.seat_number::text, 'sha256'), 'hex')
-  limit 1;
-
-  v_hash := encode(extensions.digest(
-    v_seed || ':' || p_pool_id::text || ':' || v_winner.participant_id::text ||
-    ':' || v_winner.ticket_number || ':' || v_winner.seat_number::text,
-    'sha256'
-  ), 'hex');
-
   insert into public.draw_audit_logs(
     program_type, pool_id, drawn_by, random_seed, verification_hash,
-    eligible_ticket_count, winner_count
+    eligible_ticket_count, winner_count, result
   )
-  values ('regular', p_pool_id, p_admin_id, v_seed, v_hash, v_eligible_count, 1)
+  values(
+    'regular', p_pool_id, p_admin_id, v_seed, 'pending',
+    v_eligible_count, v_winner_count, '{}'::jsonb
+  )
   returning id into v_audit_id;
 
-  insert into public.pool_winners(
-    draw_audit_id, pool_id, participant_id, user_id, winner_rank,
-    ticket_number, seat_number, prize_amount, random_seed, verification_hash
-  )
-  values (
-    v_audit_id, p_pool_id, v_winner.participant_id, v_winner.user_id, 1,
-    v_winner.ticket_number, v_winner.seat_number, v_pool.target_amount, v_seed, v_hash
+  for v_winner in
+    with candidates as (
+      select
+        p.id as participant_id,
+        p.user_id,
+        p.ticket_number,
+        seat.seat_number,
+        encode(
+          extensions.digest(v_seed || ':' || p.id::text || ':' || seat.seat_number::text, 'sha256'),
+          'hex'
+        ) as rank_hash
+      from public.regular_pool_participants p
+      cross join lateral unnest(p.seat_numbers) as seat(seat_number)
+      where p.pool_id = p_pool_id
+        and p.payment_status = 'verified'
+        and coalesce(p.status, 'active') = 'active'
+    ),
+    best_ticket_per_user as (
+      select distinct on (user_id)
+        participant_id, user_id, ticket_number, seat_number, rank_hash
+      from candidates
+      order by user_id, rank_hash
+    )
+    select *
+    from best_ticket_per_user
+    order by rank_hash
+    limit v_winner_count
+  loop
+    v_rank := v_rank + 1;
+    v_prize_entry := null;
+
+    if jsonb_array_length(v_pool.prize_structure) >= v_rank then
+      v_prize_entry := v_pool.prize_structure -> (v_rank - 1);
+    end if;
+
+    if v_prize_entry is not null then
+      v_prize_amount := coalesce(
+        nullif(v_prize_entry ->> 'prize_amount', '')::numeric,
+        round(v_pool.target_amount / v_winner_count, 2)
+      );
+      v_cash_value := coalesce(
+        nullif(v_prize_entry ->> 'cash_equivalent_value', '')::numeric,
+        nullif(v_pool.cash_equivalent_value, 0) / v_winner_count,
+        v_prize_amount
+      );
+      v_prize_description := coalesce(
+        nullif(v_prize_entry ->> 'prize_description', ''),
+        nullif(v_pool.prize_description, ''),
+        v_pool.prize_name
+      );
+    else
+      v_prize_amount := v_pool.target_amount;
+      v_cash_value := coalesce(nullif(v_pool.cash_equivalent_value, 0), v_prize_amount);
+      v_prize_description := coalesce(nullif(v_pool.prize_description, ''), v_pool.prize_name);
+    end if;
+
+    v_winner_hash := encode(
+      extensions.digest(
+        v_seed || ':' || p_pool_id::text || ':' || v_winner.participant_id::text ||
+        ':' || v_winner.seat_number::text || ':' || v_rank::text,
+        'sha256'
+      ),
+      'hex'
+    );
+
+    insert into public.pool_winners(
+      draw_audit_id, pool_id, participant_id, user_id, winner_rank,
+      ticket_number, seat_number, prize_amount, prize_description,
+      cash_equivalent_value, random_seed, verification_hash
+    )
+    values(
+      v_audit_id, p_pool_id, v_winner.participant_id, v_winner.user_id, v_rank,
+      v_winner.ticket_number, v_winner.seat_number, v_prize_amount, v_prize_description,
+      v_cash_value, v_seed, v_winner_hash
+    );
+
+    if v_rank = 1 then
+      v_first_winner_id := v_winner.user_id;
+    end if;
+
+    v_winner_ids := v_winner_ids || jsonb_build_array(v_winner.user_id);
+    v_winners := v_winners || jsonb_build_array(jsonb_build_object(
+      'user_id', v_winner.user_id,
+      'participant_id', v_winner.participant_id,
+      'ticket_number', v_winner.ticket_number,
+      'seat_number', v_winner.seat_number,
+      'winner_rank', v_rank,
+      'prize_amount', v_prize_amount,
+      'prize_description', v_prize_description,
+      'cash_equivalent_value', v_cash_value,
+      'verification_hash', v_winner_hash
+    ));
+  end loop;
+
+  if v_rank <> v_winner_count then
+    raise exception 'Draw did not produce the configured number of distinct winners';
+  end if;
+
+  v_verification_hash := encode(
+    extensions.digest(v_seed || ':' || v_winners::text, 'sha256'),
+    'hex'
   );
 
   update public.pools
-  set winner_id = v_winner.user_id, status = 'completed',
-      lifecycle_status = 'completed', drawn_at = now(), draw_audit_id = v_audit_id
+  set winner_id = v_first_winner_id,
+      status = 'completed',
+      lifecycle_status = 'completed',
+      drawn_at = now(),
+      draw_audit_id = v_audit_id
   where id = p_pool_id;
 
   v_result := jsonb_build_object(
-    'success', true, 'winner_ids', jsonb_build_array(v_winner.user_id),
-    'drawn_count', 1, 'audit_id', v_audit_id, 'random_seed', v_seed,
-    'verification_hash', v_hash, 'eligible_ticket_count', v_eligible_count
+    'success', true,
+    'winner_ids', v_winner_ids,
+    'winners', v_winners,
+    'drawn_count', v_rank,
+    'audit_id', v_audit_id,
+    'random_seed', v_seed,
+    'verification_hash', v_verification_hash,
+    'eligible_ticket_count', v_eligible_count,
+    'required_collection', v_required_collection,
+    'verified_collection', v_verified_total
   );
 
-  update public.draw_audit_logs set result = v_result where id = v_audit_id;
+  update public.draw_audit_logs
+  set result = v_result,
+      verification_hash = v_verification_hash,
+      winner_count = v_rank
+  where id = v_audit_id;
+
   return v_result;
 end;
 $function$;

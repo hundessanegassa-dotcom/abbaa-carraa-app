@@ -103,6 +103,46 @@ begin
 end;
 $function$;
 
+-- Ensure the full Regular Pool seat inventory exists before displaying seat availability.
+create or replace function public.ensure_regular_pool_seat_inventory(p_pool_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_total_seats integer;
+  v_inserted integer := 0;
+begin
+  if p_pool_id is null then
+    raise exception 'Pool ID is required';
+  end if;
+
+  select total_seats into v_total_seats
+  from public.pools
+  where id = p_pool_id and status = 'active'
+  for update;
+
+  if not found then
+    raise exception 'Active pool not found';
+  end if;
+  if v_total_seats is null or v_total_seats < 1 or v_total_seats > 100000 then
+    raise exception 'Pool seat count is outside the allowed range';
+  end if;
+
+  insert into public.pool_seats(pool_id, seat_number, status)
+  select p_pool_id, seat_number, 'available'
+  from generate_series(1, v_total_seats) as seat_number
+  on conflict (pool_id, seat_number) do nothing;
+
+  get diagnostics v_inserted = row_count;
+  return v_inserted;
+end;
+$$;
+
+revoke all on function public.ensure_regular_pool_seat_inventory(uuid) from public, anon, authenticated;
+grant execute on function public.ensure_regular_pool_seat_inventory(uuid) to service_role;
+
 -- Atomically reserve Regular Pool seats and create the pending participant record.
 create or replace function public.reserve_regular_pool_seats(
   p_pool_id uuid,
@@ -192,8 +232,10 @@ begin
     select count(*) into v_reserved
     from public.pool_seats
     where pool_id = p_pool_id and seat_number = any(p_seat_numbers)
-      and reserved_by = p_user_id and status = 'reserved'
-      and (reserved_until is null or reserved_until > now());
+      and (
+        (reserved_by = p_user_id and status = 'reserved' and (reserved_until is null or reserved_until > now()))
+        or (user_id = p_user_id and status = 'taken')
+      );
     if v_reserved = v_seat_count then
       update public.pool_seats
       set reserved_until = case when reserved_until is null then null else now() + interval '10 minutes' end
@@ -332,8 +374,10 @@ begin
     select count(*) into v_reserved
     from public.merkato_vip_seats
     where pool_id = v_seat_pool_id and seat_number = any(p_seat_numbers)
-      and reserved_by = p_user_id and status = 'reserved'
-      and (reserved_until is null or reserved_until > now());
+      and (
+        (reserved_by = p_user_id and status = 'reserved' and (reserved_until is null or reserved_until > now()))
+        or (user_id = p_user_id and status = 'taken')
+      );
     if v_reserved = v_seat_count then
       update public.merkato_vip_seats
       set reserved_until = case when reserved_until is null then null else now() + interval '10 minutes' end,
@@ -550,8 +594,10 @@ begin
     select count(*) into v_reserved
     from public.city_vip_seats
     where pool_id = v_pool_id and seat_number = any(p_seat_numbers)
-      and reserved_by = p_user_id and status = 'reserved'
-      and (reserved_until is null or reserved_until > now());
+      and (
+        (reserved_by = p_user_id and status = 'reserved' and (reserved_until is null or reserved_until > now()))
+        or (user_id = p_user_id and status = 'taken')
+      );
     if v_reserved = v_seat_count then
       update public.city_vip_seats
       set reserved_until = case when reserved_until is null then null else now() + interval '10 minutes' end
@@ -669,9 +715,10 @@ begin
     from public.pool_seats
     where pool_id = v_pool_id
       and seat_number = any(v_seats)
-      and reserved_by = p_user_id
-      and status = 'reserved'
-      and (reserved_until is null or reserved_until > now());
+      and (
+        (reserved_by = p_user_id and status = 'reserved' and (reserved_until is null or reserved_until > now()))
+        or (user_id = p_user_id and status = 'taken')
+      );
     if v_reserved <> cardinality(v_seats) then
       raise exception 'Seat reservation mismatch: please select your seats again';
     end if;
@@ -683,9 +730,10 @@ begin
     from public.merkato_vip_seats
     where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text
       and seat_number = any(v_seats)
-      and reserved_by = p_user_id
-      and status = 'reserved'
-      and (reserved_until is null or reserved_until > now());
+      and (
+        (reserved_by = p_user_id and status = 'reserved' and (reserved_until is null or reserved_until > now()))
+        or (user_id = p_user_id and status = 'taken')
+      );
     if v_reserved <> cardinality(v_seats) then
       raise exception 'Seat reservation mismatch: please select your seats again';
     end if;
@@ -698,9 +746,10 @@ begin
     from public.city_vip_seats
     where pool_id = v_city_pool_id
       and seat_number = any(v_seats)
-      and reserved_by = p_user_id
-      and status = 'reserved'
-      and (reserved_until is null or reserved_until > now());
+      and (
+        (reserved_by = p_user_id and status = 'reserved' and (reserved_until is null or reserved_until > now()))
+        or (user_id = p_user_id and status = 'taken')
+      );
     if v_reserved <> cardinality(v_seats) then
       raise exception 'Seat reservation mismatch: please select your City VIP seats again';
     end if;
@@ -803,7 +852,10 @@ begin
       set status = 'taken', user_id = v_user_id, reserved_by = null,
           reserved_until = null, reserved_at = null, updated_at = now()
       where pool_id = v_pool_id and seat_number = any(v_seats)
-        and reserved_by = v_user_id and status = 'reserved';
+        and (
+          (reserved_by = v_user_id and status = 'reserved')
+          or (user_id = v_user_id and status = 'taken')
+        );
       get diagnostics v_updated = row_count;
       if v_updated <> cardinality(v_seats) then
         raise exception 'Seat reservation mismatch: no reserved Regular Pool seats';
@@ -813,7 +865,10 @@ begin
       set status = 'available', user_id = null, reserved_by = null,
           reserved_until = null, reserved_at = null, updated_at = now()
       where pool_id = v_pool_id and seat_number = any(v_seats)
-        and reserved_by = v_user_id and status = 'reserved';
+        and (
+          (reserved_by = v_user_id and status = 'reserved')
+          or (user_id = v_user_id and status = 'taken')
+        );
     end if;
 
     if p_approved then
@@ -834,7 +889,10 @@ begin
       set status = 'taken', user_id = v_user_id, reserved_by = null,
           reserved_until = null, reserved_at = null, updated_at = now()
       where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text and seat_number = any(v_seats)
-        and reserved_by = v_user_id and status = 'reserved';
+        and (
+          (reserved_by = v_user_id and status = 'reserved')
+          or (user_id = v_user_id and status = 'taken')
+        );
       get diagnostics v_updated = row_count;
       if v_updated <> cardinality(v_seats) then
         raise exception 'Seat reservation mismatch: no reserved Merkato seats';
@@ -849,7 +907,10 @@ begin
       set status = 'available', user_id = null, reserved_by = null,
           reserved_until = null, reserved_at = null, updated_at = now()
       where pool_id = 'merkato_' || v_tier || '_' || v_merkato_pool_id::text and seat_number = any(v_seats)
-        and reserved_by = v_user_id and status = 'reserved';
+        and (
+          (reserved_by = v_user_id and status = 'reserved')
+          or (user_id = v_user_id and status = 'taken')
+        );
     end if;
 
     update public.merkato_vip_participants
@@ -866,7 +927,10 @@ begin
       set status = 'taken', user_id = v_user_id, reserved_by = null,
           reserved_until = null, reserved_at = null
       where pool_id = v_city_pool_id and seat_number = any(v_seats)
-        and reserved_by = v_user_id and status = 'reserved';
+        and (
+          (reserved_by = v_user_id and status = 'reserved')
+          or (user_id = v_user_id and status = 'taken')
+        );
       get diagnostics v_updated = row_count;
       if v_updated <> cardinality(v_seats) then
         raise exception 'Seat reservation mismatch: no reserved City VIP seats';
@@ -876,7 +940,10 @@ begin
       set status = 'available', user_id = null, reserved_by = null,
           reserved_until = null, reserved_at = null
       where pool_id = v_city_pool_id and seat_number = any(v_seats)
-        and reserved_by = v_user_id and status = 'reserved';
+        and (
+          (reserved_by = v_user_id and status = 'reserved')
+          or (user_id = v_user_id and status = 'taken')
+        );
     end if;
 
     update public.city_vip_participants
