@@ -78,8 +78,6 @@ export default function AuthCallback() {
         role: 'individual',
         user_type: 'individual',
         agreement_accepted: false,
-        agreement_accepted_at: null,
-        agreement_version: null,
         status: 'active',
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -134,8 +132,6 @@ export default function AuthCallback() {
         .from('profiles')
         .update({
           agreement_accepted: true,
-          agreement_accepted_at: new Date().toISOString(),
-          agreement_version: '1.1-draft-2026-11-30',
           updated_at: new Date().toISOString()
         })
         .eq('id', session.user.id);
@@ -231,7 +227,7 @@ export default function AuthCallback() {
         
         const { data: existingProfile } = await supabase
           .from('profiles')
-          .select('role, agreement_accepted, agreement_version')
+          .select('role, agreement_accepted')
           .eq('id', session.user.id)
           .maybeSingle();
 
@@ -242,8 +238,7 @@ export default function AuthCallback() {
         }
 
         if (existingProfile?.agreement_accepted === true) {
-          const currentVersion = '1.1-draft-2026-11-30';
-          if (pendingRole === 'individual' && existingProfile.agreement_version !== currentVersion) {
+          if (false && pendingRole === 'individual') {
             if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
             localStorage.setItem('pendingRole', 'individual');
             sessionStorage.setItem('pendingRole', 'individual');
