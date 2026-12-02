@@ -168,7 +168,8 @@ export default function AgentDashboard() {
       const formattedReferrals = (referralsData || []).map(ref => {
         // Find matching commission for this customer
         const customerCommissions = (commissionsData || []).filter(c =>
-          String(c.participant_id || '') === String(ref.customer_id || '')
+          String(c.participant_id || '') === String(ref.customer_id || '') &&
+          (ref.program_type === 'all' || c.program_type === ref.program_type)
         );
         
         const totalCommission = customerCommissions.reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
