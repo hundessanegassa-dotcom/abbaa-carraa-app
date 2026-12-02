@@ -62,7 +62,7 @@ export default function NotificationCenter({
 
     fetchNotifications();
 
-    const channel = supabase.channel('notifications_channel');
+    const channel = supabase.channel(`notifications_dropdown_${userId}`);
 
     // ✅ Add callbacks BEFORE subscribe()
     channel
@@ -122,7 +122,8 @@ export default function NotificationCenter({
     channelRef.current = channel;
 
     return () => {
-      if (channelRef.current) channelRef.current.unsubscribe();
+      if (channelRef.current) supabase.removeChannel(channelRef.current);
+      channelRef.current = null;
     };
   }, [userId, soundEnabled, notificationSound, autoHide, autoHideDuration]);
 
