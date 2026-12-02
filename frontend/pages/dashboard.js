@@ -59,6 +59,7 @@ export default function Dashboard() {
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [showAllTickets, setShowAllTickets] = useState(false);
+  const [isTelegramUser, setIsTelegramUser] = useState(false);
   
 
   // Load language preference
@@ -126,6 +127,7 @@ export default function Dashboard() {
       
       console.log('✅ Supabase user:', session.user.id);
       setUser(session.user);
+      setIsTelegramUser(Boolean(session.user.user_metadata?.telegram_id));
       
       // Check if user is an agent
       const { data: agentInfo } = await supabase
@@ -297,7 +299,7 @@ export default function Dashboard() {
         .from('pools')
         .select('*')
         .eq('winner_id', userId)
-        .order('updated_at', { ascending: false });
+        .order('drawn_at', { ascending: false, nullsFirst: false });
         
       if (winsError) throw winsError;
       
@@ -372,9 +374,9 @@ export default function Dashboard() {
 
       const { data: wins } = await supabase
         .from('pools')
-        .select('prize_name, target_amount, updated_at')
+        .select('prize_name, target_amount, drawn_at, created_at')
         .eq('winner_id', userId)
-        .order('updated_at', { ascending: false })
+        .order('drawn_at', { ascending: false, nullsFirst: false })
         .limit(5);
 
       const { data: merkatoWins } = await supabase
@@ -404,7 +406,7 @@ export default function Dashboard() {
           type: 'win',
           title: `Won "${w.prize_name}"`,
           amount: w.target_amount,
-          date: w.updated_at,
+          date: w.drawn_at || w.created_at,
           icon: '🏆',
           color: 'yellow'
         })),
@@ -1004,7 +1006,7 @@ export default function Dashboard() {
                       <p className="font-semibold text-gray-800 truncate text-sm">{win.prize_name || win.name}</p>
                       <div className="flex justify-between mt-2 items-center">
                         <span className="text-yellow-600 font-bold text-sm">Won {win.target_amount?.toLocaleString()} ETB</span>
-                        <span className="text-xs text-gray-400">{new Date(win.updated_at).toLocaleDateString()}</span>
+                        <span className="text-xs text-gray-400">{new Date(win.drawn_at || win.created_at).toLocaleDateString()}</span>
                       </div>
                       <button
                         onClick={() => handleWinnerClick(win.id)}
