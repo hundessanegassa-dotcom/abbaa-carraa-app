@@ -296,7 +296,7 @@ export default function AuthCallback() {
     return () => {
       isMounted = false;
     };
-  }, [router.isReady, processIndividualUser, processPartnerUser, handleTelegramLogin]);
+  }, [router.isReady, router.query.code, processIndividualUser, processPartnerUser, router]);
 
   if (error) {
     return (

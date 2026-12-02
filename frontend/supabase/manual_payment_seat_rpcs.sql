@@ -132,7 +132,7 @@ begin
 
   insert into public.pool_seats(pool_id, seat_number, status)
   select p_pool_id, seat_number, 'available'
-  from generate_series(1, v_total_seats) as seat_number
+  from generate_series(1, v_total_seats) as seats(seat_number)
   on conflict (pool_id, seat_number) do nothing;
 
   get diagnostics v_inserted = row_count;
@@ -974,5 +974,35 @@ grant execute on function public.ensure_city_vip_seat_inventory(text, text, date
 grant execute on function public.reserve_city_vip_seats(text, text, date, uuid, integer[]) to service_role;
 grant execute on function public.submit_manual_pool_payment_proof(text, uuid, uuid, text, text) to service_role;
 grant execute on function public.verify_manual_pool_payment(text, uuid, uuid, boolean) to service_role;
+
+
+-- Automatically create every seat row when a Regular Pool is created.
+create or replace function public.create_regular_pool_seat_inventory_after_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+begin
+  perform public.ensure_regular_pool_seat_inventory(new.id);
+  return new;
+end;
+$function$;
+
+drop trigger if exists create_regular_pool_seat_inventory_after_insert_trigger on public.pools;
+create trigger create_regular_pool_seat_inventory_after_insert_trigger
+after insert on public.pools
+for each row
+when (new.status = 'active')
+execute function public.create_regular_pool_seat_inventory_after_insert();
+
+-- Backfill only missing seats. Existing taken/reserved seats are never overwritten.
+insert into public.pool_seats(pool_id, seat_number, status)
+select p.id, seats.seat_number, 'available'
+from public.pools p
+cross join lateral generate_series(1, p.total_seats) as seats(seat_number)
+where p.status = 'active'
+  and p.total_seats between 1 and 100000
+on conflict (pool_id, seat_number) do nothing;
 
 commit;
