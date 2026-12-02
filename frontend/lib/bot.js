@@ -19,8 +19,8 @@ export const bot = BOT_TOKEN ? new Telegraf(BOT_TOKEN) : null;
 const TRANSLATIONS = {
   en: {
     // Welcome & Language
-    welcome: "🌟 *Welcome to PrizeHub Ethiopia!*\n\n🏆 *Ethiopia's Premier Prize Platform*\n_abbaa carraa ethiopia shop_\n\n🚗 Win Cars\n🏠 Win Houses\n💰 Win Cash up to 10M ETB\n🏭 Win Machinery\n💻 Win Electronics\n\n💚 *2% Supports* Kidney & Heart Patients\n\n🎯 *Ready to win? Let's get started!*\n\n🏪 *Open Your Own Shop* - Create pools and earn commission!",
-    language_select: "🌐 *Choose Your Language*\n\nPlease select your preferred language:",
+    welcome: "🎉 *Welcome to Abbaa Carraa Ethiopia!*\n\n🎯 Join a prize pool, win prizes, or open your own shop.\n\n👇 Choose your language to continue.",
+    language_select: "🌐 *Choose your language:*",
     language_set: "✅ Language set to English! 🎉",
     
     // Name & Phone
