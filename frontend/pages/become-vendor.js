@@ -57,7 +57,7 @@ export default function BecomeVendor() {
         router.push('/vendor/dashboard');
       } else {
         toast('Your vendor application is pending review', { icon: '⏳' });
-        router.push('/dashboard');
+        router.push('/workspace');
       }
       return;
     }
@@ -152,7 +152,7 @@ export default function BecomeVendor() {
       if (error) throw error;
       
       toast.success('Application submitted! Admin will review it soon.');
-      router.push('/dashboard');
+      router.push('/workspace');
       
     } catch (error) {
       console.error('Submission error:', error);
