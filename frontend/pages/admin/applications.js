@@ -62,9 +62,9 @@ export default function AdminApplications() {
     setLoading(true);
     try {
       const [agentsRes, vendorsRes, orgsRes] = await Promise.all([
-        supabase.from('agent_applications').select('*, profiles!user_id(full_name, email)').eq('status', 'pending').order('created_at', { ascending: false }),
-        supabase.from('vendor_applications').select('*, profiles!user_id(full_name, email)').eq('status', 'pending').order('created_at', { ascending: false }),
-        supabase.from('organization_applications').select('*, profiles!user_id(full_name, email)').eq('status', 'pending').order('created_at', { ascending: false })
+        supabase.from('agents').select('*, profiles!user_id(full_name, email)').eq('status', 'pending').order('created_at', { ascending: false }),
+        supabase.from('vendors').select('*, profiles!user_id(full_name, email)').eq('status', 'pending').order('created_at', { ascending: false }),
+        supabase.from('organizations').select('*, profiles!user_id(full_name, email)').eq('status', 'pending').order('created_at', { ascending: false })
       ]);
       
       setAgents(agentsRes.data || []);
@@ -79,57 +79,36 @@ export default function AdminApplications() {
   }
 
   async function approveApplication(type, id, userId) {
-    let table = '';
-    let role = '';
-    
-    if (type === 'agent') { table = 'agent_applications'; role = 'agent'; }
-    else if (type === 'vendor') { table = 'vendor_applications'; role = 'vendor'; }
-    else { table = 'organization_applications'; role = 'organization'; }
-    
     try {
-      const { error: updateError } = await supabase
-        .from(table)
-        .update({ status: 'approved', reviewed_at: new Date().toISOString() })
-        .eq('id', id);
-      
-      if (updateError) throw updateError;
-      
-      // Update user profile
-      await supabase
-        .from('profiles')
-        .update({ role: role, user_type: role, status: 'active' })
-        .eq('id', userId);
-      
-      toast.success('Application approved!');
+      const { error } = await supabase.rpc('review_partner_application', {
+        p_role: type, p_user_id: userId, p_status: 'approved', p_rejection_reason: null
+      });
+      if (error) throw error;
+      toast.success('Application approved. Workspace access is now active.');
       await loadApplications();
     } catch (error) {
       console.error('Approval error:', error);
-      toast.error('Failed to approve');
+      toast.error('Failed to approve: ' + error.message);
     }
   }
 
   async function rejectApplication(type, id) {
     const reason = prompt('Enter rejection reason:');
     if (!reason) return;
-    
-    let table = '';
-    if (type === 'agent') table = 'agent_applications';
-    else if (type === 'vendor') table = 'vendor_applications';
-    else table = 'organization_applications';
-    
+    const tables = { agent: 'agents', vendor: 'vendors', organization: 'organizations' };
     try {
-      const { error } = await supabase
-        .from(table)
-        .update({ status: 'rejected', rejection_reason: reason, reviewed_at: new Date().toISOString() })
-        .eq('id', id);
-      
+      const { data: record, error: lookupError } = await supabase.from(tables[type]).select('user_id').eq('id', id).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (!record?.user_id) throw new Error('Application record not found');
+      const { error } = await supabase.rpc('review_partner_application', {
+        p_role: type, p_user_id: record.user_id, p_status: 'rejected', p_rejection_reason: reason
+      });
       if (error) throw error;
-      
       toast.success('Application rejected');
       await loadApplications();
     } catch (error) {
       console.error('Rejection error:', error);
-      toast.error('Failed to reject');
+      toast.error('Failed to reject: ' + error.message);
     }
   }
 
@@ -217,11 +196,11 @@ export default function AdminApplications() {
                       <p className="text-sm"><strong>Motivation:</strong> {app.motivation}</p>
                     )}
                     <div className="flex gap-2 flex-wrap">
-                      {app.digital_id_image && (
-                        <a href={app.digital_id_image} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📄 View ID Image</a>
+                      {(app.digital_id_url || app.digital_id_front_url) && (
+                        <a href={(app.digital_id_url || app.digital_id_front_url)} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📄 View ID Image</a>
                       )}
-                      {app.business_license_image && (
-                        <a href={app.business_license_image} target="_blank" rel="noopener noreferrer" className="text-purple-600 text-sm underline hover:text-purple-800">📜 View License</a>
+                      {app.business_license_url && (
+                        <a href={app.business_license_url} target="_blank" rel="noopener noreferrer" className="text-purple-600 text-sm underline hover:text-purple-800">📜 View License</a>
                       )}
                     </div>
                   </div>
@@ -271,8 +250,8 @@ export default function AdminApplications() {
                       <p><span className="text-gray-500">🏢 Address:</span> {app.business_address || 'N/A'}</p>
                       <p><span className="text-gray-500">📅 Applied:</span> {new Date(app.created_at).toLocaleDateString()}</p>
                     </div>
-                    {app.business_license_image && (
-                      <a href={app.business_license_image} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📜 View License</a>
+                    {app.business_license_url && (
+                      <a href={app.business_license_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📜 View License</a>
                     )}
                   </div>
                   <div className="flex gap-2 self-start">
@@ -323,8 +302,8 @@ export default function AdminApplications() {
                       <p><span className="text-gray-500">📅 Applied:</span> {new Date(app.created_at).toLocaleDateString()}</p>
                     </div>
                     <div className="flex gap-2 flex-wrap">
-                      {app.organization_id_image && (
-                        <a href={app.organization_id_image} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📄 View ID</a>
+                      {app.registration_document_url && (
+                        <a href={app.registration_document_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📄 View ID</a>
                       )}
                       {app.letter_of_authorization && (
                         <a href={app.letter_of_authorization} target="_blank" rel="noopener noreferrer" className="text-purple-600 text-sm underline hover:text-purple-800">📜 View Authorization Letter</a>
