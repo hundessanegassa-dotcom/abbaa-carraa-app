@@ -290,8 +290,8 @@ begin
   values (v_shop.id, p_user_id, p_agreement_version, true, now(), left(coalesce(p_user_agent,''),500));
 
   insert into public.shop_seats(shop_id, seat_number, status)
-  select v_shop.id, n, 'available'
-  from generate_series(1, p_total_seats) as n
+  select v_shop.id, seats.seat_number, 'available'
+  from generate_series(1, p_total_seats) as seats(seat_number)
   on conflict (shop_id, seat_number) do nothing;
 
   return jsonb_build_object(

@@ -94,8 +94,8 @@ begin
   v_seat_pool_id := 'merkato_' || v_pool.tier || '_' || v_pool.id::text;
 
   insert into public.merkato_vip_seats(pool_id, seat_number, status)
-  select v_seat_pool_id, n, 'available'
-  from generate_series(1, v_pool.total_seats) as n
+  select v_seat_pool_id, seats.seat_number, 'available'
+  from generate_series(1, v_pool.total_seats) as seats(seat_number)
   on conflict (pool_id, seat_number) do nothing;
 
   get diagnostics v_inserted = row_count;
@@ -198,8 +198,8 @@ begin
   end if;
 
   insert into public.pool_seats(pool_id, seat_number, status)
-  select p_pool_id, n, 'available'
-  from generate_series(1, v_pool.total_seats) as n
+  select p_pool_id, seats.seat_number, 'available'
+  from generate_series(1, v_pool.total_seats) as seats(seat_number)
   on conflict (pool_id, seat_number) do nothing;
 
   -- Remove stale unpaid participant records before releasing expired reservations.
@@ -471,8 +471,8 @@ begin
 
   v_pool_id := 'city_' || p_city_id || '_' || p_pool_type || '_' || p_period_start::text;
   insert into public.city_vip_seats(pool_id, seat_number, status)
-  select v_pool_id, n, 'available'
-  from generate_series(1, v_total_seats) as n
+  select v_pool_id, seats.seat_number, 'available'
+  from generate_series(1, v_total_seats) as seats(seat_number)
   on conflict (pool_id, seat_number) do nothing;
 
   get diagnostics v_inserted = row_count;

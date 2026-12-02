@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       || !Number.isInteger(totalSeats) || totalSeats < 1
       || !Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > 50 || winnerCount > totalSeats
       || !Number.isFinite(cashEquivalentValue) || cashEquivalentValue <= 0
-      || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fulfillmentDate)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(fulfillmentDate)
       || fulfillmentDate < new Date().toISOString().slice(0, 10)) {
       return res.status(400).json({ error: 'Prize, contribution, seats, winners, cash equivalent and fulfillment date must be valid' });
     }
