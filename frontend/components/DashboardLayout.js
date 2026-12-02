@@ -58,7 +58,7 @@ export default function DashboardLayout({
       .select('*')
       .eq('user_id', user.id)
       .eq('is_approved', true)
-      .single();
+      .maybeSingle();
     
     if (data && !error) {
       setIsAgent(true);
