@@ -1,6 +1,6 @@
 // pages/notifications.js - Complete Notification Center with 3D Effects & Advanced Features
 import BackButton from '../components/BackButton';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -31,6 +31,8 @@ export default function NotificationsPage() {
   const [isMarkingAll, setIsMarkingAll] = useState(false);
   const animationRef = useRef(null);
   const subscriptionRef = useRef(null);
+  const componentChannelId = useId().replace(/:/g, '');
+  const subscriptionSequenceRef = useRef(0);
 
   // Notification types with icons and colors
   const notificationTypes = {
@@ -123,11 +125,12 @@ export default function NotificationsPage() {
 
   function setupRealtimeSubscription(userId) {
     if (subscriptionRef.current) {
-      subscriptionRef.current.unsubscribe();
+      supabase.removeChannel(subscriptionRef.current);
+      subscriptionRef.current = null;
     }
 
     subscriptionRef.current = supabase
-      .channel(`notifications_page_${userId}`)
+      .channel(`notifications_page_${userId}_${componentChannelId}_${++subscriptionSequenceRef.current}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
