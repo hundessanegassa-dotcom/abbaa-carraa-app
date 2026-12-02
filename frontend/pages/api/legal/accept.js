@@ -24,8 +24,6 @@ export default async function handler(req, res) {
     if (error) throw error;
     const { error: profileError } = await admin.from('profiles').update({
       agreement_accepted: true,
-      agreement_accepted_at: new Date().toISOString(),
-      agreement_version: version,
       updated_at: new Date().toISOString()
     }).eq('id', user.id);
     if (profileError) console.warn('Profile agreement summary update failed:', profileError);
