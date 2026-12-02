@@ -420,7 +420,7 @@ function buildMainMenu(lang, isCreator = false) {
   
   buttons.push(
     [{ text: '🤝 Partner Program', callback_data: 'partner' }],
-    [{ text: '📊 Dashboard', web_app: { url: `${APP_URL}/dashboard` } }],
+    [{ text: '📊 Dashboard', web_app: { url: `${APP_URL}/workspace` } }],
     [{ text: '📖 How It Works', callback_data: 'how' }],
     [{ text: '🏆 Winners', callback_data: 'winners' }],
     [{ text: '📞 Support', callback_data: 'support' }]
@@ -437,10 +437,10 @@ function buildProgramMenu(lang, type) {
   const urls = {
     regular: '/listings',
     city: '/cities',
-    merkato: '/merkato-vip',
-    partner: '/register',
-    creator: '/creator/apply',
-    dashboard: '/dashboard',
+    merkato: '/merkato-seat?type=daily',
+    partner: '/become-agent',
+    creator: '/create-shop',
+    dashboard: '/workspace',
     winners: '/winners',
     support: '/support'
   };
@@ -1114,17 +1114,17 @@ export async function handleBotMessages() {
   });
 
   bot.action('partner', async (ctx) => {
-    const userId = ctx.from.id;
-    const lang = await getUserLanguage(userId);
+    const lang = await getUserLanguage(ctx.from.id);
     const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    
-    await ctx.editMessageText(t.program_6, {
-      parse_mode: 'Markdown'
-    });
-    
-    await ctx.reply('👇 *Apply now:*', {
+    await ctx.reply('🤝 *Choose your partner application:*', {
       parse_mode: 'Markdown',
-      reply_markup: buildProgramMenu(lang, 'partner')
+      reply_markup: { inline_keyboard: [
+        [{ text: '🤝 Agent application', web_app: { url: `${APP_URL}/become-agent` } }],
+        [{ text: '🏪 Vendor application', web_app: { url: `${APP_URL}/become-vendor` } }],
+        [{ text: '🏢 Organization application', web_app: { url: `${APP_URL}/become-organization` } }],
+        [{ text: '🏪 Open an independent shop', web_app: { url: `${APP_URL}/create-shop` } }],
+        [{ text: t.back, callback_data: 'menu' }]
+      ]}
     });
     await ctx.answerCbQuery();
   });
@@ -1349,7 +1349,7 @@ export async function handleBotMessages() {
         parse_mode: 'Markdown',
         reply_markup: {
           inline_keyboard: [
-            [{ text: '📊 Dashboard', web_app: { url: `${APP_URL}/dashboard` } }],
+            [{ text: '📊 Dashboard', web_app: { url: `${APP_URL}/workspace` } }],
             [{ text: t.back, callback_data: 'menu' }]
           ]
         }
