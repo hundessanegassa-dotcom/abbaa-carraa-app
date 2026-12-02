@@ -7,7 +7,7 @@ export default async function handler(req,res){
     const code=String(req.body?.referralCode||'').trim().toUpperCase();
     const programType=String(req.body?.programType||'all');
     const requestedCityCode=String(req.body?.cityCode||'').trim()||null;
-    if(!/^[A-Z0-9]{6,16}$/.test(code))return res.status(400).json({error:'Invalid referral code'});
+    if(!/^[A-Z0-9_]{6,32}$/.test(code))return res.status(400).json({error:'Invalid referral code'});
     if(!['all','regular','city_vip','merkato_vip','shop'].includes(programType))return res.status(400).json({error:'Invalid referral program'});
     const admin=getSupabaseAdmin();
     const {data:agent,error:agentError}=await admin.from('agents').select('id,user_id,is_approved,verified,status,referral_code,program_type,city_code').eq('referral_code',code).maybeSingle();
