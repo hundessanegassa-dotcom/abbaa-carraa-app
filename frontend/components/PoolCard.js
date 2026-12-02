@@ -153,7 +153,6 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
             </span>
           )}
         </div>
-        </div>
 
         {/* Content */}
         <div className="p-4 flex flex-col flex-grow">
