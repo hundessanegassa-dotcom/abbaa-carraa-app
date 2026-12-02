@@ -55,6 +55,42 @@ export default function Register() {
     }
   };
 
+  // If an already signed-in user opens a referral link, attach it without
+  // forcing another OAuth round-trip. OAuth callback handles new sign-ins.
+  useEffect(() => {
+    if (!user || !referralInfo.refCode) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session?.access_token) return;
+        const response = await fetch('/api/referrals/attach', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + session.access_token
+          },
+          body: JSON.stringify({
+            referralCode: referralInfo.refCode,
+            programType: referralInfo.program || 'all',
+            cityCode: referralInfo.city || null
+          })
+        });
+        const result = await response.json();
+        if (response.ok && result.success && !cancelled) {
+          sessionStorage.removeItem('referral_code');
+          sessionStorage.removeItem('referral_program');
+          sessionStorage.removeItem('referral_city');
+        } else if (!response.ok) {
+          console.warn('Referral attribution was not saved:', result.error);
+        }
+      } catch (error) {
+        console.warn('Referral attribution could not be completed:', error);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [user, referralInfo]);
+
   const roles = {
     agent: { 
       name: 'Become an Agent', 
