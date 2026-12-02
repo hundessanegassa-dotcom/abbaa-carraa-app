@@ -200,40 +200,45 @@ export default function AdminDashboard() {
 
   async function checkAdmin() {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push('/login'); return; }
+      // Use the server-authorized workspace list for the admin decision.
+      // The browser's direct SELECT on admins may be blocked by RLS, which
+      // previously caused valid admins to be redirected to the individual dashboard.
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session?.user) { router.replace('/login'); return; }
       if (!isMounted.current) return;
-      setUser(user);
-      
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-      
-      if (!isMounted.current) return;
-      setProfile(profile);
-      
-      const { data: adminRecord } = await supabase
-        .from('admins')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .maybeSingle();
-      
-      if (profile?.role !== 'admin' && !adminRecord) { 
-        router.push('/dashboard'); 
-        return; 
+      setUser(session.user);
+
+      const [profileResult, workspaceResponse] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
+        fetch('/api/workspaces', {
+          headers: { Authorization: 'Bearer ' + session.access_token },
+          cache: 'no-store'
+        })
+      ]);
+      if (profileResult.error) throw profileResult.error;
+      const workspaceResult = await workspaceResponse.json();
+      if (!workspaceResponse.ok) throw new Error(workspaceResult.error || 'Unable to verify workspace access');
+      if (!workspaceResult.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard')) {
+        router.replace('/workspace');
+        return;
       }
-      
+      if (!isMounted.current) return;
+      setProfile(profileResult.data || null);
       setIsAdmin(true);
-      await loadAllData();
-      await loadNotifications();
-      await loadCreatorApplications();
+
+      // Show the admin shell immediately. Load dashboard sections in parallel
+      // so slow secondary panels do not hold the entire page behind a spinner.
       setLoading(false);
+      void Promise.all([
+        loadAllData(),
+        loadNotifications(),
+        loadCreatorApplications()
+      ]);
     } catch (error) {
       console.error('Admin check error:', error);
-      setLoading(false);
+      toast.error(error.message || 'Unable to verify administrator access');
+      if (isMounted.current) setLoading(false);
     }
   }
 
