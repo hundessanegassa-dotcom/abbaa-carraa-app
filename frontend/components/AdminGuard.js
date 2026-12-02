@@ -20,22 +20,16 @@ export default function AdminGuard({ children }) {
           return;
         }
         
-        // Check if user has admin role in profiles
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single();
-        
-        // Also check admins table
-        const { data: adminRecord } = await supabase
+        // The protected admins table is the sole source of administrator authority.
+        const { data: adminRecord, error: adminError } = await supabase
           .from('admins')
-          .select('*')
+          .select('user_id')
           .eq('user_id', user.id)
           .eq('is_active', true)
           .maybeSingle();
-        
-        if (profile?.role === 'admin' || adminRecord) {
+        if (adminError) throw adminError;
+
+        if (adminRecord) {
           setIsAdmin(true);
         } else {
           // Not an admin, redirect to home

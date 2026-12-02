@@ -29,11 +29,12 @@ export async function checkAdminStatus() {
       console.error('Admin record check error:', adminError);
     }
 
-    const isAdmin = profile?.role === 'admin' || !!adminRecord;
+    // Only an active record in the protected admins table grants admin access.
+    const isAdmin = !!adminRecord;
     
     return { 
       isAdmin, 
-      role: profile?.role || null,
+      role: isAdmin ? 'admin' : (profile?.role === 'admin' ? null : profile?.role || null),
       isSuperAdmin: !!adminRecord
     };
   } catch (error) {

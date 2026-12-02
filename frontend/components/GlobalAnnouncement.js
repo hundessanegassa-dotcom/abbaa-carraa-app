@@ -18,18 +18,14 @@ export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, s
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-          const { data: adminRecord } = await supabase
+          const { data: adminRecord, error: adminError } = await supabase
             .from('admins')
-            .select('*')
+            .select('user_id')
             .eq('user_id', user.id)
             .eq('is_active', true)
             .maybeSingle();
-          if (profile?.role === 'admin' || adminRecord) {
+          if (adminError) throw adminError;
+          if (adminRecord) {
             setIsAdmin(true);
           }
         }

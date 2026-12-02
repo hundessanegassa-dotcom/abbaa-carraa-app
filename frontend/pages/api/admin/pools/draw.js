@@ -6,13 +6,10 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
-    const { data: profile, error: profileError } = await admin.from('profiles')
-      .select('user_type,role').eq('id', user.id).maybeSingle();
-    if (profileError) throw profileError;
     const { data: adminRecord, error: adminError } = await admin.from('admins')
       .select('user_id').eq('user_id', user.id).eq('is_active', true).maybeSingle();
     if (adminError) throw adminError;
-    const isAdmin = profile?.user_type === 'admin' || profile?.role === 'admin' || Boolean(adminRecord);
+    const isAdmin = Boolean(adminRecord);
     if (!isAdmin) return res.status(403).json({ error: 'Only an authorized platform administrator can initiate a draw' });
 
     const poolId = String(req.body?.poolId || '');

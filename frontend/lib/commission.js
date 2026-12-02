@@ -5,8 +5,8 @@
  * - targetAmount is the prize amount the winner must receive.
  * - Gross commission is 20% of that prize amount and is added on top.
  * - Charity is 2% of gross commission (never deducted from the winner).
- * - The remaining commission is split 50/50 for eligible partner-attributed
- *   activity; otherwise it belongs to the platform.
+ * - Agents earn 10% of each verified, server-attributed contribution.
+ * - The charity allocation is 2% of the gross pool commission.
  *
  * Independent-shop platform fees are separate and are not calculated here.
  */
@@ -22,10 +22,8 @@ function amount(value, label = 'Amount') {
 
 /**
  * Calculate the published pool economics from the winner's prize value.
- * Existing partner role labels are retained for callers; any approved
- * partner role receives half of the post-charity commission. Admin-created
- * pools allocate the post-charity commission to the platform unless an
- * eligible, server-validated referral is recorded at contribution level.
+ * Referral payouts are not estimated from a pool-level partner role. The
+ * database awards 10% of each completed, server-validated attributed payment.
  */
 export function calculateCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none') {
   const prize = amount(targetAmount, 'Prize amount');
@@ -48,7 +46,8 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     platformCommission,
     totalCollection: prize + grossCommission,
     creatorRate: 0,
-    potentialReferralShare: netCommission * 0.50,
+    // Upper-bound estimate when every contribution is validly attributed.
+    potentialReferralShare: Math.round((prize + grossCommission) * 0.10 * 100) / 100,
     platformRate: prize ? (platformCommission / prize) * 100 : 0,
     totalCommissionRate: 20,
     charityRateOfCommission: 2,
@@ -72,8 +71,9 @@ export function calculateReferralCommission(contributionAmount, isReferred = fal
   const grossCommission = paidAmount * (20 / 120);
   const charityContribution = grossCommission * 0.02;
   const netCommission = grossCommission - charityContribution;
-  const influencerCommission = isReferred ? netCommission * 0.50 : 0;
-  const platformCommission = netCommission - influencerCommission;
+  // Keep the UI estimate identical to record_agent_commission_from_verified_participant().
+  const influencerCommission = isReferred ? Math.round(paidAmount * 0.10 * 100) / 100 : 0;
+  const platformCommission = Math.max(0, netCommission - influencerCommission);
 
   return {
     contributionAmount: paidAmount,
@@ -209,7 +209,7 @@ export function calculatePlatformEarnings(totalVolume) {
 export function getRoleCommission(role) {
   const commissionMap = {
     individual: { asCreator: 0, asParticipant: 0, description: 'Individual participants do not earn pool commission.' },
-    agent: { asCreator: 0, asParticipant: 0, description: 'Eligible referral earnings are calculated from verified, attributed contributions after charity.' },
+    agent: { asCreator: 0, asParticipant: 10, description: 'Agents earn 10% of each verified contribution attributed to their active referral.' },
     vendor: { asCreator: 0, asParticipant: 0, description: 'Vendor compensation follows the currently accepted vendor agreement.' },
     organization: { asCreator: 0, asParticipant: 0, description: 'Organization compensation follows the currently accepted organization agreement.' },
     admin: { asCreator: 0, asParticipant: 0, description: 'Admin-created pool commission is allocated to the platform after charity, subject to eligible referrals.' }
