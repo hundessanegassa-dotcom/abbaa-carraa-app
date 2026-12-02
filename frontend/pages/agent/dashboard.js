@@ -32,7 +32,8 @@ export default function AgentDashboard() {
   const [programStats, setProgramStats] = useState({
     regular: { customers: 0, commission: 0 },
     cityVip: { customers: 0, commission: 0 },
-    merkatoVip: { customers: 0, commission: 0 }
+    merkatoVip: { customers: 0, commission: 0 },
+    shop: { customers: 0, commission: 0 }
   });
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
   const [accountInfo, setAccountInfo] = useState({ account_number: '', account_name: '', account_phone: '' });
@@ -143,19 +144,22 @@ export default function AgentDashboard() {
       const programStatsCalc = {
         regular: { customers: 0, commission: 0 },
         cityVip: { customers: 0, commission: 0 },
-        merkatoVip: { customers: 0, commission: 0 }
+        merkatoVip: { customers: 0, commission: 0 },
+        shop: { customers: 0, commission: 0 }
       };
 
       referralsData?.forEach(ref => {
         if (ref.program_type === 'regular') programStatsCalc.regular.customers++;
         else if (ref.program_type === 'city_vip') programStatsCalc.cityVip.customers++;
         else if (ref.program_type === 'merkato_vip') programStatsCalc.merkatoVip.customers++;
+        else if (ref.program_type === 'shop') programStatsCalc.shop.customers++;
       });
 
       commissionsData?.forEach(comm => {
         if (comm.program_type === 'regular') programStatsCalc.regular.commission += Number(comm.commission_amount || 0);
         else if (comm.program_type === 'city_vip') programStatsCalc.cityVip.commission += Number(comm.commission_amount || 0);
         else if (comm.program_type === 'merkato_vip') programStatsCalc.merkatoVip.commission += Number(comm.commission_amount || 0);
+        else if (comm.program_type === 'shop') programStatsCalc.shop.commission += Number(comm.commission_amount || 0);
       });
 
       setProgramStats(programStatsCalc);
@@ -232,6 +236,7 @@ export default function AgentDashboard() {
       case 'regular': return '🎁';
       case 'city_vip': return '🏙️';
       case 'merkato_vip': return '🏪';
+      case 'shop': return '🛍️';
       default: return '🎯';
     }
   };
@@ -241,6 +246,7 @@ export default function AgentDashboard() {
       case 'regular': return 'Regular Pools';
       case 'city_vip': return 'City VIP';
       case 'merkato_vip': return 'Merkato VIP';
+      case 'shop': return 'Independent Shops';
       default: return 'All Programs';
     }
   };
@@ -399,7 +405,7 @@ export default function AgentDashboard() {
       </div>
 
       {/* Program-wise Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         <div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
           <div className="flex items-center gap-2 mb-2">
             <span className="text-2xl">🎁</span>
@@ -423,6 +429,14 @@ export default function AgentDashboard() {
           </div>
           <p className="text-sm text-yellow-700">Customers: {programStats.merkatoVip.customers}</p>
           <p className="text-sm font-bold text-yellow-800">Commission: {programStats.merkatoVip.commission.toLocaleString()} ETB</p>
+        </div>
+        <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-2xl">🛍️</span>
+            <h4 className="font-semibold text-emerald-800">Independent Shops</h4>
+          </div>
+          <p className="text-sm text-emerald-700">Customers: {programStats.shop.customers}</p>
+          <p className="text-sm font-bold text-emerald-800">Commission: {programStats.shop.commission.toLocaleString()} ETB</p>
         </div>
       </div>
 
