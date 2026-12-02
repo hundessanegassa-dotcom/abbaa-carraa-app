@@ -30,21 +30,8 @@ export default function DashboardLayout({
   const [showReferral, setShowReferral] = useState(false);
   const animationRef = useRef(null);
 
-  // Auto-rotation for 3D effect
-  useEffect(() => {
-    if (is3D) {
-      const animate = () => {
-        setRotation(prev => (prev + 0.1) % 360);
-        animationRef.current = requestAnimationFrame(animate);
-      };
-      animationRef.current = requestAnimationFrame(animate);
-      return () => {
-        if (animationRef.current) {
-          cancelAnimationFrame(animationRef.current);
-        }
-      };
-    }
-  }, [is3D]);
+  // Deliberately avoid a continuous requestAnimationFrame state loop.
+  // Static transforms keep dashboards responsive, especially on mobile devices.
 
   useEffect(() => {
     checkIfAgent();
