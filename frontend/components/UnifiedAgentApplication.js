@@ -78,7 +78,7 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
       .from('agents')
       .select('*')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
     
     if (existing) {
       setExistingApplication(existing);

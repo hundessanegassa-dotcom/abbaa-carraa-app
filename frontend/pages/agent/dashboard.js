@@ -55,7 +55,7 @@ export default function AgentDashboard() {
         .from('profiles')
         .select('*')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
       setProfile(profile || {});
       
@@ -100,7 +100,7 @@ export default function AgentDashboard() {
         .from('agents')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
       
       if (agent) {
         setAgentDetails(agent);

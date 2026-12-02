@@ -127,8 +127,9 @@ export default function NotificationCenter({
     channelRef.current = channel;
 
     return () => {
-      if (channelRef.current) supabase.removeChannel(channelRef.current);
-      channelRef.current = null;
+      // Remove the exact channel created by this effect, never a newer subscription.
+      if (channelRef.current === channel) channelRef.current = null;
+      void supabase.removeChannel(channel);
     };
   }, [userId, soundEnabled, notificationSound, autoHide, autoHideDuration]);
 
