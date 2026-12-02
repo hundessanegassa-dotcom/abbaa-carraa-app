@@ -1,5 +1,5 @@
 // components/NotificationCenter.js - COMPLETE FIXED
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 
@@ -22,6 +22,8 @@ export default function NotificationCenter({
   const [soundEnabled, setSoundEnabled] = useState(showSounds);
   const dropdownRef = useRef(null);
   const channelRef = useRef(null);
+  const channelSequenceRef = useRef(0);
+  const componentChannelId = useId().replace(/:/g, '');
   const [notificationSound, setNotificationSound] = useState(null);
 
   useEffect(() => {
@@ -62,7 +64,10 @@ export default function NotificationCenter({
 
     fetchNotifications();
 
-    const channel = supabase.channel(`notifications_dropdown_${userId}`);
+    const channelSequence = ++channelSequenceRef.current;
+    // Each mounted dropdown and each resubscription receives a distinct channel name.
+    // This prevents Supabase from returning an already-subscribed channel instance.
+    const channel = supabase.channel(`notifications_dropdown_${userId}_${componentChannelId}_${channelSequence}`);
 
     // ✅ Add callbacks BEFORE subscribe()
     channel
