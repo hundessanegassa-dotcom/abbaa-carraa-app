@@ -12,8 +12,8 @@ export default async function handler(req, res) {
     const proofFile = proofPath.startsWith(proofPrefix) ? proofPath.slice(proofPrefix.length) : '';
     if (!/^[0-9a-f-]{36}$/i.test(shopId) ||
         !['bank_transfer', 'telebirr'].includes(paymentMethod) ||
-        !proofFile || proofFile.includes('/') || proofFile.includes('..') || proofFile.includes('\\\\') ||
-        !/^[A-Za-z0-9_-]{1,100}\\.(jpg|jpeg|png|webp)$/i.test(proofFile) ||
+        !proofFile || proofFile.includes('/') || proofFile.includes('..') || proofFile.includes('\\') ||
+        !/^[A-Za-z0-9_-]{1,100}\.(jpg|jpeg|png|webp)$/i.test(proofFile) ||
         proofPath.length > 500) {
       return res.status(400).json({ error: 'Invalid platform fee payment proof submission' });
     }
