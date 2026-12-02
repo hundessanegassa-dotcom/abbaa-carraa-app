@@ -68,7 +68,8 @@ export default function NotificationsPage() {
     checkUser();
     return () => {
       if (subscriptionRef.current) {
-        subscriptionRef.current.unsubscribe();
+        supabase.removeChannel(subscriptionRef.current);
+        subscriptionRef.current = null;
       }
     };
   }, []);
@@ -126,7 +127,7 @@ export default function NotificationsPage() {
     }
 
     subscriptionRef.current = supabase
-      .channel('notifications_channel')
+      .channel(`notifications_page_${userId}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
