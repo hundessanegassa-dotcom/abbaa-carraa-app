@@ -106,7 +106,7 @@ export default function BecomeAgent() {
           return;
         } else {
           toast('Your agent application is pending admin review', { icon: '⏳' });
-          router.push('/dashboard');
+          router.push('/workspace');
           return;
         }
       }
@@ -245,7 +245,7 @@ export default function BecomeAgent() {
       
       toast.success('Application submitted successfully! Admin will review your documents.');
       setTimeout(() => {
-        router.push('/dashboard');
+        router.push('/workspace');
       }, 2000);
       
     } catch (error) {
