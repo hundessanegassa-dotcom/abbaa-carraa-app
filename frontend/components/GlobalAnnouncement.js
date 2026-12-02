@@ -52,26 +52,18 @@ export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, s
   const fetchAnnouncements = async () => {
     setLoading(true);
     try {
-      let query = supabase.from('announcements').select('*').order('created_at', { ascending: false });
-      if (!isAdmin) {
-        query = query.eq('is_active', true);
-      }
-      const { data, error } = await query;
+      const { data, error } = await supabase
+        .from('announcements')
+        // Use only columns that exist in the deployed announcements table.
+        .select('id, title, message, type, link_url, link_text, created_at')
+        .order('created_at', { ascending: false });
       if (error) throw error;
-      
-      const { data: { user } } = await supabase.auth.getUser();
-      let filteredData = data || [];
-      if (user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('user_type')
-          .eq('id', user.id)
-          .maybeSingle();
-        const userType = profile?.user_type || 'individual';
-        filteredData = data?.filter(a => a.target_audience === 'all' || a.target_audience === userType) || [];
-      }
-      setAnnouncements(filteredData);
-      if (currentIndex >= filteredData.length) setCurrentIndex(0);
+
+      // The current schema has no is_active or target_audience columns.
+      // Public SELECT is intentionally allowed by the announcements read policy.
+      const visibleAnnouncements = data || [];
+      setAnnouncements(visibleAnnouncements);
+      if (currentIndex >= visibleAnnouncements.length) setCurrentIndex(0);
     } catch (error) {
       console.error('Error fetching announcements:', error);
     } finally {
