@@ -238,15 +238,6 @@ export default function AuthCallback() {
         }
 
         if (existingProfile?.agreement_accepted === true) {
-          if (false && pendingRole === 'individual') {
-            if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
-            localStorage.setItem('pendingRole', 'individual');
-            sessionStorage.setItem('pendingRole', 'individual');
-            setShowAgreement(true);
-            setLoading(false);
-            return;
-          }
-
           console.log('✅ Existing user with current agreement acceptance');
           if (redirectUrl) {
             clearStoredData();
