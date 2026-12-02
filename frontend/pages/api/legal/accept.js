@@ -19,8 +19,7 @@ export default async function handler(req, res) {
       accepted: true,
       accepted_at: new Date().toISOString(),
       signature_type: 'checkbox',
-      user_agent: String(req.headers['user-agent'] || '').slice(0, 500),
-      shop_id: req.body?.shopId || null
+      user_agent: String(req.headers['user-agent'] || '').slice(0, 500)
     });
     if (error) throw error;
     const { error: profileError } = await admin.from('profiles').update({
