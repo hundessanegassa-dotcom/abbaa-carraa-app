@@ -130,12 +130,17 @@ export default function Dashboard() {
       setIsTelegramUser(Boolean(session.user.user_metadata?.telegram_id));
       
       // Check if user is an agent
-      const { data: agentInfo } = await supabase
+      const { data: agentRows, error: agentLookupError } = await supabase
         .from('agents')
         .select('*')
         .eq('user_id', session.user.id)
         .eq('is_approved', true)
-        .maybeSingle();
+        .limit(1);
+
+      if (agentLookupError) {
+        console.warn('Agent status lookup failed:', agentLookupError.message);
+      }
+      const agentInfo = agentRows?.[0] || null;
       
       if (agentInfo) {
         setIsAgent(true);
