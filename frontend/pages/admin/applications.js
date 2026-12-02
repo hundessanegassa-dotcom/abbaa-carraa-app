@@ -58,6 +58,27 @@ export default function AdminApplications() {
     }
   }
 
+  async function openPrivateDocument(documentUrl) {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again');
+      const response = await fetch('/api/admin/document-url', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ documentUrl })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.signedUrl) throw new Error(result.error || 'Document could not be opened');
+      window.open(result.signedUrl, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      console.error('Private document access failed:', error);
+      toast.error(error.message || 'Could not open document');
+    }
+  }
+
   async function loadApplications() {
     setLoading(true);
     try {
@@ -197,10 +218,10 @@ export default function AdminApplications() {
                     )}
                     <div className="flex gap-2 flex-wrap">
                       {(app.digital_id_url || app.digital_id_front_url) && (
-                        <a href={(app.digital_id_url || app.digital_id_front_url)} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📄 View ID Image</a>
+                        <button type="button" onClick={() => openPrivateDocument(app.digital_id_url || app.digital_id_front_url)} className="text-blue-600 text-sm underline hover:text-blue-800">📄 View ID Image</button>
                       )}
                       {app.business_license_url && (
-                        <a href={app.business_license_url} target="_blank" rel="noopener noreferrer" className="text-purple-600 text-sm underline hover:text-purple-800">📜 View License</a>
+                        <button type="button" onClick={() => openPrivateDocument(app.business_license_url)} className="text-purple-600 text-sm underline hover:text-purple-800">📜 View License</button>
                       )}
                     </div>
                   </div>
@@ -251,7 +272,7 @@ export default function AdminApplications() {
                       <p><span className="text-gray-500">📅 Applied:</span> {new Date(app.created_at).toLocaleDateString()}</p>
                     </div>
                     {app.business_license_url && (
-                      <a href={app.business_license_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📜 View License</a>
+                      <button type="button" onClick={() => openPrivateDocument(app.business_license_url)} className="text-blue-600 text-sm underline hover:text-blue-800">📜 View License</button>
                     )}
                   </div>
                   <div className="flex gap-2 self-start">
@@ -303,7 +324,7 @@ export default function AdminApplications() {
                     </div>
                     <div className="flex gap-2 flex-wrap">
                       {app.registration_document_url && (
-                        <a href={app.registration_document_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm underline hover:text-blue-800">📄 View ID</a>
+                        <button type="button" onClick={() => openPrivateDocument(app.registration_document_url)} className="text-blue-600 text-sm underline hover:text-blue-800">📄 View Registration Document</button>
                       )}
                       {app.letter_of_authorization && (
                         <a href={app.letter_of_authorization} target="_blank" rel="noopener noreferrer" className="text-purple-600 text-sm underline hover:text-purple-800">📜 View Authorization Letter</a>
