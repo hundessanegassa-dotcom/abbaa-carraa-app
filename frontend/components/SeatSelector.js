@@ -96,6 +96,7 @@ export default function SeatSelector({
 }) {
   const isMounted = useRef(true);
   const [selectedSeats, setSelectedSeats] = useState([]);
+  const [confirming, setConfirming] = useState(false);
   const [loading, setLoading] = useState(true);
   const [totalPrice, setTotalPrice] = useState(0);
   const [currentUser, setCurrentUser] = useState(null);
@@ -332,13 +333,25 @@ export default function SeatSelector({
       );
       return;
     }
-    if (reservationTimer) clearTimeout(reservationTimer);
-    onSeatsSelected({
-      seats: selectedSeats,
-      totalAmount: totalPrice,
-      seatCount: selectedSeats.length,
-      tier: tierId
-    });
+    if (confirming) return;
+    if (typeof onSeatsSelected !== 'function') {
+      toast.error(language === 'am' ? 'ወደ ክፍያ መቀጠል አልተቻለም' : 'Payment step is unavailable. Please refresh and try again.');
+      return;
+    }
+    setConfirming(true);
+    try {
+      await onSeatsSelected({
+        seats: [...selectedSeats],
+        totalAmount: totalPrice,
+        seatCount: selectedSeats.length,
+        tier: tierId
+      });
+    } catch (error) {
+      console.error('Confirm seat selection failed:', error);
+      toast.error(error?.message || (language === 'am' ? 'መቀጠል አልተቻለም' : 'Could not continue to payment. Please try again.'));
+    } finally {
+      setConfirming(false);
+    }
   };
 
   const refreshSeats = async () => {
@@ -652,10 +665,14 @@ export default function SeatSelector({
                   <p className="text-[10px] text-gray-400">({selectedSeats.length} {language === 'am' ? 'መቀመጫ ×' : 'seats ×'} ETB {fee.toLocaleString()})</p>
                 </div>
                 <button
+                  type="button"
                   onClick={confirmSelection}
-                  className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-xl font-semibold transition text-sm"
+                  disabled={confirming}
+                  className="bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-wait text-white px-6 py-2 rounded-xl font-semibold transition text-sm"
                 >
-                  {language === 'am' ? 'አረጋግጥ እና ወደ ክፍያ ቀጥል' : 'Confirm & Proceed to Payment'}
+                  {confirming
+                    ? (language === 'am' ? 'በመቀጠል ላይ...' : 'Opening payment…')
+                    : (language === 'am' ? 'አረጋግጥ እና ወደ ክፍያ ቀጥል' : 'Confirm & Proceed to Payment')}
                 </button>
               </div>
               <p className="text-xs text-gray-400 text-center mt-2">

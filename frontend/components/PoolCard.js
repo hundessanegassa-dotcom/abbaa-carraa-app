@@ -130,31 +130,29 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
             </div>
           )}
           
-          {/* Featured Badge */}
-          {featured && (
-            <div className="absolute top-3 left-3 bg-yellow-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg z-10">
-              ⭐ {'Featured'}
-            </div>
-          )}
-          
-          {/* Status Badge */}
-          <div className={`absolute top-3 right-3 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg z-10 ${
-            isCompleted ? 'bg-green-600' : isActive ? 'bg-red-600 animate-pulse' : 'bg-gray-600'
+        </div>
+
+        {/* Clear information row: badges stay outside the prize photograph */}
+        <div className="flex flex-wrap items-center gap-2 px-3 pt-3">
+          <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold text-white ${
+            isCompleted ? 'bg-green-600' : isActive ? 'bg-red-600' : 'bg-gray-600'
           }`}>
             {getStatusEmoji()} {getStatusText()}
-          </div>
-          
-          {/* Prize Amount Badge */}
-          <div className="absolute bottom-3 right-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg z-10">
-            🏆 {formatCurrency(prizeAmount)} ETB
-          </div>
-          
-          {/* Days Left */}
-          {daysLeft !== null && daysLeft > 0 && isActive && (
-            <div className="absolute bottom-3 left-3 bg-black/70 text-white text-xs font-medium px-3 py-1.5 rounded-full shadow-lg backdrop-blur-sm z-10">
-              ⏰ {daysLeft} {'days left'}
-            </div>
+          </span>
+          {featured && (
+            <span className="inline-flex items-center rounded-full bg-yellow-100 text-yellow-800 px-3 py-1 text-xs font-bold">
+              ⭐ {'Featured'}
+            </span>
           )}
+          <span className="inline-flex items-center rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 text-xs font-bold">
+            🏆 {'Winner gets'}: ETB {formatCurrency(prizeAmount)}
+          </span>
+          {daysLeft !== null && daysLeft > 0 && isActive && (
+            <span className="inline-flex items-center rounded-full bg-gray-100 text-gray-700 px-3 py-1 text-xs font-medium">
+              ⏰ {daysLeft} {'days left'}
+            </span>
+          )}
+        </div>
         </div>
 
         {/* Content */}
