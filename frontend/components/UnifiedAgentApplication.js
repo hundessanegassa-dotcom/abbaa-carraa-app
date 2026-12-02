@@ -5,10 +5,11 @@ import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 
 const PROGRAM_TYPES = [
-  { value: 'all', label: 'All Programs', labelAm: 'ሁሉም ፕሮግራሞች', description: 'Regular Pools + City VIP + Merkato VIP' },
+  { value: 'all', label: 'All Programs', labelAm: 'ሁሉም ፕሮግራሞች', description: 'Regular Pools + City VIP + Merkato VIP + Independent Shops' },
   { value: 'regular', label: 'Regular Pools Only', labelAm: 'መደበኛ የእጣ መደቦች ብቻ', description: 'Manage regular prize pools' },
   { value: 'city_vip', label: 'City VIP Only', labelAm: 'የከተማ VIP ብቻ', description: 'Manage a specific city\'s VIP program' },
   { value: 'merkato_vip', label: 'Merkato VIP Only', labelAm: 'መርካቶ VIP ብቻ', description: 'Manage Merkato VIP program' },
+  { value: 'shop', label: 'Independent Shops Only', labelAm: 'ገለልተኛ ሱቆች ብቻ', description: 'Refer customers to independent shop offers' },
 ];
 
 const ETHIOPIAN_CITIES = [
@@ -125,7 +126,8 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
 
   const generateReferralCode = () => {
     const programPrefix = formData.program_type === 'city_vip' ? 'CITY' : 
-                          formData.program_type === 'merkato_vip' ? 'MRKT' : 'REG';
+                          formData.program_type === 'merkato_vip' ? 'MRKT' :
+                          formData.program_type === 'shop' ? 'SHOP' : 'REG';
     const cityPrefix = formData.city_code ? formData.city_code.substring(0, 3).toUpperCase() : 'ALL';
     const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
     return `${programPrefix}_${cityPrefix}_${randomStr}`;
