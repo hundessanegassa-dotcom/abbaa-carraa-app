@@ -488,7 +488,8 @@ export default function AdminDashboard() {
         loadRegularPoolData(),
         loadCityVipData(),
         loadCityVipWinners(),
-        loadCityVipConfigs(),\n        loadCommissionSettings()
+        loadCityVipConfigs(),
+        loadCommissionSettings()
       ]);
     } catch (error) {
       console.error('Error loading data:', error);
