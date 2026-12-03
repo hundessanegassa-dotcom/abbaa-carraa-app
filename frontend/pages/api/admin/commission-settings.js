@@ -37,9 +37,6 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
-    if (!(await requireSuperAdmin(admin, user.id))) {
-      return res.status(403).json({ error: 'Super Admin access required' });
-    }
 
     if (req.method === 'GET') {
       const { data, error } = await admin.from('platform_settings')
@@ -50,6 +47,10 @@ export default async function handler(req, res) {
         programs: normalizeRates(data?.setting_value),
         updated_at: data?.updated_at || null
       });
+    }
+
+    if (!(await requireSuperAdmin(admin, user.id))) {
+      return res.status(403).json({ error: 'Super Admin access required' });
     }
 
     const input = req.body?.programs || {};
