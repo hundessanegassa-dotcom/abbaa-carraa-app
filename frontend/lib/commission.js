@@ -46,7 +46,8 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     netCommission, totalCommission: grossCommission, creatorCommission, platformCommission,
     totalCollection: prize + grossCommission, creatorRate, platformRate, totalCommissionRate: totalRate,
     potentialReferralShare: Math.round((prize + grossCommission) * 0.10 * 100) / 100,
-    charityRateOfCommission: 2,\n    totalCommissionRate: rate, winnerPercentage: 100,
+    charityRateOfCommission: 2,
+    totalCommissionRate: rate, winnerPercentage: 100,
     creatorPercentage: creatorRate, platformPercentage: platformRate,
     programType, partnerRole, isAdmin: Boolean(isAdmin)
   };
@@ -60,7 +61,9 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
  */
 export function calculateReferralCommission(contributionAmount, isReferred = false, totalCommissionRate = 20) {
   const paidAmount = amount(contributionAmount, 'Contribution amount');
-  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const grossCommission = paidAmount * (rate / (100 + rate));
+  const rate = amount(totalCommissionRate, 'Commission rate');
+  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
+  const grossCommission = paidAmount * (rate / (100 + rate));
   const charityContribution = grossCommission * 0.02;
   const netCommission = grossCommission - charityContribution;
   // Keep the UI estimate identical to record_agent_commission_from_verified_participant().
@@ -127,7 +130,9 @@ export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommiss
   if (contribution <= 0) {
     return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection: prize * (1 + totalCommissionRate / 100), overage: 0, contributionAmount: contribution };
   }
-  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const requiredCollection = prize * (1 + rate / 100);
+  const rate = amount(totalCommissionRate, 'Commission rate');
+  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
+  const requiredCollection = prize * (1 + rate / 100);
   const seats = Math.ceil(requiredCollection / contribution);
   const totalCollection = seats * contribution;
   return {
@@ -146,7 +151,9 @@ export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommiss
  */
 export function calculateWinnerPayout(targetAmount, totalCommissionRate = 20) {
   const prize = amount(targetAmount, 'Prize amount');
-  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const grossCommission = prize * rate / 100;
+  const rate = amount(totalCommissionRate, 'Commission rate');
+  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
+  const grossCommission = prize * rate / 100;
   const charityContribution = grossCommission * 0.02;
   return {
     grossAmount: prize,
@@ -155,7 +162,8 @@ export function calculateWinnerPayout(targetAmount, totalCommissionRate = 20) {
     grossCommission,
     charityContribution,
     charityPercentage: 2,
-    totalCommissionRate: rate,\n    totalCommissionRate: rate,
+    totalCommissionRate: rate,
+    totalCommissionRate: rate,
     formattedGross: 'ETB ' + prize.toLocaleString(),
     formattedCharity: 'ETB ' + charityContribution.toLocaleString(),
     formattedNet: 'ETB ' + prize.toLocaleString()
@@ -183,7 +191,9 @@ export function calculateReferralBonus() {
  */
 export function calculatePlatformEarnings(totalVolume, totalCommissionRate = 20) {
   const volume = amount(totalVolume, 'Total volume');
-  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const grossCommission = volume * (rate / (100 + rate));
+  const rate = amount(totalCommissionRate, 'Commission rate');
+  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
+  const grossCommission = volume * (rate / (100 + rate));
   const charityFund = grossCommission * 0.02;
   const netCommission = grossCommission - charityFund;
   return {
