@@ -376,7 +376,7 @@ export default function OrganizationDashboard() {
             • Total collected from members: <strong>Target + 12%</strong>
           </p>
           <p className="text-xs text-blue-600 mt-2">
-            Example: Create a 1,000,000 ETB private pool → Winner gets 1,000,000 → Your organization earns 100,000 → Platform gets 100,000 → Total collected 1,200,000 ETB
+            Example: Create a 1,000,000 ETB private pool → Winner gets 1,000,000 → Your organization earns 100,000 → Platform fee is 20,000 → Total collected 1,120,000 ETB
           </p>
         </div>
         {orgDetails && (
