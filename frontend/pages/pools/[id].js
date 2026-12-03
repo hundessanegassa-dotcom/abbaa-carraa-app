@@ -42,9 +42,13 @@ export default function PoolDetails() {
   }, []);
 
   // Pool calculations
-  const winnerPrize = pool?.target_amount || 0;
-  const entryFee = pool?.entry_fee || pool?.ticket_price || 10;
-  const totalCollection = winnerPrize * 1.2;
+  const winnerPrize = Number(pool?.target_amount || 0);
+  const entryFee = Number(pool?.entry_fee || pool?.ticket_price || 10);
+  const savedCommissionRate = Number(pool?.admin_commission_rate ?? 20);
+  const totalCollection = Number(pool?.required_collection || (winnerPrize * (1 + savedCommissionRate / 100)));
+  const grossCommission = Number(pool?.gross_commission_amount ?? (winnerPrize * savedCommissionRate / 100));
+  const creatorCommission = Number(pool?.creator_commission_amount ?? 0);
+  const platformCommission = Number(pool?.platform_commission_amount ?? Math.max(0, grossCommission - creatorCommission));
   const totalSeats = pool?.total_seats || Math.max(10, Math.floor(totalCollection / entryFee) || 10);
   const currentAmount = pool?.current_amount || 0;
   const progress = (currentAmount / totalCollection) * 100;
@@ -430,8 +434,10 @@ export default function PoolDetails() {
               </div>
 
               <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 mb-6">
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Total Collection (Prize + 20% Commission):</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">👑 Platform/Agent Commission (20% of collection):</span><span className="font-bold text-orange-600">ETB {(totalCollection * 0.2).toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Total Collection (Prize + {savedCommissionRate}% Commission):</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">👑 Total Gross Commission:</span><span className="font-bold text-orange-600">ETB {grossCommission.toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Creator share:</span><span className="font-bold text-indigo-600">ETB {creatorCommission.toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Platform share:</span><span className="font-bold text-orange-600">ETB {platformCommission.toLocaleString()}</span></div>
                 <div className="flex justify-between items-center"><span className="text-gray-600 text-sm">🎯 Winner Receives:</span><span className="font-bold text-green-600">ETB {winnerPrize.toLocaleString()}</span></div>
               </div>
 
