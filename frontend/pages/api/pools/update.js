@@ -61,7 +61,7 @@ export default async function handler(req,res){
       if(![totalRate,creatorRate,platformRate].every(Number.isFinite)||Math.abs(creatorRate+platformRate-totalRate)>0.001){
         return res.status(409).json({error:'This pool has invalid saved commission settings. Ask the Super Admin to review it.'});
       }
-      const gross=prize*totalRate/100;const charity=gross*0.02;const required=prize+gross;
+      const gross=prize*totalRate/100;const charity=0;const required=prize+gross;
       patch.target_amount=prize;patch.contribution_amount=contribution;patch.entry_fee=contribution;
       patch.required_collection=required;patch.total_seats=Math.ceil(required/contribution);
       patch.number_of_winners=winners;patch.cash_equivalent_value=cash;
