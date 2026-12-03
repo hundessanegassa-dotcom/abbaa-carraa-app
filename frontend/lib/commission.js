@@ -154,7 +154,8 @@ export function calculateWinnerPayout(targetAmount, totalCommissionRate = 20) {
     winnerAmount: prize,
     grossCommission,
     charityContribution,
-    charityPercentage: 2,\n    totalCommissionRate: rate,
+    charityPercentage: 2,
+    totalCommissionRate: rate,\n    totalCommissionRate: rate,
     formattedGross: 'ETB ' + prize.toLocaleString(),
     formattedCharity: 'ETB ' + charityContribution.toLocaleString(),
     formattedNet: 'ETB ' + prize.toLocaleString()
