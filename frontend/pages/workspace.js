@@ -40,7 +40,7 @@ export default function Workspace() {
           {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-7">
             {data.roles.map(item => (
-              <button key={item.role} onClick={() => router.push(item.href)} className="text-left rounded-2xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-md hover:border-green-400 transition">
+              <button key={item.role} onClick={() => { localStorage.setItem('abbaa_preferred_workspace', item.role); router.push(item.href); }} className="text-left rounded-2xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-md hover:border-green-400 transition">
                 <div className="flex items-center justify-between">
                   <span className="text-2xl">{item.role === 'individual' ? '👤' : item.role === 'agent' ? '🤝' : item.role === 'vendor' ? '🏪' : item.role === 'organization' ? '🏢' : item.role === 'shop' ? '🛍️' : '🛡️'}</span>
                   <span className="text-xs font-semibold text-green-700">Approved / Available</span>
