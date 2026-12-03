@@ -24,6 +24,7 @@ export default function VendorDashboard() {
     views: 0, 
     conversion: 0,
     totalCommission: 0,
+    platformFee: 0,
     pendingCommission: 0,
     charityContribution: 0,
     totalPools: 0,
@@ -143,6 +144,7 @@ export default function VendorDashboard() {
       
       const paidCommission = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
       const pendingCommission = totalCommission - paidCommission;
+      const platformFee = totalSales * 0.02;
       const charityContribution = totalSales * 0.02;
       
       const { data: withdrawals } = await supabase
@@ -163,6 +165,7 @@ export default function VendorDashboard() {
         views: 0,
         conversion: ordersCount > 0 ? ((ordersCount / (productsData?.length || 1)) * 100).toFixed(1) : 0,
         totalCommission,
+        platformFee,
         pendingCommission,
         charityContribution,
         totalPools,
@@ -531,8 +534,8 @@ export default function VendorDashboard() {
                 <span className="font-bold text-purple-600">{stats.totalCommission.toLocaleString()} ETB</span>
               </div>
               <div className="flex justify-between py-2 border-b border-green-100">
-                <span className="text-gray-600">Platform Fee (10%)</span>
-                <span className="font-bold text-blue-600">{stats.totalCommission.toLocaleString()} ETB</span>
+                <span className="text-gray-600">Platform Fee (2%)</span>
+                <span className="font-bold text-blue-600">{stats.platformFee.toLocaleString()} ETB</span>
               </div>
               <div className="flex justify-between py-2">
                 <span className="text-gray-600">Pending Payout</span>
