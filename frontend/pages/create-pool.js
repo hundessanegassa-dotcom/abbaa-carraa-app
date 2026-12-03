@@ -15,7 +15,7 @@ export async function getServerSideProps() {
 export default function CreatePool() {
   const router = useRouter();
   const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState(null);\n  const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 10, platform: 10 });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -59,6 +59,14 @@ export default function CreatePool() {
         return;
       }
       setProfile({ user_type: access.isAdmin ? 'admin' : (access.roles[0] || 'individual') });
+      const commissionResponse = await fetch('/api/admin/commission-settings', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        cache: 'no-store'
+      });
+      if (commissionResponse.ok) {
+        const saved = await commissionResponse.json();
+        if (saved.programs?.regular) setCommissionRates(saved.programs.regular);
+      }
       setLoading(false);
     } catch (error) {
       console.error('Error checking pool creator access:', error);
@@ -191,9 +199,9 @@ export default function CreatePool() {
 
   const targetAmount = parseFloat(formData.target_amount) || 0;
   const isAdmin = profile?.user_type === 'admin';
-  const commission = targetAmount > 0 ? calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type) : null;
+  const commission = targetAmount > 0 ? calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type, commissionRates) : null;
   const seatPlan = targetAmount > 0 && parseFloat(formData.contribution_amount) > 0
-    ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount))
+    ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount), commissionRates.total)
     : { seats: 0, totalCollection: 0, requiredCollection: 0, overage: 0 };
   const totalCollection = seatPlan.totalCollection;
   const numberOfSeats = seatPlan.seats;
@@ -404,12 +412,20 @@ export default function CreatePool() {
                     <span className="font-bold text-green-600">ETB {targetAmount.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Gross commission (20%):</span>
+                    <span>Gross commission ({commissionRates.total}%):</span>
                     <span className="font-bold text-yellow-600">ETB {commission?.grossCommission.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Charity (2% of commission):</span>
                     <span className="font-bold text-blue-600">ETB {commission?.charityContribution.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Creator share ({commissionRates.creator}%):</span>
+                    <span className="font-bold text-indigo-600">ETB {commission?.creatorCommission.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Platform share ({commissionRates.platform}%):</span>
+                    <span className="font-bold text-orange-600">ETB {commission?.platformCommission.toLocaleString() || '0'}</span>
                   </div>
                   <div className="border-t pt-2 mt-2">
                     <div className="flex justify-between">
