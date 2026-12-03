@@ -3,7 +3,7 @@
  *
  * Prize-pool baseline:
  * - targetAmount is the prize amount the winner must receive.
- * - Gross commission is 20% of that prize amount and is added on top.
+ * - Gross commission uses the saved per-program rate and is added on top.
  * - Charity is 2% of gross commission (never deducted from the winner).
  * - Agents earn 10% of each verified, server-attributed contribution.
  * - The charity allocation is 2% of the gross pool commission.
@@ -46,7 +46,7 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     netCommission, totalCommission: grossCommission, creatorCommission, platformCommission,
     totalCollection: prize + grossCommission, creatorRate, platformRate, totalCommissionRate: totalRate,
     potentialReferralShare: Math.round((prize + grossCommission) * 0.10 * 100) / 100,
-    charityRateOfCommission: 2, winnerPercentage: 100,
+    charityRateOfCommission: 2,\n    totalCommissionRate: rate, winnerPercentage: 100,
     creatorPercentage: creatorRate, platformPercentage: platformRate,
     programType, partnerRole, isAdmin: Boolean(isAdmin)
   };
@@ -58,9 +58,9 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
  * commission), so its commission component is 20/120 of the paid amount.
  * The caller MUST establish referral attribution on the server.
  */
-export function calculateReferralCommission(contributionAmount, isReferred = false) {
+export function calculateReferralCommission(contributionAmount, isReferred = false, totalCommissionRate = 20) {
   const paidAmount = amount(contributionAmount, 'Contribution amount');
-  const grossCommission = paidAmount * (20 / 120);
+  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const grossCommission = paidAmount * (rate / (100 + rate));
   const charityContribution = grossCommission * 0.02;
   const netCommission = grossCommission - charityContribution;
   // Keep the UI estimate identical to record_agent_commission_from_verified_participant().
@@ -144,9 +144,9 @@ export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommiss
  * The winner receives the full advertised prize. Charity is paid from the
  * commission, never deducted from the winner's cash/product value.
  */
-export function calculateWinnerPayout(targetAmount) {
+export function calculateWinnerPayout(targetAmount, totalCommissionRate = 20) {
   const prize = amount(targetAmount, 'Prize amount');
-  const grossCommission = prize * 0.20;
+  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const grossCommission = prize * rate / 100;
   const charityContribution = grossCommission * 0.02;
   return {
     grossAmount: prize,
@@ -154,7 +154,7 @@ export function calculateWinnerPayout(targetAmount) {
     winnerAmount: prize,
     grossCommission,
     charityContribution,
-    charityPercentage: 2,
+    charityPercentage: 2,\n    totalCommissionRate: rate,
     formattedGross: 'ETB ' + prize.toLocaleString(),
     formattedCharity: 'ETB ' + charityContribution.toLocaleString(),
     formattedNet: 'ETB ' + prize.toLocaleString()
@@ -180,9 +180,9 @@ export function calculateReferralBonus() {
  * estimate only; actual platform earnings must be reconciled against verified
  * contributions and server-validated referral attribution.
  */
-export function calculatePlatformEarnings(totalVolume) {
+export function calculatePlatformEarnings(totalVolume, totalCommissionRate = 20) {
   const volume = amount(totalVolume, 'Total volume');
-  const grossCommission = volume * (20 / 120);
+  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const grossCommission = volume * (rate / (100 + rate));
   const charityFund = grossCommission * 0.02;
   const netCommission = grossCommission - charityFund;
   return {
