@@ -2,8 +2,8 @@ import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paym
 
 const DEFAULT_PROGRAMS = {
   regular: { total: 20, creator: 10, platform: 10 },
-  merkato_vip: { total: 20, creator: 10, platform: 10 },
-  city_vip: { total: 20, creator: 10, platform: 10 }
+  merkato_vip: { total: 20, creator: 0, platform: 20 },
+  city_vip: { total: 20, creator: 0, platform: 20 }
 };
 
 function normalizeRates(value) {
@@ -11,14 +11,32 @@ function normalizeRates(value) {
   const legacyTotal = Number(source.admin ?? 20);
   const legacyCreator = Number(source.agent ?? 10);
   const result = {};
+
   for (const key of Object.keys(DEFAULT_PROGRAMS)) {
-    const item = source[key] || DEFAULT_PROGRAMS[key];
-    const total = Number(item.total ?? legacyTotal);
-    const creator = Number(item.creator ?? legacyCreator);
+    const fallback = DEFAULT_PROGRAMS[key];
+    const item = source[key] || {};
+    const total = Number(item.total ?? legacyTotal ?? fallback.total);
+    // Legacy agent share applies only to regular partner pools. Admin-managed VIP
+    // programs default to a 0% creator share unless an explicit saved rate exists.
+    const creatorFallback = key === 'regular' ? legacyCreator : fallback.creator;
+    const creator = Number(item.creator ?? creatorFallback);
     const platform = Number(item.platform ?? (total - creator));
-    if (![total, creator, platform].every(Number.isFinite)) return DEFAULT_PROGRAMS;
-    result[key] = { total, creator, platform };
+
+    if (![total, creator, platform].every(Number.isFinite)
+      || total < 0 || total > 100
+      || creator < 0 || creator > total
+      || platform < 0 || platform > total
+      || Math.abs((creator + platform) - total) > 0.011) {
+      return DEFAULT_PROGRAMS;
+    }
+
+    result[key] = {
+      total: Math.round(total * 100) / 100,
+      creator: Math.round(creator * 100) / 100,
+      platform: Math.round(platform * 100) / 100
+    };
   }
+
   return result;
 }
 
