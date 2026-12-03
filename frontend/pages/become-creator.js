@@ -247,15 +247,11 @@ export default function BecomeCreator() {
                 <span className="font-bold text-green-600">ETB 200,000</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
-                <span className="text-gray-600">{t('የመድረክ ክፍያ (10%)', 'Platform Fee (10%)')}</span>
-                <span className="font-bold text-orange-600">ETB 20,000</span>
+                <span className="text-gray-600">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</span>
+                <span className="font-bold text-orange-600">ETB 4,000</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
                 <span className="text-gray-600">{t('ለበጎ አድራጎት (2%)', 'Charity (2%)')}</span>
-                <span className="font-bold text-red-600">ETB 4,000</span>
-              </div>
-              <div className="flex justify-between items-center pb-2 border-b border-green-200">
-                <span className="text-gray-600">{t('ግብር (2%)', 'Tax (2%)')}</span>
                 <span className="font-bold text-red-600">ETB 4,000</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
@@ -264,7 +260,7 @@ export default function BecomeCreator() {
               </div>
               <div className="flex justify-between items-center pt-2">
                 <span className="font-bold text-gray-800">{t('የፈጣሪ ገቢ', 'Creator Earnings')}</span>
-                <span className="font-bold text-green-700 text-lg">ETB 72,000</span>
+                <span className="font-bold text-green-700 text-lg">ETB 92,000</span>
               </div>
             </div>
             <div className="mt-4 p-3 bg-green-100 rounded-lg text-center text-sm text-green-800">
@@ -311,7 +307,7 @@ export default function BecomeCreator() {
           <div className="container mx-auto px-4 text-center text-sm">
             <p>© 2026 Abbaa Carraa. {t('ሁሉም መብቶች የተጠበቁ ናቸው', 'All rights reserved.')}</p>
             <p className="mt-1">
-              {t('💚 2% ለበጎ አድራጎት • 2% ግብር', '💚 2% Charity • 2% Tax')}
+              {t('💚 2% ለበጎ አድራጎት', '💚 2% Charity contribution')}
             </p>
           </div>
         </footer>
