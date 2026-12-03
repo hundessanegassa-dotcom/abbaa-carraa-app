@@ -29,7 +29,7 @@ alter table public.shops
   add column if not exists prize_name text,
   add column if not exists image_url text,
   add column if not exists ticket_price numeric not null default 0,
-  add column if not exists platform_fee_rate numeric not null default 2,
+  add column if not exists platform_fee_rate numeric not null default 5,
   add column if not exists platform_fee_threshold numeric not null default 100000,
   add column if not exists platform_fee_status text not null default 'not_due',
   add column if not exists platform_fee_due numeric not null default 0,
@@ -43,7 +43,7 @@ set name = coalesce(nullif(name, ''), shop_name),
     prize_name = coalesce(nullif(prize_name, ''), prize_description),
     image_url = coalesce(nullif(image_url, ''), shop_image_url),
     ticket_price = coalesce(nullif(ticket_price, 0), contribution_amount, 0),
-    platform_fee_rate = coalesce(platform_fee_rate, 2),
+    platform_fee_rate = coalesce(platform_fee_rate, 5),
     platform_fee_threshold = coalesce(nullif(platform_fee_threshold, 0), 100000),
     platform_fee_status = coalesce(platform_fee_status, 'not_due'),
     platform_fee_due = coalesce(platform_fee_due, 0),
@@ -258,7 +258,7 @@ begin
     raise exception 'Select an active admin-configured Merkato offer';
   end if;
 
-  -- Independent shops pay 2% of verified collections after the ETB 100,000 threshold.
+  -- Independent shops pay 5% of verified collections after the ETB 100,000 threshold.
   -- Their optional customer commission remains entirely separate.
   v_target := 100000;
   v_fee := 0;
@@ -282,7 +282,7 @@ begin
     p_offer_type, p_contribution_amount, p_contribution_amount, p_total_seats,
     p_number_of_winners, p_cash_equivalent_value, p_prize_fulfillment_date,
     nullif(p_merkato_area,''), 'active', 0, 0, 0,
-    2, v_target, v_fee, 'not_due', 0, 0, 0, 0, false, now(), now()
+    5, v_target, v_fee, 'not_due', 0, 0, 0, 0, false, now(), now()
   )
   returning * into v_shop;
 
@@ -702,7 +702,7 @@ begin
 
   v_fee_cycle := coalesce(v_shop.fee_cycle_collected,0) + coalesce(new.contribution_amount,0);
   v_fee_due := case when v_fee_cycle >= coalesce(v_shop.platform_fee_threshold,0)
-    then round(v_fee_cycle * coalesce(v_shop.platform_fee_rate,2) / 100, 2)
+    then round(v_fee_cycle * coalesce(v_shop.platform_fee_rate,5) / 100, 2)
     else coalesce(v_shop.platform_fee_due,0) end;
 
   update public.shops
@@ -717,7 +717,7 @@ begin
 
   if v_fee_cycle >= coalesce(v_shop.platform_fee_threshold,0) then
     insert into public.shop_fee_ledger(shop_id, fee_amount, fee_rate, fee_threshold, collection_amount, status)
-    select new.shop_id, v_fee_due, coalesce(v_shop.platform_fee_rate,2),
+    select new.shop_id, v_fee_due, coalesce(v_shop.platform_fee_rate,5),
            coalesce(v_shop.platform_fee_threshold,0), v_fee_cycle, 'due'
     where not exists (
       select 1 from public.shop_fee_ledger
