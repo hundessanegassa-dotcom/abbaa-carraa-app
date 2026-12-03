@@ -100,8 +100,8 @@ export default async function handler(req, res) {
     const grossCommission = prize * totalRate / 100;
     const creatorCommission = prize * creatorRate / 100;
     const platformCommission = prize * platformRate / 100;
-    const charity = grossCommission * 0.02;
-    const netCommission = grossCommission - charity;
+    const charity = 0;
+    const netCommission = grossCommission;
     const requiredCollection = prize + grossCommission;
     const totalSeats = Math.ceil(requiredCollection / contribution);
     if (totalSeats < winners) return res.status(400).json({ error: 'There must be at least one seat per winner' });
