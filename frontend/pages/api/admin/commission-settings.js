@@ -1,0 +1,90 @@
+import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
+
+const DEFAULT_PROGRAMS = {
+  regular: { total: 20, creator: 10, platform: 10 },
+  merkato_vip: { total: 20, creator: 10, platform: 10 },
+  city_vip: { total: 20, creator: 10, platform: 10 }
+};
+
+function normalizeRates(value) {
+  const source = value?.programs || value || {};
+  const legacyTotal = Number(source.admin ?? 20);
+  const legacyCreator = Number(source.agent ?? 10);
+  const result = {};
+  for (const key of Object.keys(DEFAULT_PROGRAMS)) {
+    const item = source[key] || DEFAULT_PROGRAMS[key];
+    const total = Number(item.total ?? legacyTotal);
+    const creator = Number(item.creator ?? legacyCreator);
+    const platform = Number(item.platform ?? (total - creator));
+    if (![total, creator, platform].every(Number.isFinite)) return DEFAULT_PROGRAMS;
+    result[key] = { total, creator, platform };
+  }
+  return result;
+}
+
+async function requireSuperAdmin(admin, userId) {
+  const { data, error } = await admin.from('admins')
+    .select('role').eq('user_id', userId).eq('is_active', true).maybeSingle();
+  if (error) throw error;
+  return data?.role === 'super_admin';
+}
+
+export default async function handler(req, res) {
+  try {
+    if (!['GET', 'POST'].includes(req.method)) {
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
+    const user = await getAuthenticatedUser(req);
+    if (!user) return res.status(401).json({ error: 'Sign in required' });
+    const admin = getSupabaseAdmin();
+    if (!(await requireSuperAdmin(admin, user.id))) {
+      return res.status(403).json({ error: 'Super Admin access required' });
+    }
+
+    if (req.method === 'GET') {
+      const { data, error } = await admin.from('platform_settings')
+        .select('setting_value,updated_at')
+        .eq('setting_key', 'commission_rates').maybeSingle();
+      if (error) throw error;
+      return res.status(200).json({
+        programs: normalizeRates(data?.setting_value),
+        updated_at: data?.updated_at || null
+      });
+    }
+
+    const input = req.body?.programs || {};
+    const programs = {};
+    for (const key of Object.keys(DEFAULT_PROGRAMS)) {
+      const total = Number(input[key]?.total);
+      const creator = Number(input[key]?.creator);
+      if (!Number.isFinite(total) || !Number.isFinite(creator)
+        || total < 0 || total > 100 || creator < 0 || creator > total) {
+        return res.status(400).json({ error: 'Each total commission must be 0–100%, and creator share must be between 0% and the total.' });
+      }
+      const roundedTotal = Math.round(total * 100) / 100;
+      const roundedCreator = Math.round(creator * 100) / 100;
+      programs[key] = {
+        total: roundedTotal,
+        creator: roundedCreator,
+        platform: Math.round((roundedTotal - roundedCreator) * 100) / 100
+      };
+    }
+
+    const { data, error } = await admin.from('platform_settings').upsert({
+      setting_key: 'commission_rates',
+      setting_value: { version: 2, programs },
+      description: 'Super Admin-configurable commission percentages by program; creator and platform shares add up to the total.',
+      updated_at: new Date().toISOString(),
+      updated_by: user.id
+    }, { onConflict: 'setting_key' }).select('setting_value,updated_at').single();
+    if (error) throw error;
+    return res.status(200).json({
+      success: true,
+      programs: normalizeRates(data.setting_value),
+      updated_at: data.updated_at
+    });
+  } catch (error) {
+    console.error('Commission settings API failed:', error);
+    return res.status(503).json({ error: error.message || 'Commission settings are unavailable' });
+  }
+}
