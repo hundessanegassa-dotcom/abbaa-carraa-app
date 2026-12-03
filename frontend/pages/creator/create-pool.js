@@ -482,7 +482,7 @@ export default function CreatePool() {
                                                 {'I accept the terms'}
                                             </label>
                                             <p className="text-xs text-gray-500">
-                                                {'I agree to pay 10% commission from total collection to the platform'}
+                                                {'I agree to pay a 2% platform fee on total collection'}
                                             </p>
                                         </div>
                                     </div>
