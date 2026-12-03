@@ -25,38 +25,30 @@ function amount(value, label = 'Amount') {
  * Referral payouts are not estimated from a pool-level partner role. The
  * database awards 10% of each completed, server-validated attributed payment.
  */
-export function calculateCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none') {
+export function calculateCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none', configuredRates = null) {
   const prize = amount(targetAmount, 'Prize amount');
-  const grossCommission = prize * 0.20;
+  const rates = configuredRates || { total: 20, creator: 10, platform: 10 };
+  const totalRate = Number(rates.total ?? 20);
+  const creatorRate = isAdmin ? 0 : Number(rates.creator ?? 10);
+  const platformRate = isAdmin ? totalRate : Number(rates.platform ?? (totalRate - creatorRate));
+  if (![totalRate, creatorRate, platformRate].every(Number.isFinite)
+    || totalRate < 0 || totalRate > 100 || creatorRate < 0 || platformRate < 0
+    || Math.abs(creatorRate + platformRate - totalRate) > 0.001) {
+    throw new TypeError('Commission settings are invalid');
+  }
+  const grossCommission = prize * totalRate / 100;
   const charityContribution = grossCommission * 0.02;
   const netCommission = grossCommission - charityContribution;
-  // Pool-level estimates never pre-credit a creator. Referral shares are
-  // calculated only for each server-validated, completed, attributed payment.
-  const creatorCommission = 0;
-  const platformCommission = netCommission;
-
+  const creatorCommission = prize * creatorRate / 100;
+  const platformCommission = prize * platformRate / 100;
   return {
-    targetAmount: prize,
-    winnerAmount: prize,
-    grossCommission,
-    charityContribution,
-    netCommission,
-    totalCommission: grossCommission,
-    creatorCommission,
-    platformCommission,
-    totalCollection: prize + grossCommission,
-    creatorRate: 0,
-    // Upper-bound estimate when every contribution is validly attributed.
+    targetAmount: prize, winnerAmount: prize, grossCommission, charityContribution,
+    netCommission, totalCommission: grossCommission, creatorCommission, platformCommission,
+    totalCollection: prize + grossCommission, creatorRate, platformRate, totalCommissionRate: totalRate,
     potentialReferralShare: Math.round((prize + grossCommission) * 0.10 * 100) / 100,
-    platformRate: prize ? (platformCommission / prize) * 100 : 0,
-    totalCommissionRate: 20,
-    charityRateOfCommission: 2,
-    winnerPercentage: 100,
-    creatorPercentage: prize ? (creatorCommission / prize) * 100 : 0,
-    platformPercentage: prize ? (platformCommission / prize) * 100 : 0,
-    programType,
-    partnerRole,
-    isAdmin: Boolean(isAdmin)
+    charityRateOfCommission: 2, winnerPercentage: 100,
+    creatorPercentage: creatorRate, platformPercentage: platformRate,
+    programType, partnerRole, isAdmin: Boolean(isAdmin)
   };
 }
 
@@ -98,7 +90,7 @@ export function formatCommission(targetAmount, isAdmin = false, programType = 'r
     platformGets: 'ETB ' + calc.platformCommission.toLocaleString() + ' (' + calc.platformRate.toFixed(2) + '% of prize)',
     charityGets: 'ETB ' + calc.charityContribution.toLocaleString(),
     totalCollection: 'ETB ' + calc.totalCollection.toLocaleString(),
-    summary: '20% gross commission added on top; 2% of commission goes to charity.',
+    summary: calc.totalCommissionRate + '% gross commission added on top; 2% of commission goes to charity.',
     shortSummary: 'Referral shares are paid only on completed, server-validated attributed contributions.'
   };
 }
@@ -129,13 +121,13 @@ export function calculateSeats(targetAmount, contributionAmount) {
 }
 
 /** Calculate seats using the complete pool collection (prize + gross commission). */
-export function calculatePoolSeats(prizeAmount, contributionAmount) {
+export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommissionRate = 20) {
   const prize = amount(prizeAmount, 'Prize amount');
   const contribution = amount(contributionAmount, 'Contribution amount');
   if (contribution <= 0) {
     return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection: prize * 1.2, overage: 0, contributionAmount: contribution };
   }
-  const requiredCollection = prize * 1.2;
+  const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const requiredCollection = prize * (1 + rate / 100);
   const seats = Math.ceil(requiredCollection / contribution);
   const totalCollection = seats * contribution;
   return {
