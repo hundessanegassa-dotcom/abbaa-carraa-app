@@ -15,7 +15,8 @@ export async function getServerSideProps() {
 export default function CreatePool() {
   const router = useRouter();
   const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);\n  const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 10, platform: 10 });
+  const [profile, setProfile] = useState(null);
+  const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 10, platform: 10 });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
