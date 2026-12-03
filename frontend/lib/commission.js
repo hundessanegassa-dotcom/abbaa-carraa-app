@@ -125,7 +125,7 @@ export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommiss
   const prize = amount(prizeAmount, 'Prize amount');
   const contribution = amount(contributionAmount, 'Contribution amount');
   if (contribution <= 0) {
-    return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection: prize * 1.2, overage: 0, contributionAmount: contribution };
+    return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection: prize * (1 + totalCommissionRate / 100), overage: 0, contributionAmount: contribution };
   }
   const rate = amount(totalCommissionRate, 'Commission rate');\n  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');\n  const requiredCollection = prize * (1 + rate / 100);
   const seats = Math.ceil(requiredCollection / contribution);
