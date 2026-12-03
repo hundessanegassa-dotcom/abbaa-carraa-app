@@ -165,10 +165,10 @@ export default function CreatorApplication() {
 
   const calculateFinancials = () => {
     const totalCollection = formData.total_seats * formData.entry_fee;
-    const platformFee = totalCollection * 0.10;
+    const platformFee = totalCollection * 0.02;
     const charity = totalCollection * 0.02;
-    const tax = totalCollection * 0.02;
-    const totalDeductions = platformFee + charity + tax;
+    const tax = 0;
+    const totalDeductions = platformFee + charity;
     const remaining = totalCollection - totalDeductions;
     const creatorEarnings = remaining - formData.prize_amount;
 
@@ -252,6 +252,12 @@ export default function CreatorApplication() {
         return;
       }
 
+      if (!formData.business_license) {
+        toast.error(language === 'am' ? 'እባክዎ የንግድ ፈቃድዎን ያስገቡ' : 'Please upload your business license');
+        setSubmitting(false);
+        return;
+      }
+
       if (calculation.creator_earnings < 0) {
         toast.error(language === 'am' 
           ? 'የእርስዎ ገቢ አሉታዊ ነው. እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ' 
@@ -288,12 +294,11 @@ export default function CreatorApplication() {
         digitalIdUrl = await uploadCreatorID(formData.digital_id, user.id);
         setUploadProgress(prev => ({ ...prev, id: 100 }));
         
-        // Upload business license
-        if (formData.business_license) {
-          setUploadProgress(prev => ({ ...prev, license: 20 }));
-          businessLicenseUrl = await uploadCreatorLicense(formData.business_license, user.id);
-          setUploadProgress(prev => ({ ...prev, license: 100 }));
-        }
+        // Upload business license (required for this business application)
+        setUploadProgress(prev => ({ ...prev, license: 20 }));
+        businessLicenseUrl = await uploadCreatorLicense(formData.business_license, user.id);
+        setUploadProgress(prev => ({ ...prev, license: 100 }));
+        if (!digitalIdUrl || !businessLicenseUrl) throw new Error('Both required documents must upload successfully before submission.');
       } catch (uploadError) {
         console.error('Upload error:', uploadError);
         toast.error(language === 'am' 
@@ -777,8 +782,8 @@ export default function CreatorApplication() {
                     </label>
                     <p className="text-xs text-gray-500">
                       {t(
-                        '10% የመድረክ ክፍያ፣ 2% ለበጎ አድራጎት እና 2% ግብር ከጠቅላላ ስብስብ ላይ ይቀነሳል',
-                        '10% platform fee, 2% charity, and 2% tax will be deducted from total collection'
+                        '2% የመድረክ ክፍያ እና 2% የበጎ አድራጎት ክፍያ ብቻ ይቀነሳል፤ ተጨማሪ 2% ግብር አይቀነስም',
+                        '2% platform fee and 2% charity contribution only; no additional 2% tax is deducted'
                       )}
                     </p>
                   </div>
