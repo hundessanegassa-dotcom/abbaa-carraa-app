@@ -233,7 +233,7 @@ export default function CreateShop() {
             </div>
             <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
               <p className="font-semibold mb-1">Independent shop platform fee</p>
-              <p>The platform fee is 2% of your accumulated verified collections. It becomes due when collections reach ETB 100,000. New seat sales pause until the fee is verified as paid. Your optional customer-facing commission is separate and remains your choice.</p>
+              <p>The platform fee is 5% of your accumulated verified collections. It becomes due when collections reach ETB 100,000. New seat sales pause until the fee is verified as paid. Your optional customer-facing commission is separate and remains your choice.</p>
             </div>
 
             <div className="rounded-xl border border-gray-200 p-4 space-y-3">
@@ -242,14 +242,14 @@ export default function CreateShop() {
                 <p>1. You are responsible for accurate shop identity, product descriptions, prize value, contribution amount, seat count, winner count, and all information published in your offer.</p>
                 <p>2. The offer's seat count, contribution amount, prize details, number of winners, cash-equivalent value, and fulfillment date are locked once participation begins. Material changes require the offer to be closed and a new offer to be published.</p>
                 <p>3. The winner receives the advertised product or the published cash-equivalent amount, without an extra charge, on the fulfillment date shown before participation starts.</p>
-                <p>4. You may choose your customer-facing pricing or commission strategy, including no additional commission. The platform fee is separate: 2% of accumulated verified collections, becoming due when collections reach ETB 100,000. New seat sales pause until the fee is confirmed paid.</p>
+                <p>4. You may choose your customer-facing pricing or commission strategy, including no additional commission. The platform fee is separate: 5% of accumulated verified collections, becoming due when collections reach ETB 100,000. New seat sales pause until the fee is confirmed paid.</p>
                 <p>5. You must provide genuine products, honor winner selection and delivery obligations, cooperate with payment verification and disputes, and not manipulate seats, payments, or draw outcomes.</p>
                 <p>6. PrizeHub may suspend an offer for unpaid platform fees, suspected fraud, unsafe or unlawful offers, or failure to fulfill published commitments. Applicable law and dispute rights remain in force.</p>
                 <p className="font-semibold">This draft agreement requires review by qualified Ethiopian legal counsel before it is treated as a final legal instrument.</p>
               </div>
               <label className="flex items-start gap-3 text-sm text-gray-800">
                 <input type="checkbox" checked={agreementAccepted} onChange={e => setAgreementAccepted(e.target.checked)} required className="mt-1" />
-                <span>I have read and accept the Shop Owner Agreement, including the 2% platform fee and prize fulfillment commitments.</span>
+                <span>I have read and accept the Shop Owner Agreement, including the 5% platform fee and prize fulfillment commitments.</span>
               </label>
             </div>
 
