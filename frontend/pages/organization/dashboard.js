@@ -372,8 +372,8 @@ export default function OrganizationDashboard() {
           <p className="text-blue-700 text-xs mt-1">
             • Winner gets: <strong>100% of target</strong><br/>
             • You earn: <strong>10% commission</strong> (added on top)<br/>
-            • Platform fee: <strong>10%</strong> (added on top)<br/>
-            • Total collected from members: <strong>Target + 20%</strong>
+            • Platform fee: <strong>2%</strong> (added on top)<br/>
+            • Total collected from members: <strong>Target + 12%</strong>
           </p>
           <p className="text-xs text-blue-600 mt-2">
             Example: Create a 1,000,000 ETB private pool → Winner gets 1,000,000 → Your organization earns 100,000 → Platform gets 100,000 → Total collected 1,200,000 ETB
