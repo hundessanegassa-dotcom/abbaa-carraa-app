@@ -97,7 +97,27 @@ function MyApp({ Component, pageProps }) {
   }, []);
 
   useEffect(() => {
-    const handleStart = () => setRouterLoading(true);
+    const handleStart = (url) => {
+      setRouterLoading(true);
+      // Preserve the page a visitor tried to open when its auth guard sends
+      // them to Google sign-in. This also covers direct URL visits to guarded pages.
+      try {
+        const currentPath = router.asPath || window.location.pathname;
+        const targetPath = new URL(url, window.location.origin).pathname;
+        const currentRoute = new URL(currentPath, window.location.origin).pathname;
+        if (
+          targetPath === '/login' &&
+          currentRoute !== '/login' &&
+          currentRoute !== '/register' &&
+          currentRoute !== '/auth/callback'
+        ) {
+          localStorage.setItem('abbaa_redirect_after_login', currentPath);
+          sessionStorage.setItem('redirectAfterLogin', currentPath);
+        }
+      } catch (error) {
+        console.warn('Could not preserve requested page for login:', error);
+      }
+    };
     const handleComplete = () => setRouterLoading(false);
     const handleError = () => setRouterLoading(false);
 
