@@ -648,7 +648,7 @@ export default function OrganizationDashboard() {
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Platform Fee:</span>
-                <span className="font-bold text-blue-600">10%</span>
+                <span className="font-bold text-blue-600">2%</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Winner Gets:</span>
@@ -657,12 +657,12 @@ export default function OrganizationDashboard() {
               <div className="border-t border-green-200 mt-2 pt-2">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Example (1M ETB pool):</span>
-                  <span className="font-bold">1,200,000 ETB total</span>
+                  <span className="font-bold">1,120,000 ETB total</span>
                 </div>
                 <div className="flex justify-between text-xs text-gray-500 mt-1">
                   <span>Winner: 1,000,000</span>
                   <span>You: 100,000</span>
-                  <span>Platform: 100,000</span>
+                  <span>Platform: 20,000</span>
                 </div>
               </div>
             </div>
