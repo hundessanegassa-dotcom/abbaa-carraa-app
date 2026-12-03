@@ -83,7 +83,23 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Enter one positive prize and cash-equivalent amount per winner; prize amounts must add up to the advertised prize total' });
     }
 
-    const grossCommission = prize * 0.20;
+    const { data: commissionSetting, error: commissionSettingError } = await admin
+      .from('platform_settings').select('setting_value')
+      .eq('setting_key', 'commission_rates').maybeSingle();
+    if (commissionSettingError) throw commissionSettingError;
+    const configured = commissionSetting?.setting_value?.programs?.regular
+      || { total: 20, creator: 10, platform: 10 };
+    const totalRate = Number(configured.total);
+    const creatorRate = access.isAdmin ? 0 : Number(configured.creator);
+    const platformRate = access.isAdmin ? totalRate : Number(configured.platform);
+    if (![totalRate, creatorRate, platformRate].every(Number.isFinite)
+      || totalRate < 0 || totalRate > 100 || creatorRate < 0
+      || platformRate < 0 || Math.abs(creatorRate + platformRate - totalRate) > 0.001) {
+      throw new Error('Saved Regular Pool commission settings are invalid. Ask the Super Admin to review them.');
+    }
+    const grossCommission = prize * totalRate / 100;
+    const creatorCommission = prize * creatorRate / 100;
+    const platformCommission = prize * platformRate / 100;
     const charity = grossCommission * 0.02;
     const netCommission = grossCommission - charity;
     const requiredCollection = prize + grossCommission;
@@ -98,6 +114,10 @@ export default async function handler(req, res) {
       target_amount: prize,
       required_collection: requiredCollection,
       gross_commission_amount: grossCommission,
+      creator_commission_rate: creatorRate,
+      platform_commission_rate: platformRate,
+      creator_commission_amount: creatorCommission,
+      platform_commission_amount: platformCommission,
       charity_amount: charity,
       net_commission_amount: netCommission,
       cash_equivalent_value: cashEquivalent,
@@ -115,7 +135,7 @@ export default async function handler(req, res) {
       end_date: endDate,
       status: 'active',
       created_by: user.id,
-      admin_commission_rate: 20,
+      admin_commission_rate: totalRate,
       is_featured: false
     };
     const { data, error } = await admin.from('pools').insert(pool).select('*').single();
