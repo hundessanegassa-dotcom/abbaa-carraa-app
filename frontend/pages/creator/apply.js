@@ -617,7 +617,7 @@ export default function CreatorApplication() {
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('የመድረክ ክፍያ (10%)', 'Platform Fee (10%)')}</p>
+                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</p>
                     <p className="font-bold text-lg text-orange-600">
                       ETB {calculation.platform_fee.toLocaleString()}
                     </p>
@@ -626,12 +626,6 @@ export default function CreatorApplication() {
                     <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2%)')}</p>
                     <p className="font-bold text-lg text-red-600">
                       ETB {calculation.charity.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ግብር (2%)', 'Tax (2%)')}</p>
-                    <p className="font-bold text-lg text-red-600">
-                      ETB {calculation.tax.toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm col-span-2">
