@@ -47,7 +47,7 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     totalCollection: prize + grossCommission, creatorRate, platformRate, totalCommissionRate: totalRate,
     potentialReferralShare: Math.round((prize + grossCommission) * 0.10 * 100) / 100,
     charityRateOfCommission: 2,
-    totalCommissionRate: rate, winnerPercentage: 100,
+    winnerPercentage: 100,
     creatorPercentage: creatorRate, platformPercentage: platformRate,
     programType, partnerRole, isAdmin: Boolean(isAdmin)
   };
