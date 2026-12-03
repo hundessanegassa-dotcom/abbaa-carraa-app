@@ -135,7 +135,7 @@ alter table public.shops
   add column if not exists commission_value numeric not null default 0,
   add column if not exists total_collected numeric not null default 0,
   add column if not exists fee_cycle_collected numeric not null default 0,
-  add column if not exists platform_fee_rate numeric not null default 2,
+  add column if not exists platform_fee_rate numeric not null default 5,
   add column if not exists platform_fee_threshold numeric not null default 100000,
   add column if not exists platform_fee_due numeric not null default 0,
   add column if not exists platform_fee_paid numeric not null default 0,
