@@ -808,7 +808,7 @@ export default function Dashboard() {
                   <p className="text-gray-500 text-sm">No tickets found.</p>
                   <p className="text-xs text-gray-400 mt-1">After you upload a payment screenshot, your ticket will appear here.</p>
                   <div className="mt-3 flex flex-col gap-2">
-                    <Link href="/merkato-seat?type=daily" className="inline-block text-yellow-600 font-medium text-sm hover:underline">
+                    <Link href="/merkato-seat" className="inline-block text-yellow-600 font-medium text-sm hover:underline">
                       🏪 Join Merkato VIP →
                     </Link>
                     <Link href="/cities/addis-ababa" className="inline-block text-blue-600 font-medium text-sm hover:underline">
