@@ -78,6 +78,117 @@ grant execute on function public.city_vip_required_seats(text, text) to service_
 
 
 
+-- Calculate pool commission only from participant funds remaining after the separate 2% charity allocation.
+-- The saved pool/period commission snapshot is retained and historical ledger rows are not recalculated.
+create or replace function public.record_pool_commission_for_verified_participant()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_program text;
+  v_pool_id uuid;
+  v_amount numeric(14,2);
+  v_commissionable numeric(14,2);
+  v_total_rate numeric(7,3) := 20;
+  v_creator_rate numeric(7,3) := 0;
+  v_platform_rate numeric(7,3) := 20;
+  v_gross_commission numeric(14,2);
+  v_creator_commission numeric(14,2) := 0;
+  v_pool public.pools%rowtype;
+  v_city_id text;
+  v_pool_type text;
+  v_period_start date;
+  v_settings jsonb;
+begin
+  if new.payment_status is distinct from 'verified'
+     or (tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified') then
+    return new;
+  end if;
+
+  v_amount := round(coalesce(new.contribution_amount, 0), 2);
+  if v_amount <= 0 then return new; end if;
+  v_commissionable := v_amount - round(v_amount * 0.02, 2);
+
+  if tg_table_name = 'regular_pool_participants' then
+    v_program := 'regular';
+    v_pool_id := new.pool_id;
+    select * into v_pool from public.pools where id = v_pool_id;
+    if not found then raise exception 'Regular pool missing'; end if;
+    v_total_rate := coalesce(v_pool.admin_commission_rate, 20);
+    v_creator_rate := coalesce(v_pool.creator_commission_rate, 0);
+    v_platform_rate := coalesce(v_pool.platform_commission_rate, v_total_rate - v_creator_rate);
+
+  elsif tg_table_name = 'merkato_vip_participants' then
+    v_program := 'merkato_vip';
+    v_pool_id := new.pool_id;
+    select commission_total_rate, commission_creator_rate, commission_platform_rate
+      into v_total_rate, v_creator_rate, v_platform_rate
+    from public.merkato_vip_pools where id = v_pool_id;
+    if not found then raise exception 'Merkato VIP pool missing'; end if;
+
+  elsif tg_table_name = 'city_vip_participants' then
+    v_program := 'city_vip';
+    v_city_id := coalesce(nullif(new.city_id, ''), nullif(new.city, ''));
+    v_pool_type := coalesce(nullif(new.pool_type, ''), nullif(new.tier, ''), 'daily');
+    v_period_start := coalesce(new.period_start, new.created_at::date, current_date);
+    select total_rate, creator_rate, platform_rate
+      into v_total_rate, v_creator_rate, v_platform_rate
+    from public.city_vip_commission_snapshots
+    where city_id = v_city_id and pool_type = v_pool_type and period_start = v_period_start;
+
+    if not found then
+      select setting_value into v_settings
+      from public.platform_settings where setting_key = 'commission_rates';
+      v_total_rate := coalesce(
+        nullif(v_settings->'programs'->'city_vip'->>'total', '')::numeric,
+        nullif(v_settings->>'admin', '')::numeric,
+        20
+      );
+      v_creator_rate := 0;
+      v_platform_rate := v_total_rate;
+      insert into public.city_vip_commission_snapshots
+        (city_id, pool_type, period_start, total_rate, creator_rate, platform_rate)
+      values
+        (v_city_id, v_pool_type, v_period_start, v_total_rate, 0, v_total_rate)
+      on conflict (city_id, pool_type, period_start) do nothing;
+    end if;
+  else
+    return new;
+  end if;
+
+  if v_total_rate < 0 or v_total_rate > 100
+     or v_creator_rate < 0 or v_platform_rate < 0
+     or abs(v_creator_rate + v_platform_rate - v_total_rate) > 0.001 then
+    raise exception 'Invalid commission split';
+  end if;
+
+  v_gross_commission := case
+    when v_total_rate = 0 then 0
+    else round(v_commissionable * v_total_rate / (100 + v_total_rate), 2)
+  end;
+  v_creator_commission := case
+    when v_total_rate = 0 then 0
+    else round(v_gross_commission * v_creator_rate / v_total_rate, 2)
+  end;
+
+  insert into public.pool_commission_ledger(
+    program_type, participant_id, contribution_amount, gross_commission_amount,
+    total_rate, creator_rate, platform_rate,
+    creator_commission_amount, platform_commission_amount
+  )
+  values(
+    v_program, new.id, v_amount, v_gross_commission,
+    v_total_rate, v_creator_rate, v_platform_rate,
+    v_creator_commission, round(v_gross_commission - v_creator_commission, 2)
+  )
+  on conflict (program_type, participant_id) do nothing;
+
+  return new;
+end;
+$function$;
+
 create unique index if not exists charity_transactions_contribution_uidx
   on public.charity_transactions(contribution_id)
   where contribution_id is not null;
