@@ -458,7 +458,7 @@ insert into public.merkato_vip_pools(
 select v.tier,v.name,v.contribution_amount,v.prize_amount,1,v.draw_frequency,'active',v.total_seats,20
 from (values
   ('daily','Daily Millionaire',500,1000000,'daily',2400),
-  ('weekly','Weekly Mega Winner',2500,10000000,'weekly',4800),
+  ('weekly','Weekly Mega Winner',2500,1000000,'weekly',490),
   ('monthly','Monthly Legend',5000,40000000,'monthly',9600)
 ) as v(tier,name,contribution_amount,prize_amount,draw_frequency,total_seats)
 where not exists (
