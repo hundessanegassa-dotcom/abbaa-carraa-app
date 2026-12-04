@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     const now = Date.now();
     const recommendations = pools.map(pool => {
       const metrics = stats.get(pool.id) || { verifiedCount: 0, verifiedCollection: 0 };
-      const target = Number(pool.required_collection || Number(pool.target_amount || 0) * 1.2);
+      const target = Number(pool.required_collection || (Number(pool.target_amount || 0) * 1.2) / 0.98);
       const progress = target > 0 ? Math.min(100, metrics.verifiedCollection / target * 100) : 0;
       const ageDays = Math.max(0, (now - new Date(pool.created_at).getTime()) / 86400000);
       const categoryMatch = preferredCategories.includes(pool.category);
