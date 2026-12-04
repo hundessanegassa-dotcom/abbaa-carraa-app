@@ -236,7 +236,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                     {'Create Your Own Prize Pool'}
                 </h3>
                 <p className="text-gray-600 mb-6">
-                    {'Create your own pool and earn 10% commission on every contribution'}
+                    {'Create pools and earn the creator share saved in each pool's commission terms'}
                 </p>
                 <button
                     onClick={handleCreatePool}
