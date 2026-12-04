@@ -60,14 +60,7 @@ export default function CreatePool() {
         return;
       }
       setProfile({ user_type: access.isAdmin ? 'admin' : (access.roles[0] || 'individual') });
-      const commissionResponse = await fetch('/api/admin/commission-settings', {
-        headers: { Authorization: 'Bearer ' + session.access_token },
-        cache: 'no-store'
-      });
-      if (commissionResponse.ok) {
-        const saved = await commissionResponse.json();
-        if (saved.programs?.regular) setCommissionRates(saved.programs.regular);
-      }
+      if (access.commissionRates) setCommissionRates(access.commissionRates);
       setLoading(false);
     } catch (error) {
       console.error('Error checking pool creator access:', error);
