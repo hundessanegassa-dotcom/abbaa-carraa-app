@@ -1734,6 +1734,28 @@ export default function AdminDashboard() {
     const config = tierConfig[newMerkatoPool.tier];
     setLoading(true);
     try {
+      const { data: existingActive, error: existingError } = await supabase
+        .from('merkato_vip_pools')
+        .select('id')
+        .eq('tier', newMerkatoPool.tier)
+        .eq('status', 'active')
+        .limit(1);
+      if (existingError) throw existingError;
+      if (existingActive?.length) {
+        throw new Error('An active pool already exists for this tier. Pause or complete it before creating another one.');
+      }
+
+      const rates = commissionPrograms.merkato_vip || { total: 20, creator: 0, platform: 20 };
+      const totalRate = Number(rates.total);
+      const creatorRate = 0;
+      const platformRate = totalRate;
+      if (!Number.isFinite(totalRate) || totalRate < 0 || totalRate > 100) {
+        throw new Error('Merkato VIP commission settings are invalid.');
+      }
+      const grossCommission = Math.round(config.prize * totalRate) / 100;
+      const requiredCollection = (config.prize + grossCommission) / 0.98;
+      const totalSeats = Math.ceil(requiredCollection / config.contribution);
+
       let drawDate = new Date();
       if (newMerkatoPool.tier === 'daily') {
         drawDate.setDate(drawDate.getDate() + 1);
@@ -1747,18 +1769,23 @@ export default function AdminDashboard() {
       const [hours, minutes] = newMerkatoPool.draw_time.split(':');
       drawDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
       
-      await supabase
+      const { error: insertError } = await supabase
         .from('merkato_vip_pools')
-        .insert({ 
-          tier: newMerkatoPool.tier, 
-          name: config.name, 
-          contribution_amount: config.contribution, 
-          prize_amount: config.prize, 
-          winner_count: config.winnerCount, 
-          draw_time: drawDate.toISOString(), 
-          draw_frequency: newMerkatoPool.tier, 
-          status: 'active' 
+        .insert({
+          tier: newMerkatoPool.tier,
+          name: config.name,
+          contribution_amount: config.contribution,
+          prize_amount: config.prize,
+          total_seats: totalSeats,
+          commission_total_rate: totalRate,
+          commission_creator_rate: creatorRate,
+          commission_platform_rate: platformRate,
+          winner_count: config.winnerCount,
+          draw_time: drawDate.toISOString(),
+          draw_frequency: newMerkatoPool.tier,
+          status: 'active'
         });
+      if (insertError) throw insertError;
       
       toast.success(`${config.name} pool created successfully!`);
       setShowMerkatoModal(false);
@@ -2179,7 +2206,7 @@ export default function AdminDashboard() {
                             <div className="grid grid-cols-3 gap-4 text-center text-sm">
                               <div><p className="text-xs opacity-75">Entry Fee</p><p className="font-bold">ETB {pool.contribution_amount?.toLocaleString()}</p></div>
                               <div><p className="text-xs opacity-75">Prize</p><p className="font-bold">ETB {pool.prize_amount?.toLocaleString()}</p></div>
-                              <div><p className="text-xs opacity-75">Total Seats</p><p className="font-bold">{Math.floor((pool.prize_amount * 1.2) / pool.contribution_amount).toLocaleString()}</p></div>
+                              <div><p className="text-xs opacity-75">Total Seats</p><p className="font-bold">{Number(pool.total_seats || 0).toLocaleString()}</p></div>
                             </div>
                             <div className="flex gap-2">
                               <button onClick={() => { setSelectedMerkatoData(pool); setMerkatoModalMode('edit'); }} className="bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded-lg text-sm transition">✏️ Edit</button>
