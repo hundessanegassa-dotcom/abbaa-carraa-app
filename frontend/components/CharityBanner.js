@@ -26,7 +26,7 @@ export default function CharityBanner() {
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <div className="flex items-center gap-2">
             <span className="text-xl">💚</span>
-            <span className="font-medium">A separate 2% of gross pool commission supports kidney & heart disease patients</span>
+            <span className="font-medium">2% of every contribution supports kidney & heart disease patients</span>
           </div>
           <div className="flex gap-2">
             <Link href="/about#charity" className="text-white underline text-xs">Learn More</Link>
