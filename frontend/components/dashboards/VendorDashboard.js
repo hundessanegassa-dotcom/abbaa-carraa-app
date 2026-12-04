@@ -216,7 +216,7 @@ export default function VendorDashboard() {
   return (
     <DashboardLayout 
       title={`Welcome, Vendor ${profile?.full_name?.split(' ')[0] || ''}! 🏪`} 
-      subtitle="List products, create pools, earn 10% commission" 
+      subtitle="List products, create pools, earn eligible creator commission under each pool's saved terms" 
       icon="🏪" 
       bgGradient="from-purple-600 to-pink-600" 
       user={user} 
@@ -248,9 +248,8 @@ export default function VendorDashboard() {
           <p className="text-2xl font-bold text-green-600">ETB {stats.paid_commission.toLocaleString()}</p>
         </div>
         <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white text-center">
-          <p className="text-xs opacity-90">Charity Impact</p>
-          <p className="text-2xl font-bold">💚 {livesImpacted}</p>
-          <p className="text-[10px] opacity-80">from 10% commission</p>
+          <p className="text-xs opacity-90">Charity allocation</p>
+          <p className="text-sm font-semibold mt-2">2% of verified participant contributions, tracked separately from partner commission</p>
         </div>
       </div>
 
