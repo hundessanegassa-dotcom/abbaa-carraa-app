@@ -455,11 +455,12 @@ export default function SeatSelector({
             <div>
               <h2 className="text-xl font-bold text-gray-800">
                 {language === 'am' ? 'መቀመጫዎችን ይምረጡ' : 'Select Your Seats'}
+                {(poolInfo?.name || tier?.labelEn || tierId) && <span className="ml-2 text-amber-700">— {poolInfo?.name || (language === 'am' ? tier?.labelAm : tier?.labelEn) || String(tierId).replace(/_/g, ' ')}</span>}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                {tier && (
-                  <span className={`px-2 py-0.5 rounded-full text-white text-xs ${tier.badgeColor}`}>
-                    {language === 'am' ? tier.labelAm : tier.labelEn}
+                {(poolInfo?.name || tier) && (
+                  <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold ring-1 ring-amber-300">
+                    {poolInfo?.name || (language === 'am' ? tier.labelAm : tier.labelEn)}
                   </span>
                 )}
                 <span className="text-gray-600">
