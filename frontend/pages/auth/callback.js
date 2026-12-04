@@ -51,7 +51,8 @@ export default function AuthCallback() {
     const callbackRedirect = toSafeLocalPath(router.query.next)
       || toSafeLocalPath(router.query.redirect);
     const storedLocal = toSafeLocalPath(localStorage.getItem('abbaa_redirect_after_login'))
-      || toSafeLocalPath(localStorage.getItem('redirectAfterLogin'));
+      || toSafeLocalPath(localStorage.getItem('redirectAfterLogin'))
+      || toSafeLocalPath(localStorage.getItem('redirect_after_login'));
     const storedSession = toSafeLocalPath(sessionStorage.getItem('redirectAfterLogin'))
       || toSafeLocalPath(sessionStorage.getItem('postAgreementRedirect'));
     localStorage.removeItem('abbaa_redirect_after_login');
@@ -139,7 +140,10 @@ export default function AuthCallback() {
   const processPartnerUser = useCallback(async (session, role, redirectUrl) => {
     console.log('🤝 Processing PARTNER user - Role:', role);
     await createOrUpdateProfile(session);
-    if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+    if (redirectUrl) {
+      sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+      localStorage.setItem('abbaa_post_agreement_redirect', redirectUrl);
+    }
     setShowAgreement(true);
     setLoading(false);
   }, [createOrUpdateProfile]);
@@ -209,7 +213,7 @@ export default function AuthCallback() {
         const preferredUrl = postAgreementRedirect ? null : await getPreferredWorkspaceUrl(session);
         router.replace(postAgreementRedirect || preferredUrl || '/workspace');
       } else {
-        router.push(`/become-${pendingRole}`);
+        router.push(postAgreementRedirect || `/become-${pendingRole}`);
       }
       
     } catch (err) {
