@@ -87,13 +87,13 @@ export default function VendorDashboard() {
 
       const { data: commissions } = await supabase
         .from('commissions')
-        .select('amount, status, net_amount')
+        .select('commission_amount, status')
         .eq('user_id', userId)
-        .eq('commission_type', 'vendor');
+        .eq('role', 'vendor');
 
-      const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-      const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.net_amount || c.amount || 0), 0) || 0;
-      const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+      const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
+      const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
+      const totalCommission = commissions?.reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
 
       const poolIds = pools?.map(p => p.id) || [];
       if (poolIds.length > 0) {
@@ -211,8 +211,6 @@ export default function VendorDashboard() {
     );
   }
 
-  const charityAmount = stats.total_commission * 0.02;
-  const livesImpacted = Math.floor(charityAmount / 100);
   const conversionRate = stats.total_products > 0 ? (stats.total_pools / stats.total_products) * 100 : 0;
 
   return (
@@ -423,8 +421,7 @@ export default function VendorDashboard() {
       {/* Charity Section */}
       <div className="mt-6 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white">
         <div className="flex items-center gap-2 mb-2"><span className="text-2xl">💚</span><h3 className="font-bold">Making a Difference</h3></div>
-        <p className="text-sm opacity-95">2% of your commissions support kidney & heart disease treatment in Ethiopia.</p>
-        {charityAmount > 0 && <p className="text-sm mt-2">Your contribution: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
+        <p className="text-sm opacity-95">A separate 2% allocation is recorded from verified participant contributions—not from partner commissions. See the platform charity ledger for confirmed totals.</p>
       </div>
 
       {/* Create Product Modal */}
