@@ -1,6 +1,6 @@
 -- Restore the agreed charity allocation: 2% of each verified participant contribution.
 -- Charity is separate from pool commission; the advertised prize is not reduced.
--- Existing ledger rows remain historical snapshots and are not retroactively changed.
+-- Existing commission amounts and prizes remain unchanged; historical charity payables are recorded separately.
 
 alter table public.pool_commission_ledger
   add column if not exists charity_amount numeric(14,2) not null default 0,
@@ -141,3 +141,20 @@ comment on column public.pool_commission_ledger.charity_amount is
   '2% allocation of the actual verified participant contribution; separate from commission and not a tax.';
 comment on column public.pool_commission_ledger.net_commission_amount is
   'Commission after no charity deduction; charity is separately recorded from the verified contribution.';
+
+
+-- Financial reporting is visible to active Super Admins only.
+alter table public.charity_transactions enable row level security;
+drop policy if exists charity_transactions_super_admin_read on public.charity_transactions;
+create policy charity_transactions_super_admin_read
+on public.charity_transactions
+for select
+to authenticated
+using (
+  exists (
+    select 1 from public.admins a
+    where a.user_id = (select auth.uid())
+      and a.is_active is true
+      and a.role = 'super_admin'
+  )
+);
