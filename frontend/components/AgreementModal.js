@@ -250,7 +250,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
             <p>© 2026 Abbaa Carraa PLC. All rights reserved.</p>
             <p className="mt-1">This agreement is governed by the laws of the Federal Democratic Republic of Ethiopia.</p>
             <p>Any disputes shall be resolved through binding arbitration in Addis Ababa, Ethiopia.</p>
-            <p className="mt-2">💚 2% of every contribution supports kidney and heart disease patients in Ethiopia.</p>
+            <p className="mt-2">💚 A separate 2% of gross pool commission supports kidney and heart disease patients in Ethiopia. No additional 2% tax is deducted.</p>
           </div>
         </div>
 
