@@ -413,7 +413,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1 max-w-xs">
                                             <div 
                                                 className="bg-green-600 h-1.5 rounded-full transition-all duration-500"
-                                                style={{ width: `${Math.min(Math.round(((pool.current_amount || 0) / ((pool.required_collection || (pool.target_amount || 0) * 1.2) || 1)) * 100), 100)}%` }}
+                                                style={{ width: `${Math.min(Math.round(((pool.current_amount || 0) / ((pool.total_seats && (pool.contribution_amount || pool.entry_fee) ? pool.total_seats * (pool.contribution_amount || pool.entry_fee) : (pool.required_collection || ((pool.target_amount || 0) * 1.2) / 0.98)) || 1)) * 100), 100)}%` }}
                                             />
                                         </div>
                                         {pool.platform_fee_collected && (
