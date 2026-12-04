@@ -356,7 +356,8 @@ export async function getPlatformStats() {
       { data: pools },
       { data: contributions },
       { data: commissions },
-      { data: platformEarnings },
+      { data: poolLedger },
+      { data: shopFeeLedger },
       { data: charityTransactions }
     ] = await Promise.all([
       supabase.from('profiles').select('*', { count: 'exact', head: true }),
@@ -366,15 +367,18 @@ export async function getPlatformStats() {
       supabase.from('pools').select('*'),
       supabase.from('contributions').select('amount, status'),
       supabase.from('commissions').select('amount, status'),
-      supabase.from('platform_earnings').select('amount, status'),
+      supabase.from('pool_commission_ledger').select('platform_commission_amount'),
+      supabase.from('shop_fee_ledger').select('fee_amount, status'),
       supabase.from('charity_transactions').select('amount, status')
     ]);
     
     const totalVolume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
     const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
     const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0) || 0;
-    const platformRevenue = platformEarnings?.filter(row => !['cancelled','rejected'].includes(row.status))
-      .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
+    const poolPlatformRevenue = poolLedger?.reduce((sum, row) => sum + Number(row.platform_commission_amount || 0), 0) || 0;
+    const shopPlatformRevenue = shopFeeLedger?.filter(row => !['cancelled','rejected'].includes(row.status))
+      .reduce((sum, row) => sum + Number(row.fee_amount || 0), 0) || 0;
+    const platformRevenue = poolPlatformRevenue + shopPlatformRevenue;
     const charityFund = charityTransactions?.filter(row => !['cancelled','rejected'].includes(row.status))
       .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
 
