@@ -38,7 +38,7 @@ export default function Workspace() {
         // The admin dashboard remains protected by its server-side access check.
         const hasAdminWorkspace = result.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
         const preferredWorkspace = localStorage.getItem('abbaa_preferred_workspace');
-        if (hasAdminWorkspace && (!preferredWorkspace || preferredWorkspace === 'admin')) {
+        if (hasAdminWorkspace) {
           router.replace('/admin/dashboard');
           return;
         }
