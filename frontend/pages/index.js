@@ -715,7 +715,7 @@ export default function Home() {
                 </Link>
               </div>
               <p className="text-[8px] md:text-[10px] text-gray-400 mt-2">
-                {t('✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support', '✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support')}
+                {t('✓ No upfront fees ✓ Earn the creator share saved in each pool ✓ Referral earnings on verified attributed contributions', '✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support')}
               </p>
             </div>
           </div>
