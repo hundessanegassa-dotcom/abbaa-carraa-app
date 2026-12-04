@@ -366,14 +366,14 @@ export async function getPlatformStats() {
       supabase.from('organizations').select('*'),
       supabase.from('pools').select('*'),
       supabase.from('contributions').select('amount, status'),
-      supabase.from('commissions').select('amount, status'),
+      supabase.from('commissions').select('commission_amount, status'),
       supabase.from('pool_commission_ledger').select('platform_commission_amount'),
       supabase.from('shop_fee_ledger').select('fee_amount, status'),
       supabase.from('charity_transactions').select('amount, status')
     ]);
     
     const totalVolume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-    const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
+    const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
     const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0) || 0;
     const poolPlatformRevenue = poolLedger?.reduce((sum, row) => sum + Number(row.platform_commission_amount || 0), 0) || 0;
     const shopPlatformRevenue = shopFeeLedger?.filter(row => !['cancelled','rejected'].includes(row.status))
@@ -412,21 +412,21 @@ export function formatCurrency(amount) {
 }
 
 export function calculatePoolProgress(currentAmount, targetAmount) {
-  if (!targetAmount || targetAmount === 0) return 0;
-  const totalCollection = targetAmount * 1.2;
-  return Math.min((currentAmount / totalCollection) * 100, 100);
+  if (!targetAmount || targetAmount <= 0) return 0;
+  const prizePlusCommission = Number(targetAmount) * 1.2;
+  const requiredCollection = prizePlusCommission / 0.98;
+  return Math.min((Number(currentAmount || 0) / requiredCollection) * 100, 100);
 }
 
 export function calculateTotalSeats(targetAmount, entryFee) {
-  if (!targetAmount || !entryFee) return 0;
-  const totalCollection = targetAmount * 1.2;
-  return Math.floor(totalCollection / entryFee);
+  if (!targetAmount || targetAmount <= 0 || !entryFee || entryFee <= 0) return 0;
+  const requiredCollection = (Number(targetAmount) * 1.2) / 0.98;
+  return Math.ceil(requiredCollection / Number(entryFee));
 }
 
 export function calculateCommission(targetAmount) {
-  if (!targetAmount) return 0;
-  const totalCollection = targetAmount * 1.2;
-  return totalCollection * 0.2;
+  if (!targetAmount || targetAmount <= 0) return 0;
+  return Math.round(Number(targetAmount) * 20) / 100;
 }
 
 // ============================================
