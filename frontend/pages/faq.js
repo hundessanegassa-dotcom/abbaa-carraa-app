@@ -105,7 +105,7 @@ export default function FAQ() {
         },
         {
           q: "Is there any hidden fee?",
-          a: "No hidden fees. 2% of every contribution goes to support kidney and heart disease patients in Ethiopia. This is clearly shown before you confirm."
+          a: "No hidden fees. Pool commission is shown before confirmation and added on top of the advertised prize. A separate 2% charity allocation is taken from gross pool commission, not from the prize or full contribution. No additional 2% tax is deducted."
         },
         {
           q: "Can I get a refund?",
@@ -137,7 +137,7 @@ export default function FAQ() {
       questions: [
         {
           q: "How can I become an Agent?",
-          a: "Click 'Become an Agent' at the bottom of the homepage. You'll earn 10% commission on every successful pool you help create."
+          a: "Click 'Become an Agent' at the bottom of the homepage. Your earnings depend on the approved role and commission terms saved for each pool. Agent referral commission is separate and applies only to verified attributed contributions."
         },
         {
           q: "How can I become a Vendor?",
@@ -163,7 +163,7 @@ export default function FAQ() {
         },
         {
           q: "What about the 2% charity contribution?",
-          a: "2% of every contribution goes directly to support kidney and heart disease patients in Ethiopia."
+          a: "A separate 2% charity allocation is taken from gross pool commission before the creator/platform split. It is not a tax and is not deducted from the advertised winner's prize. No additional 2% tax is charged."
         }
       ]
     }
