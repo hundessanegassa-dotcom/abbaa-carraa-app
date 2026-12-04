@@ -444,10 +444,12 @@ export default function AdminDashboard() {
       if (!Number.isFinite(numeric)) return current;
       if (field === 'total') {
         next[program].total = Math.max(0, Math.min(100, numeric));
-        next[program].creator = Math.min(next[program].creator, next[program].total);
+        if (program !== 'regular') next[program].creator = 0;
+        else next[program].creator = Math.min(next[program].creator, next[program].total);
       } else {
         next[program].creator = Math.max(0, Math.min(next[program].total, numeric));
       }
+      if (program !== 'regular') next[program].creator = 0;
       next[program].platform = Math.round((next[program].total - next[program].creator) * 100) / 100;
       return next;
     });
@@ -2928,14 +2930,20 @@ export default function AdminDashboard() {
                         <label className="text-sm text-gray-600">Total commission (%)
                           <input type="number" min="0" max="100" step="0.01" value={commissionPrograms[key].total} onChange={e => updateCommissionSetting(key, 'total', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
                         </label>
-                        <label className="text-sm text-gray-600">Creator share (%)
-                          <input type="number" min="0" max={commissionPrograms[key].total} step="0.01" value={commissionPrograms[key].creator} onChange={e => updateCommissionSetting(key, 'creator', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
-                        </label>
+                        {key === 'regular' ? (
+                          <label className="text-sm text-gray-600">Creator share (%)
+                            <input type="number" min="0" max={commissionPrograms[key].total} step="0.01" value={commissionPrograms[key].creator} onChange={e => updateCommissionSetting(key, 'creator', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
+                          </label>
+                        ) : (
+                          <div className="text-sm text-gray-600">Creator share (%)
+                            <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">0.00%</div>
+                          </div>
+                        )}
                         <div className="text-sm text-gray-600">Platform share (%)
                           <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">{commissionPrograms[key].platform.toFixed(2)}%</div>
                         </div>
                       </div>
-                      <p className="text-xs text-gray-500 mt-2">Creator share + platform share always equals total commission. Admin-created pools allocate the full commission to the platform.</p>
+                      <p className="text-xs text-gray-500 mt-2">{key === 'regular' ? 'Creator share + platform share always equals total commission. Admin-created pools allocate the full commission to the platform.' : 'VIP pools are admin-managed; the full commission is allocated to the platform.'}</p>
                     </div>
                   ))}
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
