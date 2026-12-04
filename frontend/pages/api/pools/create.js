@@ -97,14 +97,17 @@ export default async function handler(req, res) {
       || platformRate < 0 || Math.abs(creatorRate + platformRate - totalRate) > 0.001) {
       throw new Error('Saved Regular Pool commission settings are invalid. Ask the Super Admin to review them.');
     }
-    const grossCommission = prize * totalRate / 100;
-    const creatorCommission = prize * creatorRate / 100;
-    const platformCommission = prize * platformRate / 100;
-    const charity = 0;
+    const grossCommission = Math.round(prize * totalRate) / 100;
+    const creatorCommission = Math.round(prize * creatorRate) / 100;
+    const platformCommission = Math.round((grossCommission - creatorCommission) * 100) / 100;
     const netCommission = grossCommission;
-    const requiredCollection = prize + grossCommission;
-    const totalSeats = Math.ceil(requiredCollection / contribution);
+    // Charity is a separate 2% of gross participant collection, not a tax or a share of commission.
+    const theoreticalCollection = (prize + grossCommission) / 0.98;
+    const totalSeats = Math.ceil(theoreticalCollection / contribution);
     if (totalSeats < winners) return res.status(400).json({ error: 'There must be at least one seat per winner' });
+    // Save the actual seat-rounded collection and its exact 2% charity snapshot.
+    const requiredCollection = Math.round(totalSeats * contribution * 100) / 100;
+    const charity = Math.round(requiredCollection * 0.02 * 100) / 100;
 
     const pool = {
       name: prizeName,
