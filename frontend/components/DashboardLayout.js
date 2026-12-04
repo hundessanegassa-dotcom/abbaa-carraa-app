@@ -194,7 +194,7 @@ export default function DashboardLayout({
           <Link href="/dashboard" className="block py-2 text-gray-700 hover:text-green-600 transition">📊 Dashboard</Link>
           <Link href="/listings" className="block py-2 text-gray-700 hover:text-green-600 transition">🎁 Browse Prizes</Link>
           <Link href="/profile" className="block py-2 text-gray-700 hover:text-green-600 transition">👤 Profile</Link>
-          <Link href="/merkato-seat?type=daily" className="block py-2 text-gray-700 hover:text-yellow-600 transition">🏪 Merkato VIP</Link>
+          <Link href="/merkato-seat" className="block py-2 text-gray-700 hover:text-yellow-600 transition">🏪 Merkato VIP</Link>
           <Link href="/cities/addis-ababa" className="block py-2 text-gray-700 hover:text-blue-600 transition">🏙️ City VIP</Link>
           <Link href="/notifications" className="block py-2 text-gray-700 hover:text-purple-600 transition">🔔 Notifications</Link>
           <Link href="/settings" className="block py-2 text-gray-700 hover:text-gray-900 transition">⚙️ Settings</Link>
