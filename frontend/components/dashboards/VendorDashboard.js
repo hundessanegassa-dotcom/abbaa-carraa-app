@@ -218,7 +218,7 @@ export default function VendorDashboard() {
   return (
     <DashboardLayout 
       title={`Welcome, Vendor ${profile?.full_name?.split(' ')[0] || ''}! 🏪`} 
-      subtitle="List products, create pools, earn 10% commission" 
+      subtitle="List products and earn the creator share saved in each pool's commission terms" 
       icon="🏪" 
       bgGradient="from-purple-600 to-pink-600" 
       user={user} 
@@ -263,7 +263,7 @@ export default function VendorDashboard() {
           <div>
             <h3 className="font-bold text-purple-800 text-base">Your Vendor Dashboard</h3>
             <p className="text-sm text-purple-700 mt-1">
-              As a <strong>Vendor</strong>, you can list your products as prizes and earn <strong>10% commission</strong> when pools are created from your listings.
+              As a <strong>Vendor</strong>, you can list products as prizes. Any creator share follows the commission terms saved for each pool.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-purple-700"><span className="w-5 h-5 bg-purple-100 rounded-full flex items-center justify-center">✓</span>List your products as prizes</div>
