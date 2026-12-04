@@ -97,7 +97,21 @@ function MyApp({ Component, pageProps }) {
   }, []);
 
   useEffect(() => {
-    const handleStart = () => setRouterLoading(true);
+    const handleStart = (url) => {
+      setRouterLoading(true);
+      // Preserve the requested page when an auth guard redirects to login.
+      try {
+        const currentPath = router.asPath || window.location.pathname;
+        const targetPath = new URL(url, window.location.origin).pathname;
+        const currentRoute = new URL(currentPath, window.location.origin).pathname;
+        if (targetPath === '/login' && !['/login', '/register', '/auth/callback'].includes(currentRoute)) {
+          localStorage.setItem('abbaa_redirect_after_login', currentPath);
+          sessionStorage.setItem('redirectAfterLogin', currentPath);
+        }
+      } catch (error) {
+        console.warn('Could not preserve requested page for login:', error);
+      }
+    };
     const handleComplete = () => setRouterLoading(false);
     const handleError = () => setRouterLoading(false);
 
