@@ -363,12 +363,12 @@ export async function getPlatformStats() {
       supabase.from('organizations').select('*'),
       supabase.from('pools').select('*'),
       supabase.from('contributions').select('amount, status'),
-      supabase.from('commissions').select('amount, status')
+      supabase.from('commissions').select('commission_amount, status')
     ]);
     
     const totalVolume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-    const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
-    const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0) || 0;
+    const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
+    const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
     
     return {
       totalUsers: totalUsers || 0,
@@ -399,22 +399,21 @@ export function formatCurrency(amount) {
   return `ETB ${amount.toLocaleString()}`;
 }
 
-export function calculatePoolProgress(currentAmount, targetAmount) {
-  if (!targetAmount || targetAmount === 0) return 0;
-  const totalCollection = targetAmount * 1.2;
-  return Math.min((currentAmount / totalCollection) * 100, 100);
+export function calculatePoolProgress(currentAmount, targetAmount, requiredCollection = 0, totalSeats = 0, entryFee = 0) {
+  const collectionTarget = Number(requiredCollection) > 0 ? Number(requiredCollection) : Number(totalSeats) > 0 && Number(entryFee) > 0 ? Number(totalSeats) * Number(entryFee) : 0;
+  if (!collectionTarget) return 0;
+  return Math.min((Number(currentAmount || 0) / collectionTarget) * 100, 100);
 }
 
-export function calculateTotalSeats(targetAmount, entryFee) {
-  if (!targetAmount || !entryFee) return 0;
-  const totalCollection = targetAmount * 1.2;
-  return Math.floor(totalCollection / entryFee);
+export function calculateTotalSeats(targetAmount, entryFee, requiredCollection = 0, savedTotalSeats = 0) {
+  if (Number(savedTotalSeats) > 0) return Number(savedTotalSeats);
+  if (Number(requiredCollection) > 0 && Number(entryFee) > 0) return Math.ceil(Number(requiredCollection) / Number(entryFee));
+  return 0;
 }
 
-export function calculateCommission(targetAmount) {
-  if (!targetAmount) return 0;
-  const totalCollection = targetAmount * 1.2;
-  return totalCollection * 0.2;
+export function calculateCommission(targetAmount, savedCommissionRate = 0) {
+  if (!targetAmount || !savedCommissionRate) return 0;
+  return Math.round(Number(targetAmount) * Number(savedCommissionRate)) / 100;
 }
 
 // ============================================
