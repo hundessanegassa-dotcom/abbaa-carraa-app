@@ -143,11 +143,6 @@ export default function VendorDashboard() {
       // Get paid commissions
       const platformFee = poolsData?.reduce((sum, pool) => sum + Number(pool.platform_commission_amount || 0), 0) || 0;
       const charityContribution = totalSales * 0.02;
-      const { data: commissions } = await supabase
-        .from('commissions')
-        .select('commission_amount, status')
-        .eq('user_id', userId)
-        .eq('role', 'vendor');
       const { data: withdrawals } = await supabase
         .from('withdrawal_requests')
         .select('*')
