@@ -138,7 +138,7 @@ export default function VendorDashboard() {
       const ordersCount = ordersData?.length || 0;
       const avgOrder = ordersCount > 0 ? totalSales / ordersCount : 0;
       
-      // Commission: 10% of total pool collections
+      // Creator/platform commission amounts are snapshotted on each pool at creation.
       const totalCommission = poolsData?.reduce((sum, pool) => sum + Number(pool.creator_commission_amount || 0), 0) || 0;
       // Get paid commissions
       const platformFee = poolsData?.reduce((sum, pool) => sum + Number(pool.platform_commission_amount || 0), 0) || 0;
@@ -369,7 +369,7 @@ export default function VendorDashboard() {
           <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 text-lg">💸</div>
           <p className="text-xs font-medium opacity-90">Your Commission</p>
           <p className="text-xl font-bold mt-1">{stats.totalCommission.toLocaleString()} ETB</p>
-          <p className="text-xs opacity-75">10% of collections</p>
+          <p className="text-xs opacity-75">Saved creator share of pool commission</p>
         </div>
       </div>
 
