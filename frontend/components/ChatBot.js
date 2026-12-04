@@ -29,8 +29,8 @@ export default function ChatBot() {
     "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal collected = advertised prize + configured pool commission, with a separate 2% of every participant contribution allocated to charity.",
     
     // Commission
-    "how does commission work": "💰 Referral commission (approved agents/influencers): the total commission stays 20% — it is NOT 30%. On verified contributions attributed to your referral link, you earn 10% and the platform keeps 10%. On non-referred contributions in an admin-created pool, the platform receives the full 20%. Example: two referred people contribute ETB 1,000 each = ETB 2,000 referred contributions; your commission is ETB 200 and the platform receives ETB 200. Commission becomes eligible after the pool reaches its target and the contributions are verified. Other creator/vendor/organization agreements follow their approved program terms.",
-    "commission": "💰 Approved referral commission: 10% to the agent/influencer + 10% to the platform from the existing 20% on verified referred contributions. It is not an extra 10%. On non-referred contributions in an admin-created pool, the platform receives 20%. Earnings become eligible after the pool reaches its target and contributions are verified.",
+    "how does commission work": "💰 Approved agents earn 10% of the verified referred contribution after the separate 2% charity allocation, once the pool reaches its target. Example: ETB 2,000 verified referred contributions → ETB 40 charity → ETB 1,960 eligible base → ETB 196 agent referral commission. Pool creator/platform commission is configured separately and saved with each pool.",
+    "commission": "💰 Approved agent referral commission is 10% of verified attributed contributions after the 2% charity allocation. It is calculated separately from the pool creator/platform split and becomes eligible after the pool reaches its target.",
     
     // Cash Policy
     "what is cash policy": "💵 Cash Equivalent Guarantee:\n\nIf you win a prize pool and the physical product is unavailable, you will receive the FULL cash equivalent of the target amount. Paid within 14 days of draw completion via Telebirr or bank transfer.",
@@ -38,7 +38,7 @@ export default function ChatBot() {
     "cash policy": "💵 Cash Equivalent Guarantee ensures winners always receive value - either the physical prize or cash.",
     
     // Become Agent
-    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools under the saved creator commission terms. Agent referral earnings are a separate 10% of verified attributed contributions.",
+    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools under the saved creator commission terms. Agent referral earnings are 10% of verified attributed contributions after the separate 2% charity allocation.",
     "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. Your creator share follows the commission split saved for each pool. Agent referral commission is separate.",
     "agent": "🤝 Approved agents can earn a separate 10% of verified contributions attributed to their referral. Pool creator shares follow the saved pool terms.",
     
