@@ -29,6 +29,10 @@ union all
 select round(contribution_amount * 0.02,2),'contribution_2_percent',user_id,id,'pending'
 from public.city_vip_participants
 where payment_status='verified' and contribution_amount>0
+union all
+select round(contribution_amount * 0.02,2),'contribution_2_percent',user_id,id,'pending'
+from public.shop_tickets
+where payment_status='verified' and contribution_amount>0
 on conflict(contribution_id,source)
   where contribution_id is not null and source='contribution_2_percent'
 do nothing;
@@ -188,3 +192,130 @@ using (
       and a.role = 'super_admin'
   )
 );
+
+
+-- Independent shop tickets also carry the agreed 2% contribution charity.
+-- This does not replace or alter the separate 5% shop platform fee.
+create or replace function public.record_charity_for_verified_shop_ticket()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_amount numeric(14,2);
+begin
+  if new.payment_status is distinct from 'verified'
+     or (tg_op='UPDATE' and old.payment_status is not distinct from 'verified') then
+    return new;
+  end if;
+  v_amount := round(coalesce(new.contribution_amount,0),2);
+  if v_amount <= 0 then return new; end if;
+
+  insert into public.charity_transactions(amount,source,user_id,contribution_id,status)
+  values(round(v_amount*0.02,2),'contribution_2_percent',new.user_id,new.id,'pending')
+  on conflict(contribution_id,source)
+    where contribution_id is not null and source='contribution_2_percent'
+  do nothing;
+  return new;
+end
+$function$;
+
+drop trigger if exists shop_tickets_record_charity on public.shop_tickets;
+create trigger shop_tickets_record_charity
+after insert or update of payment_status on public.shop_tickets
+for each row execute function public.record_charity_for_verified_shop_ticket();
+
+-- The agreed agent referral base is the verified contribution after the
+-- separate 2% charity allocation. The referral remains 10% of that net base.
+create or replace function public.record_agent_commission_from_verified_participant()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_program_type text;
+  v_city_code text;
+  v_pool_id uuid;
+  v_program_pool_id uuid;
+  v_amount numeric;
+  v_agent_id uuid;
+  v_agent_user_id uuid;
+  v_referral_id uuid;
+  v_referral_record_id uuid;
+  v_commission numeric;
+  v_inserted integer := 0;
+begin
+  if new.payment_status <> 'verified'
+     or (tg_op='UPDATE' and old.payment_status is not distinct from 'verified') then
+    return new;
+  end if;
+
+  if tg_table_name='regular_pool_participants' then
+    v_program_type:='regular'; v_pool_id:=new.pool_id; v_program_pool_id:=new.pool_id;
+  elsif tg_table_name='city_vip_participants' then
+    v_program_type:='city_vip'; v_city_code:=new.city_id; v_pool_id:=null; v_program_pool_id:=null;
+  elsif tg_table_name='merkato_vip_participants' then
+    v_program_type:='merkato_vip'; v_pool_id:=null; v_program_pool_id:=new.pool_id;
+  elsif tg_table_name='shop_tickets' then
+    v_program_type:='shop'; v_pool_id:=null; v_program_pool_id:=new.shop_id;
+  else
+    return new;
+  end if;
+
+  v_amount:=coalesce(new.contribution_amount,0);
+  if v_amount<=0 or new.user_id is null then return new; end if;
+
+  select ar.id,ar.agent_id,ar.referral_record_id,a.user_id
+    into v_referral_id,v_agent_id,v_referral_record_id,v_agent_user_id
+  from public.agent_referrals ar
+  join public.agents a on a.id=ar.agent_id
+  where ar.customer_id=new.user_id
+    and ar.is_active is true
+    and a.is_approved is true
+    and (ar.program_type='all' or ar.program_type=v_program_type)
+    and (a.program_type='all' or a.program_type=v_program_type)
+    and (ar.city_code is null or (v_program_type='city_vip' and ar.city_code=v_city_code))
+    and (a.city_code is null or (v_program_type='city_vip' and a.city_code=v_city_code))
+    and (ar.pool_id is null or ar.pool_id=v_program_pool_id)
+  order by ar.assigned_at desc
+  limit 1;
+
+  if v_agent_id is null or v_agent_user_id is null then return new; end if;
+
+  -- Charity is allocated first; referral commission is 10% of the remaining 98%.
+  v_commission:=round((v_amount-round(v_amount*0.02,2))*0.10,2);
+
+  insert into public.commissions(
+    user_id,agent_id,participant_id,payment_record_id,program_type,
+    city_code,pool_id,program_pool_id,contribution_amount,commission_rate,
+    commission_amount,role,status
+  )
+  values(
+    v_agent_user_id,v_agent_id,new.user_id,new.id,v_program_type,
+    v_city_code,v_pool_id,v_program_pool_id,v_amount,10,v_commission,'agent','pending'
+  )
+  on conflict(agent_id,payment_record_id,program_type)
+    where agent_id is not null and payment_record_id is not null
+  do nothing;
+
+  get diagnostics v_inserted = row_count;
+  if v_inserted=1 then
+    update public.agent_referrals
+    set first_contribution_amount=coalesce(first_contribution_amount,v_amount),
+        total_contribution_amount=coalesce(total_contribution_amount,0)+v_amount,
+        last_activity_at=now()
+    where id=v_referral_id;
+
+    if v_referral_record_id is not null then
+      update public.referrals
+      set status='confirmed',
+          amount=coalesce(amount,0)+v_amount,
+          confirmed_at=coalesce(confirmed_at,now())
+      where id=v_referral_record_id;
+    end if;
+  end if;
+  return new;
+end
+$function$;
