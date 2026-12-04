@@ -194,7 +194,7 @@ begin
       where city_id = v_city_code and is_active is true;
     if not found then return new; end if;
 
-    v_target := v_config.total_seats * case v_pool_type
+    v_target := public.city_vip_required_seats(v_city_code, v_pool_type) * case v_pool_type
       when 'daily' then v_config.daily_entry
       when 'weekly' then v_config.weekly_entry
       when 'monthly' then v_config.monthly_entry
