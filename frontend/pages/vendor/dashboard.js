@@ -84,11 +84,15 @@ export default function VendorDashboard() {
 
   async function loadVendorData(userId) {
     try {
-      // Get products
+      // Product ownership is keyed by the vendor record, while pools use created_by.
+      const { data: vendorRecord, error: vendorRecordError } = await supabase
+        .from('vendors').select('id').eq('user_id', userId).maybeSingle();
+      if (vendorRecordError) throw vendorRecordError;
+      const vendorId = vendorRecord?.id;
       const { data: productsData, error: productsError } = await supabase
         .from('products')
         .select('*')
-        .eq('created_by', userId)
+        .eq('vendor_id', vendorId || '00000000-0000-0000-0000-000000000000')
         .order('created_at', { ascending: false });
 
       if (productsError) throw productsError;
@@ -144,10 +148,6 @@ export default function VendorDashboard() {
         .select('commission_amount, status')
         .eq('user_id', userId)
         .eq('role', 'vendor');
-      const paidCommission = commissions?.filter(c => c.status === 'paid')
-        .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
-      const pendingCommission = Math.max(0, totalCommission - paidCommission);
-      
       const { data: withdrawals } = await supabase
         .from('withdrawal_requests')
         .select('*')
@@ -157,6 +157,9 @@ export default function VendorDashboard() {
         .limit(10);
       
       setWithdrawalHistory(withdrawals || []);
+      const paidCommission = withdrawals?.filter(row => row.status === 'completed')
+        .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
+      const pendingCommission = Math.max(0, totalCommission - paidCommission);
       
       setStats({
         totalSales,
@@ -193,7 +196,7 @@ export default function VendorDashboard() {
           product:products(name),
           buyer:profiles!buyer_id(full_name)
         `)
-        .eq('vendor_id', userId)
+        .eq('vendor_id', (await supabase.from('vendors').select('id').eq('user_id', userId).maybeSingle()).data?.id || '00000000-0000-0000-0000-000000000000')
         .in('status', ['pending', 'processing', 'shipped'])
         .order('created_at', { ascending: false });
       
