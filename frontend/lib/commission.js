@@ -21,7 +21,7 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
   const prize = amount(targetAmount, 'Prize amount');
   const rates = validatedRates(configuredRates, isAdmin);
   const grossCommission = Math.round(prize * rates.total) / 100;
-  const totalCollection = Math.round((prize + grossCommission) * 100) / 100;
+  const totalCollection = Math.round(((prize + grossCommission) / 0.98) * 100) / 100;
   // Charity is 2% of the total verified participant contributions, before
   // commission. It is separate from commission and is not an extra tax.
   const charityContribution = Math.round(totalCollection * 2) / 100;
@@ -73,7 +73,7 @@ export function calculateSeats(targetAmount, contributionAmount) {
 export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommissionRate = 20) {
   const prize = amount(prizeAmount, 'Prize amount'), contribution = amount(contributionAmount, 'Contribution amount'), rate = amount(totalCommissionRate, 'Commission rate');
   if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
-  const requiredCollection = prize * (1 + rate / 100);
+  const requiredCollection = (prize * (1 + rate / 100)) / 0.98;
   if (contribution <= 0) return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection, overage: 0, contributionAmount: contribution };
   const seats = Math.ceil(requiredCollection / contribution), totalCollection = seats * contribution;
   return { seats, totalCollection, prizeAmount: prize, requiredCollection, overage: totalCollection - requiredCollection, contributionAmount: contribution };
@@ -89,8 +89,9 @@ export function calculateReferralBonus() {
 export function calculatePlatformEarnings(totalVolume, totalCommissionRate = 20) {
   const volume = amount(totalVolume, 'Total volume'), rate = amount(totalCommissionRate, 'Commission rate');
   if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
-  const grossCommission = volume * rate / (100 + rate);
   const charityFund = Math.round(volume * 2) / 100;
+  const commissionableCollection = volume - charityFund;
+  const grossCommission = commissionableCollection * rate / (100 + rate);
   const netCommission = grossCommission;
   return { totalVolume: volume, grossCommission, charityFund, netCommission,
     platformRateOfCollection: volume ? grossCommission / volume * 100 : 0, charityRateOfCommission: 0, charityRateOfContribution: 2,
