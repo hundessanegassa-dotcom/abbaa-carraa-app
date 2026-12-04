@@ -374,7 +374,7 @@ export async function getPlatformStats() {
     
     const totalVolume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
     const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
-    const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0) || 0;
+    const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + Number(c.commission_amount || 0), 0) || 0;
     const poolPlatformRevenue = poolLedger?.reduce((sum, row) => sum + Number(row.platform_commission_amount || 0), 0) || 0;
     const shopPlatformRevenue = shopFeeLedger?.filter(row => !['cancelled','rejected'].includes(row.status))
       .reduce((sum, row) => sum + Number(row.fee_amount || 0), 0) || 0;
