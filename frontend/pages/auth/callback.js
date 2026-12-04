@@ -36,17 +36,24 @@ export default function AuthCallback() {
   };
 
   const getStoredRedirectUrl = () => {
-    let redirectUrl = localStorage.getItem('abbaa_redirect_after_login');
-    if (redirectUrl) {
-      localStorage.removeItem('abbaa_redirect_after_login');
-      return redirectUrl;
-    }
-    redirectUrl = sessionStorage.getItem('redirectAfterLogin');
-    if (redirectUrl) {
-      sessionStorage.removeItem('redirectAfterLogin');
-      return redirectUrl;
-    }
-    return null;
+    const toSafeLocalPath = (candidate) => {
+      if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//')) return null;
+      try {
+        const parsed = new URL(candidate, window.location.origin);
+        if (parsed.origin !== window.location.origin) return null;
+        return parsed.pathname + parsed.search + parsed.hash;
+      } catch {
+        return null;
+      }
+    };
+    // The OAuth callback URL is the durable fallback; storage remains for
+    // password/Telegram flows and older links.
+    const callbackRedirect = toSafeLocalPath(router.query.next);
+    const storedLocal = toSafeLocalPath(localStorage.getItem('abbaa_redirect_after_login'));
+    const storedSession = toSafeLocalPath(sessionStorage.getItem('redirectAfterLogin'));
+    localStorage.removeItem('abbaa_redirect_after_login');
+    sessionStorage.removeItem('redirectAfterLogin');
+    return callbackRedirect || storedLocal || storedSession || null;
   };
 
   const isPoolOrVipRedirect = (url) => {
@@ -125,6 +132,7 @@ export default function AuthCallback() {
   const processPartnerUser = useCallback(async (session, role, redirectUrl) => {
     console.log('🤝 Processing PARTNER user - Role:', role);
     await createOrUpdateProfile(session);
+    if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
     setShowAgreement(true);
     setLoading(false);
   }, [createOrUpdateProfile]);
