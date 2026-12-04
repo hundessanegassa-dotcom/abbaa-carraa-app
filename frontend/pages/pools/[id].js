@@ -50,8 +50,9 @@ export default function PoolDetails() {
   const commissionRate = Number(pool?.admin_commission_rate ?? 20);
   const grossCommission = Number(pool?.gross_commission_amount ?? (winnerPrize * commissionRate / 100));
   const charityAmount = Number(pool?.charity_amount ?? (totalCollection * 0.02));
-  const creatorCommission = Number(pool?.creator_commission_amount ?? 0);
-  const platformCommission = Number(pool?.platform_commission_amount ?? Math.max(0, grossCommission - creatorCommission));
+  const hasCommissionSnapshot = pool?.creator_commission_amount != null && pool?.platform_commission_amount != null;
+  const creatorCommission = hasCommissionSnapshot ? Number(pool.creator_commission_amount) : null;
+  const platformCommission = hasCommissionSnapshot ? Number(pool.platform_commission_amount) : null;
   const currentAmount = pool?.current_amount || 0;
   const progress = (currentAmount / totalCollection) * 100;
 
@@ -439,8 +440,7 @@ export default function PoolDetails() {
                 <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Total Collection (Prize + Commission + Charity):</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
                 <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Pool Commission ({commissionRate}% of prize):</span><span className="font-bold text-orange-600">ETB {grossCommission.toLocaleString()}</span></div>
                 <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Charity (2% of contributions):</span><span className="font-bold text-red-600">ETB {charityAmount.toLocaleString()}</span></div>
-                {creatorCommission > 0 && <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Creator share:</span><span className="font-bold text-indigo-600">ETB {creatorCommission.toLocaleString()}</span></div>}
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Platform share:</span><span className="font-bold text-orange-600">ETB {platformCommission.toLocaleString()}</span></div>
+                {hasCommissionSnapshot ? <><div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Creator share:</span><span className="font-bold text-indigo-600">ETB {creatorCommission.toLocaleString()}</span></div><div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Platform share:</span><span className="font-bold text-orange-600">ETB {platformCommission.toLocaleString()}</span></div></> : <p className="text-xs text-gray-500">This earlier pool has no saved creator/platform commission split. Its original terms and ledger history are preserved.</p>}
                 <div className="flex justify-between items-center"><span className="text-gray-600 text-sm">🎯 Winner Receives:</span><span className="font-bold text-green-600">ETB {winnerPrize.toLocaleString()}</span></div>
               </div>
 
