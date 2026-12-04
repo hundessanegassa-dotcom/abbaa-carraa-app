@@ -1195,13 +1195,8 @@ export default function AdminDashboard() {
       setMyPools(pools || []);
       
       const totalRaised = pools?.reduce((sum, p) => sum + (p.current_amount || 0), 0) || 0;
-      const { data: commissions } = await supabase
-        .from('commissions')
-        .select('commission_amount, status')
-        .eq('agent_id', user?.id);
-      
-      const totalCommission = commissions?.reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
+      const totalCommission = pools?.reduce((sum, pool) => sum + Number(pool.platform_commission_amount || pool.gross_commission_amount || 0), 0) || 0;
+      const pendingCommission = 0;
       
       setMyStats({ 
         total_pools: pools?.length || 0, 
@@ -2113,7 +2108,7 @@ export default function AdminDashboard() {
                         <th className="px-4 py-3 text-left">Prize</th>
                         <th className="px-4 py-3 text-left">Target</th>
                         <th className="px-4 py-3 text-left">Raised</th>
-                        <th className="px-4 py-3 text-left">Your 20%</th>
+                        <th className="px-4 py-3 text-left">Platform Commission</th>
                         <th className="px-4 py-3 text-left">Status</th>
                         <th className="px-4 py-3 text-left">Action</th>
                       </tr>
@@ -2124,7 +2119,7 @@ export default function AdminDashboard() {
                           <td className="px-4 py-3 font-medium">{pool.prize_name}</td>
                           <td className="px-4 py-3">ETB {pool.target_amount?.toLocaleString()}</td>
                           <td className="px-4 py-3">ETB {pool.current_amount?.toLocaleString()}</td>
-                          <td className="px-4 py-3 font-bold text-green-600">ETB {((pool.target_amount || 0) * 0.20).toLocaleString()}</td>
+                          <td className="px-4 py-3 font-bold text-green-600">ETB {Number(pool.platform_commission_amount ?? pool.gross_commission_amount ?? ((pool.target_amount || 0) * Number(pool.admin_commission_rate || 20) / 100)).toLocaleString()}</td>
                           <td className="px-4 py-3"><span className={`px-2 py-1 rounded-full text-xs ${pool.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>{pool.status}</span></td>
                           <td className="px-4 py-3"><Link href={`/pools/${pool.id}`} className="text-red-600 text-sm hover:underline">View</Link></td>
                         </tr>
@@ -2174,7 +2169,7 @@ export default function AdminDashboard() {
                             <div className="grid grid-cols-3 gap-4 text-center text-sm">
                               <div><p className="text-xs opacity-75">Entry Fee</p><p className="font-bold">ETB {pool.contribution_amount?.toLocaleString()}</p></div>
                               <div><p className="text-xs opacity-75">Prize</p><p className="font-bold">ETB {pool.prize_amount?.toLocaleString()}</p></div>
-                              <div><p className="text-xs opacity-75">Total Seats</p><p className="font-bold">{Math.floor((pool.prize_amount * 1.2) / pool.contribution_amount).toLocaleString()}</p></div>
+                              <div><p className="text-xs opacity-75">Total Seats</p><p className="font-bold">{Number(pool.total_seats || Math.ceil(((pool.prize_amount * 1.2) / 0.98) / pool.contribution_amount)).toLocaleString()}</p></div>
                             </div>
                             <div className="flex gap-2">
                               <button onClick={() => { setSelectedMerkatoData(pool); setMerkatoModalMode('edit'); }} className="bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded-lg text-sm transition">✏️ Edit</button>
