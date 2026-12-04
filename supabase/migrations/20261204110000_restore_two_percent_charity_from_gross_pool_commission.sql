@@ -7,9 +7,27 @@ alter table public.pool_commission_ledger
   add column if not exists net_commission_amount numeric(14,2) not null default 0;
 
 update public.pool_commission_ledger
-set charity_amount = 0,
+set charity_amount = round(contribution_amount * 0.02, 2),
     net_commission_amount = gross_commission_amount
 where charity_amount = 0 and net_commission_amount = 0;
+
+-- Backfill the charity payable for already-verified contributions. This does
+-- not alter the participant's payment, prize, or historical commission split.
+insert into public.charity_transactions(amount,source,user_id,contribution_id,status)
+select round(contribution_amount * 0.02,2),'contribution_2_percent',user_id,id,'pending'
+from public.regular_pool_participants
+where payment_status='verified' and contribution_amount>0
+union all
+select round(contribution_amount * 0.02,2),'contribution_2_percent',user_id,id,'pending'
+from public.merkato_vip_participants
+where payment_status='verified' and contribution_amount>0
+union all
+select round(contribution_amount * 0.02,2),'contribution_2_percent',user_id,id,'pending'
+from public.city_vip_participants
+where payment_status='verified' and contribution_amount>0
+on conflict(contribution_id,source)
+  where contribution_id is not null and source='contribution_2_percent'
+do nothing;
 
 create unique index if not exists charity_transactions_contribution_source_uidx
   on public.charity_transactions(contribution_id, source)
