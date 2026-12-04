@@ -1,154 +1,116 @@
-// components/GlobalAnnouncement.js - Global Announcement Component
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Link from 'next/link';
-import toast from 'react-hot-toast';
 
 export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, showDismiss = true, compact = false, className = '' }) {
   const [announcements, setAnnouncements] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [dismissed, setDismissed] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [showAdminControls, setShowAdminControls] = useState(false);
+  const [dismissedIds, setDismissedIds] = useState([]);
   const timerRef = useRef(null);
 
   useEffect(() => {
-    const checkAdmin = async () => {
+    let active = true;
+
+    async function loadAnnouncements() {
       try {
         const { data: { user } } = await supabase.auth.getUser();
+        let userType = 'individual';
         if (user) {
-          const { data: adminRecord, error: adminError } = await supabase
-            .from('admins')
-            .select('user_id')
-            .eq('user_id', user.id)
-            .eq('is_active', true)
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('user_type')
+            .eq('id', user.id)
             .maybeSingle();
-          if (adminError) throw adminError;
-          if (adminRecord) {
-            setIsAdmin(true);
-          }
+          userType = profile?.user_type || 'individual';
+        }
+
+        const now = new Date().toISOString();
+        const { data, error } = await supabase
+          .from('announcements')
+          .select('id, title, message, type, link_url, link_text, target_audience, is_active, expires_at, created_at')
+          .eq('is_active', true)
+          .or(`expires_at.is.null,expires_at.gt.${now}`)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        const audienceAliases = {
+          individual: ['all', 'individual', 'individuals'],
+          agent: ['all', 'agent', 'agents'],
+          vendor: ['all', 'vendor', 'vendors'],
+          organization: ['all', 'organization', 'organizations']
+        };
+        const allowed = audienceAliases[userType] || ['all', userType];
+        const visible = (data || []).filter(item => !item.target_audience || allowed.includes(item.target_audience));
+        if (active) {
+          setAnnouncements(visible);
+          setCurrentIndex(0);
         }
       } catch (error) {
-        console.error('Error checking admin:', error);
+        console.error('Unable to load homepage announcements:', error);
       }
-    };
-    checkAdmin();
-  }, []);
-
-  useEffect(() => {
-    fetchAnnouncements();
-  }, []);
-
-  useEffect(() => {
-    if (autoPlay && announcements.length > 1 && !dismissed) {
-      timerRef.current = setInterval(() => {
-        setCurrentIndex((prev) => (prev + 1) % announcements.length);
-      }, interval);
-      return () => { if (timerRef.current) clearInterval(timerRef.current); };
     }
-  }, [announcements.length, autoPlay, interval, dismissed]);
 
-  const fetchAnnouncements = async () => {
-    setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('announcements')
-        // Use only columns that exist in the deployed announcements table.
-        .select('id, title, message, type, link_url, link_text, created_at')
-        .order('created_at', { ascending: false });
-      if (error) throw error;
+      const keys = Object.keys(sessionStorage).filter(key => key.startsWith('announcement_dismissed_'));
+      if (active) setDismissedIds(keys.map(key => key.replace('announcement_dismissed_', '')));
+    } catch (_) {}
+    loadAnnouncements();
 
-      // The current schema has no is_active or target_audience columns.
-      // Public SELECT is intentionally allowed by the announcements read policy.
-      const visibleAnnouncements = data || [];
-      setAnnouncements(visibleAnnouncements);
-      if (currentIndex >= visibleAnnouncements.length) setCurrentIndex(0);
-    } catch (error) {
-      console.error('Error fetching announcements:', error);
-    } finally {
-      setLoading(false);
-    }
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!autoPlay || announcements.length < 2) return;
+    timerRef.current = setInterval(() => {
+      setCurrentIndex(previous => (previous + 1) % announcements.length);
+    }, interval);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [announcements.length, autoPlay, interval]);
+
+  const visibleAnnouncements = announcements.filter(item => !dismissedIds.includes(item.id));
+  if (visibleAnnouncements.length === 0) return null;
+
+  const currentAnnouncement = visibleAnnouncements[currentIndex % visibleAnnouncements.length];
+  const styles = {
+    warning: 'from-yellow-500 to-orange-500',
+    success: 'from-green-500 to-teal-500',
+    alert: 'from-red-500 to-pink-500'
   };
+  const background = styles[currentAnnouncement.type] || 'from-blue-600 to-purple-600';
 
-  const handleDismiss = () => {
-    setDismissed(true);
-    localStorage.setItem('announcement_dismissed', 'true');
-  };
-
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + announcements.length) % announcements.length);
-    if (autoPlay) {
-      clearInterval(timerRef.current);
-      timerRef.current = setInterval(() => {
-        setCurrentIndex((prev) => (prev + 1) % announcements.length);
-      }, interval);
-    }
-  };
-
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % announcements.length);
-    if (autoPlay) {
-      clearInterval(timerRef.current);
-      timerRef.current = setInterval(() => {
-        setCurrentIndex((prev) => (prev + 1) % announcements.length);
-      }, interval);
-    }
-  };
-
-  if (loading) {
-    return <div className={`bg-gray-100 py-2 px-4 text-center ${className}`}>
-      <div className="animate-pulse h-6 bg-gray-200 rounded w-3/4 mx-auto"></div>
-    </div>;
+  function dismissCurrent() {
+    try { sessionStorage.setItem(`announcement_dismissed_${currentAnnouncement.id}`, 'true'); } catch (_) {}
+    setDismissedIds(previous => [...previous, currentAnnouncement.id]);
+    setCurrentIndex(0);
   }
-
-  const dismissedStatus = localStorage.getItem('announcement_dismissed');
-  if (dismissedStatus === 'true' || dismissed || announcements.length === 0) {
-    if (isAdmin) {
-      return <div className={`bg-gray-50 border-b border-gray-200 py-2 px-4 text-center ${className}`}>
-        <Link href="/admin/announcements" className="text-xs text-gray-500 hover:text-gray-700 transition flex items-center gap-1 mx-auto justify-center">📢 Manage Announcements</Link>
-      </div>;
-    }
-    return null;
-  }
-
-  const currentAnnouncement = announcements[currentIndex];
 
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-r ${currentAnnouncement?.bgcolor || 'from-blue-600 to-purple-600'} text-white ${compact ? 'py-1' : 'py-2'} px-4 text-center ${className}`}>
-      <div className="container mx-auto">
-        {isAdmin && (
-          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1 z-20">
-            <Link href={`/admin/announcements`} className="text-white/60 hover:text-white text-xs transition">✏️</Link>
-          </div>
-        )}
-        <div className="flex items-center justify-center gap-2 flex-wrap">
-          <span className="text-sm sm:text-base">📢</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs sm:text-sm font-medium truncate">
-              <strong>{currentAnnouncement?.title}</strong>
-              {!compact && <span className="hidden sm:inline">: {currentAnnouncement?.message}</span>}
-              {compact && <span className="inline sm:hidden">: {currentAnnouncement?.message}</span>}
-            </p>
-          </div>
-          {showDismiss && (
-            <button onClick={handleDismiss} className="text-white/60 hover:text-white text-sm transition flex-shrink-0">✕</button>
+    <div className={`relative overflow-hidden bg-gradient-to-r ${background} text-white ${compact ? 'py-1' : 'py-2'} px-4 text-center ${className}`}>
+      <div className="container mx-auto flex items-center justify-center gap-2 flex-wrap">
+        <span className="text-sm sm:text-base">📢</span>
+        <div className="flex-1 min-w-0">
+          <p className="text-xs sm:text-sm font-medium">
+            <strong>{currentAnnouncement.title}</strong>
+            <span className="hidden sm:inline">: {currentAnnouncement.message}</span>
+          </p>
+          {currentAnnouncement.link_url && (
+            <Link href={currentAnnouncement.link_url} className="text-xs underline font-semibold">
+              {currentAnnouncement.link_text || 'Learn More'}
+            </Link>
           )}
         </div>
-        {announcements.length > 1 && (
-          <div className="flex justify-center gap-1 mt-1">
-            {announcements.map((_, idx) => (
-              <button key={idx} onClick={() => setCurrentIndex(idx)} className={`w-1.5 h-1.5 rounded-full transition ${idx === currentIndex ? 'bg-white' : 'bg-white/40'}`} />
-            ))}
+        {visibleAnnouncements.length > 1 && (
+          <div className="flex items-center gap-2">
+            <button aria-label="Previous announcement" onClick={() => setCurrentIndex(i => (i - 1 + visibleAnnouncements.length) % visibleAnnouncements.length)}>‹</button>
+            <span className="text-xs">{(currentIndex % visibleAnnouncements.length) + 1}/{visibleAnnouncements.length}</span>
+            <button aria-label="Next announcement" onClick={() => setCurrentIndex(i => (i + 1) % visibleAnnouncements.length)}>›</button>
           </div>
         )}
+        {showDismiss && (
+          <button aria-label="Dismiss announcement" onClick={dismissCurrent} className="text-white/80 hover:text-white text-sm">✕</button>
+        )}
       </div>
-      {announcements.length > 1 && !compact && (
-        <>
-          <button onClick={handlePrev} className="absolute left-2 top-1/2 -translate-y-1/2 text-white/50 hover:text-white text-xl transition">◀</button>
-          <button onClick={handleNext} className="absolute right-12 top-1/2 -translate-y-1/2 text-white/50 hover:text-white text-xl transition">▶</button>
-        </>
-      )}
     </div>
   );
 }

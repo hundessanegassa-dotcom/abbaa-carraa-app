@@ -35,14 +35,23 @@ export default function AdminLogs() {
         .maybeSingle();
       setProfile(profile);
 
-      const { data: adminRecord } = await supabase
-        .from('admins')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .maybeSingle();
+      // Use the same server-verified workspace authorization as the main admin dashboard.
+      // Direct browser reads of the protected admins table can fail under RLS and
+      // incorrectly eject a valid Super Admin.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        router.push('/login');
+        return;
+      }
+      const workspaceResponse = await fetch('/api/workspaces', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        cache: 'no-store'
+      });
+      const workspaceResult = await workspaceResponse.json();
+      const hasAdminAccess = workspaceResponse.ok &&
+        workspaceResult.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
 
-      if (profile?.role !== 'admin' && !adminRecord) {
+      if (!hasAdminAccess) {
         toast.error('Admin access required');
         router.push('/dashboard');
         return;

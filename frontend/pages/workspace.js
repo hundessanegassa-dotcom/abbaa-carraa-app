@@ -90,7 +90,7 @@ export default function Workspace() {
                 {data.roles.map(item => {
                   const meta = roleMeta[item.role] || roleMeta.individual;
                   return (
-                    <button key={item.role} onClick={() => openWorkspace(item)} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-emerald-100">
+                    <button key={item.role} onClick={() => { localStorage.setItem('abbaa_preferred_workspace', item.role); openWorkspace(item); }} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-emerald-100">
                       <div className={'bg-gradient-to-r ' + meta.tone + ' p-5 text-white'}>
                         <div className="flex items-center justify-between"><span className="text-3xl">{meta.icon}</span><span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider">Available</span></div>
                         <h3 className="mt-5 text-xl font-extrabold">{item.label}</h3>
