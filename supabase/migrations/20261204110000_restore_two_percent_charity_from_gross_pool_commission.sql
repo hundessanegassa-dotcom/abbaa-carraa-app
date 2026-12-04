@@ -82,11 +82,12 @@ begin
 
   -- Contribution is the participant's share of the total collection (prize + commission).
   gross := case when total_r=0 then 0 else round(amt*total_r/(100+total_r),2) end;
-  -- Charity is 2% of gross commission only, not 2% of the contribution/prize.
-  charity_amt := round(gross*0.02,2);
-  net := round(gross-charity_amt,2);
-  creator_amt := case when total_r=0 then 0 else round(net*creator_r/total_r,2) end;
-  platform_amt := round(net-creator_amt,2);
+  -- Charity is 2% of the verified participant contribution (the historical public promise),
+  -- separate from pool commission. It is not a tax or an extra platform fee.
+  charity_amt := round(amt*0.02,2);
+  net := gross;
+  creator_amt := case when total_r=0 then 0 else round(gross*creator_r/total_r,2) end;
+  platform_amt := round(gross-creator_amt,2);
 
   insert into public.pool_commission_ledger(
     program_type,participant_id,contribution_amount,gross_commission_amount,
@@ -104,6 +105,6 @@ end
 $function$;
 
 comment on column public.pool_commission_ledger.charity_amount is
-  '2% allocation of gross pool commission; not a tax and not deducted from advertised prize.';
+  '2% allocation of verified participant contribution; separate from commission, not a tax.';
 comment on column public.pool_commission_ledger.net_commission_amount is
-  'Gross pool commission less the 2% charity allocation; creator/platform shares are split from this amount.';
+  'Gross pool commission before creator/platform split; charity is separately calculated as 2% of participant contribution.';
