@@ -91,7 +91,7 @@ export default function OrganizationDashboard() {
       const totalParticipants = myPools?.reduce((sum, p) => sum + (p.participants_count || 0), 0) || 0;
       const totalCollected = myPools?.reduce((sum, p) => sum + (p.current_amount || 0), 0) || 0;
       
-      // Commission earned: 10% of total collected from organization pools
+      // Creator commission is snapshotted on each pool from the saved Super Admin commission split.
       const commissionEarned = myPools?.reduce((sum, pool) => sum + Number(pool.creator_commission_amount || 0), 0) || 0;
       
       // Find pools that need payout (completed but no winner)
@@ -433,7 +433,7 @@ export default function OrganizationDashboard() {
           <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">💸</div>
           <p className="text-sm text-gray-500 font-medium">Commission Earned</p>
           <p className="text-xl font-bold text-purple-600 mt-1">{Math.floor(stats.commissionEarned).toLocaleString()} ETB</p>
-          <p className="text-xs text-gray-400">10% of collections</p>
+          <p className="text-xs text-gray-400">Saved creator share of pool commission</p>
         </div>
         <div className="bg-gradient-to-br from-blue-500 to-cyan-500 p-5 rounded-2xl shadow-sm text-center text-white">
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">🎯</div>
@@ -792,7 +792,7 @@ export default function OrganizationDashboard() {
               </div>
 
               <div className="bg-green-50 p-3 rounded-lg text-sm">
-                <p className="font-semibold text-green-800">💰 Your 10% Commission:</p>
+                <p className="font-semibold text-green-800">💰 Your saved creator share:</p>
                 <p className="text-green-700 text-xs">On this {parseFloat(payoutAmount).toLocaleString()} ETB pool, your organization earns <strong>{Math.floor(parseFloat(payoutAmount) * 0.10).toLocaleString()} ETB</strong> commission.</p>
               </div>
 
