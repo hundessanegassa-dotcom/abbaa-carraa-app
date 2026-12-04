@@ -383,7 +383,7 @@ export default function CreatePool() {
                                             step="10"
                                         />
                                         <p className="text-xs text-gray-400 mt-1">
-                                            {`Approximately ${formData.target_amount && formData.entry_fee ? Math.floor(parseFloat(formData.target_amount) * 1.2 / parseFloat(formData.entry_fee)) : '?'} seats`}
+                                            {`Approximately ${formData.target_amount && formData.entry_fee ? Math.ceil((parseFloat(formData.target_amount) * 1.2 / 0.98) / parseFloat(formData.entry_fee)) : '?'} seats`}
                                         </p>
                                     </div>
                                 </div>
