@@ -62,12 +62,20 @@ export default async function handler(req,res){
       if(![totalRate,creatorRate,platformRate].every(Number.isFinite)||Math.abs(creatorRate+platformRate-totalRate)>0.001){
         return res.status(409).json({error:'This pool has invalid saved commission settings. Ask the Super Admin to review it.'});
       }
-      const gross=prize*totalRate/100;const charity=0;const required=prize+gross;
+      const gross=Math.round(prize*totalRate)/100;
+      const required=Math.round(((prize+gross)/0.98)*100)/100;
+      const totalSeats=Math.ceil(required/contribution);
+      const plannedCollection=Math.round(totalSeats*contribution*100)/100;
+      const charity=Math.round(plannedCollection*2)/100;
+      const creatorCommission=totalRate>0?Math.round(prize*creatorRate)/100:0;
+      const platformCommission=Math.round((gross-creatorCommission)*100)/100;
       patch.target_amount=prize;patch.contribution_amount=contribution;patch.entry_fee=contribution;
-      patch.required_collection=required;patch.total_seats=Math.ceil(required/contribution);
+      patch.required_collection=required;patch.total_seats=totalSeats;
       patch.number_of_winners=winners;patch.cash_equivalent_value=cash;
       patch.prize_fulfillment_date=fulfillment;patch.prize_description=prizeDescription;
-      patch.gross_commission_amount=gross;patch.creator_commission_rate=creatorRate;patch.platform_commission_rate=platformRate;patch.creator_commission_amount=prize*creatorRate/100;patch.platform_commission_amount=prize*platformRate/100;patch.charity_amount=charity;patch.net_commission_amount=gross-charity;
+      patch.gross_commission_amount=gross;patch.creator_commission_rate=creatorRate;patch.platform_commission_rate=platformRate;
+      patch.creator_commission_amount=creatorCommission;patch.platform_commission_amount=platformCommission;
+      patch.charity_amount=charity;patch.net_commission_amount=gross;
       patch.prize_structure=Array.from({length:winners},(_,i)=>({rank:i+1,prize_amount:prize/winners,cash_equivalent_value:cash/winners,prize_description:prizeDescription}));
     }
     const {data,error}=await admin.from('pools').update(patch).eq('id',poolId).select('*').single();
