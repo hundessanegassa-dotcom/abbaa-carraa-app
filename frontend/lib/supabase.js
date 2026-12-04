@@ -355,7 +355,9 @@ export async function getPlatformStats() {
       { data: organizations },
       { data: pools },
       { data: contributions },
-      { data: commissions }
+      { data: commissions },
+      { data: platformEarnings },
+      { data: charityTransactions }
     ] = await Promise.all([
       supabase.from('profiles').select('*', { count: 'exact', head: true }),
       supabase.from('agents').select('*'),
@@ -363,13 +365,19 @@ export async function getPlatformStats() {
       supabase.from('organizations').select('*'),
       supabase.from('pools').select('*'),
       supabase.from('contributions').select('amount, status'),
-      supabase.from('commissions').select('amount, status')
+      supabase.from('commissions').select('amount, status'),
+      supabase.from('platform_earnings').select('amount, status'),
+      supabase.from('charity_transactions').select('amount, status')
     ]);
     
     const totalVolume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
     const totalCommissionPaid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
     const pendingCommission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.amount, 0) || 0;
-    
+    const platformRevenue = platformEarnings?.filter(row => !['cancelled','rejected'].includes(row.status))
+      .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
+    const charityFund = charityTransactions?.filter(row => !['cancelled','rejected'].includes(row.status))
+      .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
+
     return {
       totalUsers: totalUsers || 0,
       totalAgents: agents?.length || 0,
@@ -381,8 +389,8 @@ export async function getPlatformStats() {
       totalVolume,
       totalCommissionPaid,
       pendingCommission,
-      platformRevenue: totalVolume * 0.10,
-      charityFund: totalVolume * 0.02
+      platformRevenue,
+      charityFund
     };
   } catch (error) {
     console.error('Error fetching platform stats:', error);
