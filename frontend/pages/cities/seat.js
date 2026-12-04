@@ -130,7 +130,10 @@ export default function CitySeat() {
       setUser(user);
       setLoading(false);
     } catch (error) {
-      router.push('/login');
+      const returnPath = city && selectedType
+        ? `/cities/seat?city=${encodeURIComponent(city)}&type=${encodeURIComponent(selectedType)}`
+        : '/cities';
+      router.push(`/login?redirect=${encodeURIComponent(returnPath)}`);
     }
   };
 
