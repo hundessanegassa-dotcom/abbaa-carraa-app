@@ -268,8 +268,9 @@ export default function Dashboard() {
       contributions?.forEach(c => {
         if (c.pools && c.pools.status === 'active') {
           const entryFee = c.pools.entry_fee || c.pools.contribution_amount || 10;
-          const totalCollection = Number(c.pools.required_collection || ((c.pools.target_amount || 0) * 1.2) / 0.98);
-          const totalSeats = Number(c.pools.total_seats || Math.ceil(totalCollection / entryFee));
+          const requiredCollection = Number(c.pools.required_collection || ((c.pools.target_amount || 0) * 1.2) / 0.98);
+          const totalSeats = Number(c.pools.total_seats || Math.ceil(requiredCollection / entryFee));
+          const totalCollection = totalSeats * entryFee;
           
           if (!activeEntriesMap.has(c.pool_id)) {
             activeEntriesMap.set(c.pool_id, { 
@@ -277,7 +278,8 @@ export default function Dashboard() {
               totalAmount: c.amount,
               joinedDate: c.created_at,
               entryFee: entryFee,
-              totalSeats: totalSeats
+              totalSeats: totalSeats,
+              totalCollection: totalCollection
             });
           } else {
             activeEntriesMap.get(c.pool_id).totalAmount += c.amount;
@@ -945,7 +947,7 @@ export default function Dashboard() {
               ) : (
                 <div className="space-y-3 max-h-80 overflow-y-auto">
                   {myEntries.map((entry, idx) => {
-                    const totalCollection = Number(entry.pool.required_collection || ((entry.pool.target_amount || 0) * 1.2) / 0.98);
+                    const totalCollection = Number(entry.totalCollection || (Number(entry.pool.total_seats || 0) * Number(entry.entryFee || entry.pool.entry_fee || 10)) || Number(entry.pool.required_collection || ((entry.pool.target_amount || 0) * 1.2) / 0.98));
                     const progress = (entry.totalAmount / totalCollection) * 100;
                     
                     return (
