@@ -51,7 +51,7 @@ export default function AgentDashboard() {
         .maybeSingle();
       setAgentData(agent);
       
-      const agentFilter = agent ? { agent_id: agent.id } : { created_by: user.id };
+      const agentFilter = { created_by: user.id };
       const { data: pools } = await supabase
         .from('pools')
         .select('*')
