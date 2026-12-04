@@ -76,16 +76,24 @@ export default function AdminAnalytics() {
         .maybeSingle();
       setProfile(profile);
 
-      const { data: adminRecord } = await supabase
-        .from('admins')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .maybeSingle();
+      // Match the main admin dashboard's server-verified authorization.
+      // The admins table intentionally has no browser-readable RLS policy.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        router.push('/login');
+        return;
+      }
+      const workspaceResponse = await fetch('/api/workspaces', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        cache: 'no-store'
+      });
+      const workspaceResult = await workspaceResponse.json();
+      const hasAdminAccess = workspaceResponse.ok &&
+        workspaceResult.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
 
-      if (profile?.role !== 'admin' && !adminRecord) {
+      if (!hasAdminAccess) {
         toast.error('Admin access required');
-        router.push('/');
+        router.push('/dashboard');
         return;
       }
 
