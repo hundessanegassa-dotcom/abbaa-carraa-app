@@ -279,7 +279,7 @@ export default function OrganizationDashboard() {
   return (
     <DashboardLayout 
       title={`Welcome, ${org?.business_name || profile?.full_name?.split(' ')[0] || 'Organization'}! 🏢`} 
-      subtitle="Manage members, create private pools, earn 10% commission" 
+      subtitle="Manage members and create private pools with saved commission terms" 
       icon="🏢" 
       bgGradient="from-blue-600 to-cyan-600" 
       user={user} 
@@ -324,7 +324,7 @@ export default function OrganizationDashboard() {
           <div>
             <h3 className="font-bold text-blue-800 text-base">Your Organization Dashboard</h3>
             <p className="text-sm text-blue-700 mt-1">
-              As an <strong>Organization</strong>, you can create private pools for your members and earn <strong>10% commission</strong> on every pool.
+              As an <strong>Organization</strong>, you can create private pools for your members. Your creator share follows the commission terms saved for each pool.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Create private pools for members only</div>
