@@ -73,7 +73,7 @@ export function calculateSeats(targetAmount, contributionAmount) {
 export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommissionRate = 20) {
   const prize = amount(prizeAmount, 'Prize amount'), contribution = amount(contributionAmount, 'Contribution amount'), rate = amount(totalCommissionRate, 'Commission rate');
   if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
-  const requiredCollection = (prize * (1 + rate / 100)) / 0.98;
+  const requiredCollection = Math.round((prize * (1 + rate / 100) / 0.98) * 100) / 100;
   if (contribution <= 0) return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection, overage: 0, contributionAmount: contribution };
   const seats = Math.ceil(requiredCollection / contribution), totalCollection = seats * contribution;
   return { seats, totalCollection, prizeAmount: prize, requiredCollection, overage: totalCollection - requiredCollection, contributionAmount: contribution };
@@ -101,7 +101,7 @@ export function calculatePlatformEarnings(totalVolume, totalCommissionRate = 20)
 export function getRoleCommission(role) {
   const map = {
     individual: { asCreator: 0, asParticipant: 0, description: 'Individual participants do not earn pool commission.' },
-    agent: { asCreator: 0, asParticipant: 10, description: 'Agents earn a separate 10% of each verified contribution attributed to their active referral.' },
+    agent: { asCreator: 0, asParticipant: 10, description: 'Agents earn 10% of verified attributed contributions after the separate 2% charity allocation.' },
     vendor: { asCreator: 0, asParticipant: 0, description: 'Vendor creator share follows the saved pool commission agreement.' },
     organization: { asCreator: 0, asParticipant: 0, description: 'Organization creator share follows the saved pool commission agreement.' },
     admin: { asCreator: 0, asParticipant: 0, description: 'Admin-created pool commission belongs entirely to the platform.' }
