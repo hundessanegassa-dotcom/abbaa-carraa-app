@@ -229,7 +229,7 @@ export default function CreatePool() {
 
                 <DashboardLayout
                     title={'🚀 Create New Prize Pool'}
-                    subtitle={'Create your own pool and earn 10% commission'}
+                    subtitle={'Create your own pool and earn the creator share saved in its commission terms'}
                     icon="🚀"
                     bgGradient="from-green-600 to-teal-500"
                     user={user}
@@ -482,7 +482,7 @@ export default function CreatePool() {
                                                 {'I accept the terms'}
                                             </label>
                                             <p className="text-xs text-gray-500">
-                                                {'I agree that configured pool commission is added on top of the advertised prize; 2% of gross commission is allocated to charity. No additional 2% tax is charged.'}
+                                                {'I agree that the configured pool commission is added on top of the advertised prize, and that 2% of every verified participant contribution is allocated to charity. No additional 2% tax is charged.'}
                                             </p>
                                         </div>
                                     </div>
