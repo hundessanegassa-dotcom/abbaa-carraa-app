@@ -511,7 +511,10 @@ export default function AdminDashboard() {
         { data: orgsData },
         { data: pools },
         { data: contributions },
-        { data: commissions }
+        { data: commissions },
+        { data: poolLedger },
+        { data: shopFeeLedger },
+        { data: charityTransactions }
       ] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('agents').select('*').eq('is_approved', true),
@@ -519,14 +522,21 @@ export default function AdminDashboard() {
         supabase.from('organizations').select('*'),
         supabase.from('pools').select('*'),
         supabase.from('contributions').select('amount, status'),
-        supabase.from('commissions').select('commission_amount, status')
+        supabase.from('commissions').select('commission_amount, status'),
+        supabase.from('pool_commission_ledger').select('platform_commission_amount'),
+        supabase.from('shop_fee_ledger').select('fee_amount, status'),
+        supabase.from('charity_transactions').select('amount, status')
       ]);
       
       const total_volume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
       const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const platform_revenue = total_volume * 0.10;
-      const charity_total = total_volume * 0.02;
+      const pool_platform_revenue = poolLedger?.reduce((sum, row) => sum + Number(row.platform_commission_amount || 0), 0) || 0;
+      const shop_platform_revenue = shopFeeLedger?.filter(row => !['cancelled','rejected'].includes(row.status))
+        .reduce((sum, row) => sum + Number(row.fee_amount || 0), 0) || 0;
+      const platform_revenue = pool_platform_revenue + shop_platform_revenue;
+      const charity_total = charityTransactions?.filter(row => !['cancelled','rejected'].includes(row.status))
+        .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
       
       if (!isMounted.current) return;
       setStats(prev => ({
@@ -2042,7 +2052,7 @@ export default function AdminDashboard() {
                   <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Total Volume:</span><span className="font-bold">ETB {stats.total_volume.toLocaleString()}</span></div>
                   <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Platform Revenue (10%):</span><span className="font-bold text-blue-600">ETB {stats.platform_revenue.toLocaleString()}</span></div>
                   <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Commission Paid:</span><span className="font-bold text-yellow-600">ETB {stats.total_commission_paid.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">Charity Fund (2%):</span><span className="font-bold text-pink-600">ETB {Math.floor(stats.charity_total).toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">Charity Fund (2% of verified contributions):</span><span className="font-bold text-pink-600">ETB {Math.floor(stats.charity_total).toLocaleString()}</span></div>
                 </div>
               </div>
               
