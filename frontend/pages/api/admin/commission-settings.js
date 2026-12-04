@@ -16,11 +16,10 @@ function normalizeRates(value) {
     const fallback = DEFAULT_PROGRAMS[key];
     const item = source[key] || {};
     const total = Number(item.total ?? legacyTotal ?? fallback.total);
-    // Legacy agent share applies only to regular partner pools. Admin-managed VIP
-    // programs default to a 0% creator share unless an explicit saved rate exists.
-    const creatorFallback = key === 'regular' ? legacyCreator : fallback.creator;
-    const creator = Number(item.creator ?? creatorFallback);
-    const platform = Number(item.platform ?? (total - creator));
+    // Only Regular Pools have a configurable creator/platform split.
+    // VIP programs are admin-managed; their full commission belongs to the platform.
+    const creator = key === 'regular' ? Number(item.creator ?? legacyCreator) : 0;
+    const platform = total - creator;
 
     if (![total, creator, platform].every(Number.isFinite)
       || total < 0 || total > 100
@@ -75,7 +74,7 @@ export default async function handler(req, res) {
     const programs = {};
     for (const key of Object.keys(DEFAULT_PROGRAMS)) {
       const total = Number(input[key]?.total);
-      const creator = Number(input[key]?.creator);
+      const creator = key === 'regular' ? Number(input[key]?.creator) : 0;
       if (!Number.isFinite(total) || !Number.isFinite(creator)
         || total < 0 || total > 100 || creator < 0 || creator > total) {
         return res.status(400).json({ error: 'Each total commission must be 0–100%, and creator share must be between 0% and the total.' });
@@ -92,7 +91,7 @@ export default async function handler(req, res) {
     const { data, error } = await admin.from('platform_settings').upsert({
       setting_key: 'commission_rates',
       setting_value: { version: 2, programs },
-      description: 'Super Admin-configurable commission percentages by program; creator and platform shares add up to the total.',
+      description: 'Super Admin-configurable total commission by program; Regular Pool creator/platform split is configurable, while VIP commission belongs to the platform.',
       updated_at: new Date().toISOString(),
       updated_by: user.id
     }, { onConflict: 'setting_key' }).select('setting_value,updated_at').single();
