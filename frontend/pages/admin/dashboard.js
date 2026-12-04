@@ -511,7 +511,9 @@ export default function AdminDashboard() {
         { data: orgsData },
         { data: pools },
         { data: contributions },
-        { data: commissions }
+        { data: commissions },
+        { data: poolCommissionLedger },
+        { data: charityLedger }
       ] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('agents').select('*').eq('is_approved', true),
@@ -519,14 +521,17 @@ export default function AdminDashboard() {
         supabase.from('organizations').select('*'),
         supabase.from('pools').select('*'),
         supabase.from('contributions').select('amount, status'),
-        supabase.from('commissions').select('commission_amount, status')
+        supabase.from('commissions').select('commission_amount, status'),
+        supabase.from('pool_commission_ledger').select('platform_commission_amount'),
+        supabase.from('charity_transactions').select('amount, status')
       ]);
       
       const total_volume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
       const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const platform_revenue = total_volume * 0.10;
-      const charity_total = total_volume * 0.02;
+      const platform_revenue = (poolCommissionLedger || []).reduce((sum, row) => sum + Number(row.platform_commission_amount || 0), 0);
+      const charity_total = (charityLedger || []).filter(row => row.status !== 'cancelled')
+        .reduce((sum, row) => sum + Number(row.amount || 0), 0);
       
       if (!isMounted.current) return;
       setStats(prev => ({
@@ -3170,7 +3175,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1">Start Date</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.start_date} onChange={(e) => setNewPool({...newPool, start_date: e.target.value})} /></div><div><label className="block text-sm font-medium mb-1">End Date *</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.end_date} onChange={(e) => setNewPool({...newPool, end_date: e.target.value})} /></div></div>
               <div><label className="block text-sm font-medium mb-1">Pool Image</label><input type="file" accept="image/*" onChange={handlePoolImageUpload} disabled={uploading} className="w-full border rounded-lg p-2" />{uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}{newPool.image_url && <div className="mt-2"><img src={newPool.image_url} alt="Preview" className="w-32 h-32 object-cover rounded-lg" /></div>}</div>
               <div className="flex items-center gap-3"><input type="checkbox" id="is_featured" checked={newPool.is_featured} onChange={(e) => setNewPool({...newPool, is_featured: e.target.checked})} className="w-5 h-5" /><label htmlFor="is_featured" className="text-sm font-medium">⭐ Feature this pool on homepage</label></div>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">20% gross commission is added on top of the winner prize; 2% of that commission goes to charity. Eligible referral shares are allocated only after verified contributions.</p></div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">The pool commission is added on top of the winner prize using the saved rate. A separate 2% of verified participant contributions is allocated to charity. Agent referral earnings are calculated separately after the applicable pool reaches its target.</p></div>
               <div className="flex gap-3 pt-4"><button onClick={createAdminPool} disabled={loading || uploading} className="flex-1 bg-gradient-to-r from-red-600 to-rose-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition">{loading ? 'Creating...' : '✨ Create Featured Pool'}</button><button onClick={() => setShowPoolModal(false)} className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50">Cancel</button></div>
             </div>
           </div>
