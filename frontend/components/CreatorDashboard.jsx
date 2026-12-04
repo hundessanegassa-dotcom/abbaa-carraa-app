@@ -408,7 +408,7 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                             <span>💰 ETB {pool.target_amount?.toLocaleString()}</span>
                                             <span>🎫 ETB {pool.entry_fee?.toLocaleString()}</span>
                                             <span>👥 {pool.contributions?.filter(c => c.status === 'completed').length || 0} {'participants'}</span>
-                                            <span>📊 {Math.min(Math.round(((pool.current_amount || 0) / ((pool.required_collection || ((pool.target_amount || 0) * 1.2) / 0.98) || 1)) * 100), 100)}%</span>
+                                            <span>📊 {Math.min(Math.round(((pool.current_amount || 0) / ((pool.total_seats && (pool.contribution_amount || pool.entry_fee) ? pool.total_seats * (pool.contribution_amount || pool.entry_fee) : (pool.required_collection || ((pool.target_amount || 0) * 1.2) / 0.98)) || 1)) * 100), 100)}%</span>
                                         </div>
                                         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1 max-w-xs">
                                             <div 
