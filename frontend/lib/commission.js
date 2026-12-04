@@ -83,6 +83,29 @@ export function calculateWinnerPayout(targetAmount) {
   return { grossAmount: prize, netAmount: prize, winnerAmount: prize, grossCommission: 0, charityContribution: 0, charityPercentage: 0,
     formattedGross: 'ETB ' + prize.toLocaleString(), formattedCharity: 'ETB 0', formattedNet: 'ETB ' + prize.toLocaleString() };
 }
+/** Calculate an agent referral on the contribution remaining after the separate 2% charity allocation. */
+export function calculateReferralCommission(contributionAmount, isReferred = false) {
+  const paidAmount = amount(contributionAmount, 'Contribution amount');
+  const charityContribution = Math.round(paidAmount * 2) / 100;
+  const commissionableAmount = Math.round((paidAmount - charityContribution) * 100) / 100;
+  const influencerCommission = isReferred
+    ? Math.round(commissionableAmount * 10) / 100
+    : 0;
+  return {
+    contributionAmount: paidAmount,
+    commissionableAmount,
+    grossCommission: influencerCommission,
+    charityContribution,
+    netCommission: influencerCommission,
+    totalCommission: influencerCommission,
+    influencerCommission,
+    platformCommission: 0,
+    influencerRate: isReferred ? 10 : 0,
+    platformRate: 0,
+    charityRateOfCommission: 0,
+    charityRateOfContribution: 2
+  };
+}
 export function calculateReferralBonus() {
   return { referrerBonus: 0, newUserDiscount: 0, referrerBonusRate: 0, newUserDiscountRate: 0, formattedReferrerBonus: 'ETB 0', formattedNewUserDiscount: 'ETB 0' };
 }
