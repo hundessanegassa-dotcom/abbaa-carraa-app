@@ -798,7 +798,7 @@ export default function CreatorApplication() {
               {/* ===== SUBMIT ===== */}
               <button
                 type="submit"
-                disabled={submitting || calculation.creator_earnings < 0}
+                disabled={submitting || calculation.remaining < -0.01}
                 className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white py-4 rounded-xl font-bold text-lg transition transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? (
