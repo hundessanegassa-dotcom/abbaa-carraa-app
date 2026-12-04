@@ -16,10 +16,17 @@ export default function MerkatoVipRedirect() {
   useEffect(() => {
     if (!router.isReady) return;
     const requested = String(router.query.type || router.query.tier || '').toLowerCase();
-    const type = ['daily', 'weekly', 'monthly'].includes(requested)
-      ? requested
-      : (legacyTierMap[requested] || 'daily');
-    router.replace(`/merkato-seat?type=${type}`);
+    // If the visitor explicitly selected a legacy tier, preserve its mapped
+    // period. Otherwise show the tier chooser; never silently default to Daily.
+    if (requested && ['daily', 'weekly', 'monthly'].includes(requested)) {
+      router.replace(`/merkato-seat?type=${requested}`);
+      return;
+    }
+    if (requested && legacyTierMap[requested]) {
+      router.replace(`/merkato-seat?type=${legacyTierMap[requested]}`);
+      return;
+    }
+    router.replace('/merkato-seat');
   }, [router.isReady, router.query.type, router.query.tier]);
 
   return (
