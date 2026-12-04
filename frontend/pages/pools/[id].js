@@ -187,7 +187,7 @@ export default function PoolDetails() {
       sessionStorage.setItem('redirectAfterLogin', redirectUrl);
       sessionStorage.setItem('pendingRole', 'individual');
       toast.loading('Please login to join this pool...');
-      router.push('/login');
+      router.push(`/login?redirect=${encodeURIComponent(redirectUrl)}`);
       return;
     }
     try {
