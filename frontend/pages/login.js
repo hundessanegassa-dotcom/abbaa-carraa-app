@@ -83,9 +83,11 @@ export default function Login() {
       }
       
       // Preserve the role selected before Google sign-in.
-      const selectedRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole') || 'individual';
-      localStorage.setItem('pendingRole', selectedRole);
-      sessionStorage.setItem('pendingRole', selectedRole);
+      const selectedRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole');
+      if (selectedRole) {
+        localStorage.setItem('pendingRole', selectedRole);
+        sessionStorage.setItem('pendingRole', selectedRole);
+      }
       
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
