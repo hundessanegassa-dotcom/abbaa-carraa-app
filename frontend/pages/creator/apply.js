@@ -628,7 +628,7 @@ export default function CreatorApplication() {
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Share ({commissionRates.platform}% of prize)')}</p>
+                    <p className="text-gray-500">{t('የመድረክ ድርሻ', 'Platform Share (' + commissionRates.platform + '% of prize)')}</p>
                     <p className="font-bold text-lg text-orange-600">
                       ETB {calculation.platform_fee.toLocaleString()}
                     </p>
@@ -640,11 +640,11 @@ export default function CreatorApplication() {
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm col-span-2">
-                    <p className="text-gray-500">{t('የእርስዎ ገቢ', 'Creator Share ({commissionRates.creator}% of prize)')}</p>
+                    <p className="text-gray-500">{t('የእርስዎ ድርሻ', 'Creator Share (' + commissionRates.creator + '% of prize)')}</p>
                     <p className={`font-bold text-lg ${calculation.creator_earnings >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       ETB {calculation.creator_earnings.toLocaleString()}
                     </p>
-                    {calculation.creator_earnings < 0 && (
+                    {calculation.remaining < -0.01 && (
                       <p className="text-xs text-red-500 mt-1">
                         ⚠️ {t('እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ', 'Projected collection is below the required amount. Increase seats or entry fee.')}
                       </p>
@@ -787,8 +787,8 @@ export default function CreatorApplication() {
                     </label>
                     <p className="text-xs text-gray-500">
                       {t(
-                        '2% የመድረክ ክፍያ እና 2% የበጎ አድራጎት ክፍያ ከጠቅላላ ስብስብ ይሰላሉ፤ ተጨማሪ 2% ግብር አይቀነስም',
-                        '2% platform fee and 2% charity contribution apply to total verified collections; no additional 2% tax is deducted'
+                        'የፑል ኮሚሽን ከሽልማቱ በላይ ይጨመራል፤ 2% የበጎ አድራጎት ድርሻ ከተሳታፊዎች ክፍያ ይሰላል፤ ተጨማሪ 2% ግብር አይቀነስም',
+                        'The configured pool commission is added on top of the advertised prize. A separate 2% of total verified participant contributions is allocated to charity; no additional 2% tax is deducted.'
                       )}
                     </p>
                   </div>
