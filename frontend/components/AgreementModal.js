@@ -59,7 +59,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🤝 Agent Agreement',
           sections: [
-            { title: '1. Agent Commission Structure', content: 'You earn 10% of each eligible verified contribution attributed to your approved referral link, once the pool reaches its target. No referral earning is due on pending, unverified, refunded, self-referred, or non-attributed contributions. The 2% charity allocation is calculated separately from each verified participant contribution.' },
+            { title: '1. Agent Commission Structure', content: 'You earn 10% of each eligible verified contribution remaining after the separate 2% charity allocation, attributed to your approved referral link once the pool reaches its target. No referral earning is due on pending, unverified, refunded, self-referred, or non-attributed contributions.' },
             { title: '2. Pool Creation Rules', content: 'You must accurately describe prizes. No misleading claims. All pools must have a valid end date and real prize.' },
             { title: '3. Prize Delivery and Cash Guarantee', content: 'PrizeHub is responsible for ensuring the winner receives the exact advertised product or its published cash-equivalent value on the fulfillment date shown on the pool before participation begins. You must keep prize descriptions and referral promotions accurate and must not promise a different amount or date.' },
             { title: '4. Agent Verification', content: 'You must provide valid Digital ID for verification. Your application is subject to admin approval.' },
