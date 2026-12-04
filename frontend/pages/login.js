@@ -77,10 +77,20 @@ export default function Login() {
       const requestedRedirect = typeof redirect === 'string'
         ? redirect
         : (localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin'));
-      if (requestedRedirect && requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//')) {
-        localStorage.setItem('abbaa_redirect_after_login', requestedRedirect);
-        sessionStorage.setItem('redirectAfterLogin', requestedRedirect);
+      const safeRedirect = typeof requestedRedirect === 'string'
+        && requestedRedirect.startsWith('/')
+        && !requestedRedirect.startsWith('//')
+        ? requestedRedirect
+        : null;
+      if (safeRedirect) {
+        localStorage.setItem('abbaa_redirect_after_login', safeRedirect);
+        sessionStorage.setItem('redirectAfterLogin', safeRedirect);
       }
+      // Carry the requested destination through the OAuth round-trip as well as
+      // browser storage. This prevents a login callback from losing the selected
+      // VIP tier when storage is unavailable or cleared by the identity provider.
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      if (safeRedirect) callbackUrl.searchParams.set('next', safeRedirect);
       
       localStorage.setItem('pendingRole', 'individual');
       sessionStorage.setItem('pendingRole', 'individual');
@@ -88,7 +98,7 @@ export default function Login() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl.toString(),
           queryParams: {
             access_type: 'offline',
           },
@@ -151,8 +161,16 @@ export default function Login() {
       }
 
       toast.success('Welcome back!');
-      const redirectPath = redirect || '/workspace';
-      router.push(redirectPath);
+      const storedRedirect = localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin');
+      const requestedPath = typeof redirect === 'string' ? redirect : storedRedirect;
+      const redirectPath = typeof requestedPath === 'string'
+        && requestedPath.startsWith('/')
+        && !requestedPath.startsWith('//')
+        ? requestedPath
+        : '/workspace';
+      localStorage.removeItem('abbaa_redirect_after_login');
+      sessionStorage.removeItem('redirectAfterLogin');
+      router.replace(redirectPath);
 
     } catch (error) {
       console.error('Partner login error:', error);
