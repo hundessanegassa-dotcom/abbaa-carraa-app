@@ -85,7 +85,7 @@ export default function Offline() {
           
           <div className="mt-8 pt-4 border-t border-gray-200">
             <p className="text-xs text-gray-400">
-              💚 2% of every contribution supports kidney & heart disease patients in Ethiopia
+              💚 A separate 2% of gross pool commission supports kidney & heart disease patients in Ethiopia
             </p>
             <p className="text-xs text-gray-400 mt-2">
               📞 Need help? Call: 0930330323 / 0913277922
