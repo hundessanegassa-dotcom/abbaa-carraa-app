@@ -124,7 +124,7 @@ export default function CitySeat() {
         sessionStorage.setItem('redirectAfterLogin', currentUrl);
         localStorage.setItem('pendingRole', 'individual');
         sessionStorage.setItem('pendingRole', 'individual');
-        router.push('/login');
+        router.push(`/login?redirect=${encodeURIComponent(currentUrl)}`);
         return;
       }
       setUser(user);
