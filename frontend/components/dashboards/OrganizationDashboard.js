@@ -139,15 +139,15 @@ export default function OrganizationDashboard() {
     const completedPools = privatePools.filter(p => p.pool?.status === 'completed');
     const totalRaised = privatePools.reduce((sum, p) => sum + (p.pool?.current_amount || 0), 0);
     
-    const { data: commissions } = await supabase
-      .from('commissions')
-      .select('amount, status, net_amount')
+    const totalCommission = privatePools.reduce((sum, row) => sum + Number(row.pool?.creator_commission_amount || 0), 0);
+    const { data: withdrawals } = await supabase
+      .from('withdrawal_requests')
+      .select('amount, status')
       .eq('user_id', userId)
       .eq('commission_type', 'organization');
-
-    const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-    const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.net_amount || c.amount || 0), 0) || 0;
-    const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+    const paidCommission = withdrawals?.filter(row => row.status === 'completed')
+      .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
+    const pendingCommission = Math.max(0, totalCommission - paidCommission);
 
     setStats({
       total_pools: privatePools.length,
