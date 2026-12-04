@@ -2,6 +2,14 @@ alter table public.pool_commission_ledger
   add column if not exists charity_amount numeric(14,2) not null default 0,
   add column if not exists net_commission_amount numeric(14,2) not null default 0;
 
+-- Existing ledger rows are historical snapshots. Preserve their original gross,
+-- creator and platform amounts; mark them as pre-charity records rather than
+-- retroactively charging charity against settled/recorded transactions.
+update public.pool_commission_ledger
+set charity_amount = 0,
+    net_commission_amount = gross_commission_amount
+where charity_amount = 0 and net_commission_amount = 0;
+
 create or replace function public.record_pool_commission_for_verified_participant()
 returns trigger
 language plpgsql
