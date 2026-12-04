@@ -408,12 +408,12 @@ export default function CreatorDashboard({ userId, language = 'am' }) {
                                             <span>💰 ETB {pool.target_amount?.toLocaleString()}</span>
                                             <span>🎫 ETB {pool.entry_fee?.toLocaleString()}</span>
                                             <span>👥 {pool.contributions?.filter(c => c.status === 'completed').length || 0} {'participants'}</span>
-                                            <span>📊 {Math.min(Math.round(((pool.current_amount || 0) / ((pool.required_collection || (pool.target_amount || 0) * 1.2) || 1)) * 100), 100)}%</span>
+                                            <span>📊 {Math.min(Math.round(((pool.current_amount || 0) / ((Number(pool.required_collection || 0) > 0 ? Number(pool.required_collection) : Number(pool.total_seats || 0) * Number(pool.entry_fee || pool.contribution_amount || 0)) || 1)) * 100), 100)}%</span>
                                         </div>
                                         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-1 max-w-xs">
                                             <div 
                                                 className="bg-green-600 h-1.5 rounded-full transition-all duration-500"
-                                                style={{ width: `${Math.min(Math.round(((pool.current_amount || 0) / ((pool.required_collection || (pool.target_amount || 0) * 1.2) || 1)) * 100), 100)}%` }}
+                                                style={{ width: `${Math.min(Math.round(((pool.current_amount || 0) / ((Number(pool.required_collection || 0) > 0 ? Number(pool.required_collection) : Number(pool.total_seats || 0) * Number(pool.entry_fee || pool.contribution_amount || 0)) || 1)) * 100), 100)}%` }}
                                             />
                                         </div>
                                         {pool.platform_fee_collected && (
