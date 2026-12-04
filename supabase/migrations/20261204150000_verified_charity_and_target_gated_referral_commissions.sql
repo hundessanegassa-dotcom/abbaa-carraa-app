@@ -1,0 +1,257 @@
+-- Reconcile new verified participant charity and referral accounting.
+-- Historical ledger rows are intentionally untouched.
+begin;
+
+create unique index if not exists charity_transactions_contribution_uidx
+  on public.charity_transactions(contribution_id)
+  where contribution_id is not null;
+
+create or replace function public.record_charity_from_verified_participant()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_amount numeric(14,2);
+begin
+  if new.payment_status is distinct from 'verified'
+     or (tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified') then
+    return new;
+  end if;
+
+  v_amount := round(coalesce(new.contribution_amount, 0), 2);
+  if v_amount <= 0 then return new; end if;
+
+  insert into public.charity_transactions
+    (amount, source, user_id, contribution_id, status)
+  values
+    (round(v_amount * 0.02, 2), 'contribution_2_percent', new.user_id, new.id, 'pending')
+  on conflict (contribution_id) where contribution_id is not null do nothing;
+
+  return new;
+end;
+$$;
+
+create or replace function public.insert_agent_commission_for_verified_participant(
+  p_participant_id uuid,
+  p_user_id uuid,
+  p_amount numeric,
+  p_program_type text,
+  p_city_code text,
+  p_pool_id uuid,
+  p_program_pool_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_agent_id uuid;
+  v_agent_user_id uuid;
+  v_referral_id uuid;
+  v_referral_record_id uuid;
+  v_charity numeric(14,2);
+  v_commission numeric(14,2);
+  v_inserted integer := 0;
+begin
+  if p_user_id is null or coalesce(p_amount,0) <= 0 then return; end if;
+
+  select ar.id, ar.agent_id, ar.referral_record_id, a.user_id
+    into v_referral_id, v_agent_id, v_referral_record_id, v_agent_user_id
+  from public.agent_referrals ar
+  join public.agents a on a.id = ar.agent_id
+  where ar.customer_id = p_user_id
+    and ar.is_active is true
+    and a.is_approved is true
+    and (ar.program_type = 'all' or ar.program_type = p_program_type)
+    and (a.program_type = 'all' or a.program_type = p_program_type)
+    and (ar.city_code is null or (p_program_type = 'city_vip' and ar.city_code = p_city_code))
+    and (a.city_code is null or (p_program_type = 'city_vip' and a.city_code = p_city_code))
+    and (ar.pool_id is null or ar.pool_id = p_program_pool_id)
+  order by ar.assigned_at desc
+  limit 1;
+
+  if v_agent_id is null or v_agent_user_id is null then return; end if;
+
+  v_charity := round(p_amount * 0.02, 2);
+  v_commission := round((p_amount - v_charity) * 0.10, 2);
+  if v_commission <= 0 then return; end if;
+
+  insert into public.commissions(
+    user_id, agent_id, participant_id, payment_record_id, program_type,
+    city_code, pool_id, program_pool_id, contribution_amount, commission_rate,
+    commission_amount, role, status
+  )
+  values(
+    v_agent_user_id, v_agent_id, p_user_id, p_participant_id, p_program_type,
+    p_city_code, p_pool_id, p_program_pool_id, p_amount, 10,
+    v_commission, 'agent', 'pending'
+  )
+  on conflict (agent_id, payment_record_id, program_type)
+    where agent_id is not null and payment_record_id is not null
+  do nothing;
+
+  get diagnostics v_inserted = row_count;
+  if v_inserted = 1 then
+    update public.agent_referrals
+      set first_contribution_amount = coalesce(first_contribution_amount, p_amount),
+          total_contribution_amount = coalesce(total_contribution_amount, 0) + p_amount,
+          last_activity_at = now()
+    where id = v_referral_id;
+
+    if v_referral_record_id is not null then
+      update public.referrals
+        set status = 'confirmed',
+            amount = coalesce(amount, 0) + p_amount,
+            confirmed_at = coalesce(confirmed_at, now())
+      where id = v_referral_record_id;
+    end if;
+  end if;
+end;
+$$;
+
+create or replace function public.record_agent_commission_from_verified_participant()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  v_program_type text;
+  v_city_code text;
+  v_pool_id uuid;
+  v_program_pool_id uuid;
+  v_pool_type text;
+  v_period_start date;
+  v_amount numeric(14,2);
+  v_target numeric(14,2);
+  v_verified_total numeric(14,2);
+  v_config public.city_vip_config%rowtype;
+  v_participant record;
+begin
+  if new.payment_status is distinct from 'verified'
+     or (tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified') then
+    return new;
+  end if;
+
+  v_amount := round(coalesce(new.contribution_amount, 0), 2);
+  if v_amount <= 0 or new.user_id is null then return new; end if;
+
+  if tg_table_name = 'regular_pool_participants' then
+    v_program_type := 'regular';
+    v_pool_id := new.pool_id;
+    v_program_pool_id := new.pool_id;
+    select coalesce(nullif(required_collection,0), total_seats * entry_fee)
+      into v_target from public.pools where id = v_pool_id and status in ('active','completed');
+    if not found then return new; end if;
+    select coalesce(sum(contribution_amount),0) into v_verified_total
+      from public.regular_pool_participants
+      where pool_id = v_pool_id and payment_status = 'verified';
+
+    if v_target <= 0 or v_verified_total < v_target then return new; end if;
+
+    for v_participant in
+      select id,user_id,contribution_amount from public.regular_pool_participants
+      where pool_id = v_pool_id and payment_status = 'verified'
+    loop
+      perform public.insert_agent_commission_for_verified_participant(
+        v_participant.id,v_participant.user_id,v_participant.contribution_amount,
+        v_program_type,null,v_pool_id,v_program_pool_id
+      );
+    end loop;
+
+  elsif tg_table_name = 'merkato_vip_participants' then
+    v_program_type := 'merkato_vip';
+    v_pool_id := null;
+    v_program_pool_id := new.pool_id;
+    select total_seats * contribution_amount into v_target
+      from public.merkato_vip_pools where id = v_program_pool_id and status in ('active','completed');
+    if not found then return new; end if;
+    select coalesce(sum(contribution_amount),0) into v_verified_total
+      from public.merkato_vip_participants
+      where pool_id = v_program_pool_id and payment_status = 'verified';
+
+    if v_target <= 0 or v_verified_total < v_target then return new; end if;
+
+    for v_participant in
+      select id,user_id,contribution_amount from public.merkato_vip_participants
+      where pool_id = v_program_pool_id and payment_status = 'verified'
+    loop
+      perform public.insert_agent_commission_for_verified_participant(
+        v_participant.id,v_participant.user_id,v_participant.contribution_amount,
+        v_program_type,null,null,v_program_pool_id
+      );
+    end loop;
+
+  elsif tg_table_name = 'city_vip_participants' then
+    v_program_type := 'city_vip';
+    v_city_code := coalesce(nullif(new.city_id,''),nullif(new.city,''));
+    v_pool_type := coalesce(nullif(new.pool_type,''),nullif(new.tier,''),'daily');
+    v_period_start := coalesce(new.period_start,new.created_at::date,current_date);
+    select * into v_config from public.city_vip_config
+      where city_id = v_city_code and is_active is true;
+    if not found then return new; end if;
+
+    v_target := v_config.total_seats * case v_pool_type
+      when 'daily' then v_config.daily_entry
+      when 'weekly' then v_config.weekly_entry
+      when 'monthly' then v_config.monthly_entry
+      else null end;
+    if coalesce(v_target,0) <= 0 then return new; end if;
+
+    select coalesce(sum(contribution_amount),0) into v_verified_total
+      from public.city_vip_participants
+      where coalesce(nullif(city_id,''),nullif(city,'')) = v_city_code
+        and coalesce(nullif(pool_type,''),nullif(tier,''),'daily') = v_pool_type
+        and coalesce(period_start,created_at::date,current_date) = v_period_start
+        and payment_status = 'verified';
+
+    if v_verified_total < v_target then return new; end if;
+
+    for v_participant in
+      select id,user_id,contribution_amount from public.city_vip_participants
+      where coalesce(nullif(city_id,''),nullif(city,'')) = v_city_code
+        and coalesce(nullif(pool_type,''),nullif(tier,''),'daily') = v_pool_type
+        and coalesce(period_start,created_at::date,current_date) = v_period_start
+        and payment_status = 'verified'
+    loop
+      perform public.insert_agent_commission_for_verified_participant(
+        v_participant.id,v_participant.user_id,v_participant.contribution_amount,
+        v_program_type,v_city_code,null,null
+      );
+    end loop;
+
+  elsif tg_table_name = 'shop_tickets' then
+    -- Shop referrals are independent of pool target completion; charity is still recorded separately.
+    perform public.insert_agent_commission_for_verified_participant(
+      new.id,new.user_id,v_amount,'shop',null,null,new.shop_id
+    );
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists record_regular_charity_transaction on public.regular_pool_participants;
+create trigger record_regular_charity_transaction
+after insert or update of payment_status on public.regular_pool_participants
+for each row execute function public.record_charity_from_verified_participant();
+
+drop trigger if exists record_city_charity_transaction on public.city_vip_participants;
+create trigger record_city_charity_transaction
+after insert or update of payment_status on public.city_vip_participants
+for each row execute function public.record_charity_from_verified_participant();
+
+drop trigger if exists record_merkato_charity_transaction on public.merkato_vip_participants;
+create trigger record_merkato_charity_transaction
+after insert or update of payment_status on public.merkato_vip_participants
+for each row execute function public.record_charity_from_verified_participant();
+
+drop trigger if exists record_shop_charity_transaction on public.shop_tickets;
+create trigger record_shop_charity_transaction
+after insert or update of payment_status on public.shop_tickets
+for each row execute function public.record_charity_from_verified_participant();
+
+commit;
