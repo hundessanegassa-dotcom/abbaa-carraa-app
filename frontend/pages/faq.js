@@ -137,7 +137,7 @@ export default function FAQ() {
       questions: [
         {
           q: "How can I become an Agent?",
-          a: "Click 'Become an Agent' at the bottom of the homepage. Your earnings depend on the approved role and commission terms saved for each pool. Agent referral commission is separate and applies only to verified attributed contributions."
+          a: "Click 'Become an Agent' at the bottom of the homepage. Approved agents earn 10% of verified contributions attributed to their referral after the separate 2% charity allocation and once the pool reaches its target."
         },
         {
           q: "How can I become a Vendor?",
