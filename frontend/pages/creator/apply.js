@@ -166,14 +166,12 @@ export default function CreatorApplication() {
   const calculateFinancials = () => {
     const totalCollection = formData.total_seats * formData.entry_fee;
     // Commission is added on top of the advertised prize. Charity is 2% of gross commission.
-    const grossCommission = formData.prize_amount * 0.20;
-    const charity = grossCommission * 0.02;
-    const netCommission = grossCommission - charity;
-    const creatorEarnings = netCommission * 0.50;
-    const platformFee = netCommission - creatorEarnings;
+    const platformFee = totalCollection * 0.02;
+    const charity = totalCollection * 0.02;
     const tax = 0;
-    const totalDeductions = charity;
-    const remaining = totalCollection - charity;
+    const totalDeductions = platformFee + charity;
+    const remaining = totalCollection - totalDeductions;
+    const creatorEarnings = remaining - formData.prize_amount;
 
     setCalculation({
       total_collection: totalCollection,
@@ -620,13 +618,13 @@ export default function CreatorApplication() {
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Share (after charity allocation)')}</p>
+                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</p>
                     <p className="font-bold text-lg text-orange-600">
                       ETB {calculation.platform_fee.toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2% of gross commission)')}</p>
+                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2% of every contribution)')}</p>
                     <p className="font-bold text-lg text-red-600">
                       ETB {calculation.charity.toLocaleString()}
                     </p>
@@ -779,8 +777,8 @@ export default function CreatorApplication() {
                     </label>
                     <p className="text-xs text-gray-500">
                       {t(
-                        '20% አጠቃላይ የፑል ኮሚሽን ከሽልማቱ በላይ ይጨመራል። 2% የበጎ አድራጎት ድርሻ ከጠቅላላ ኮሚሽኑ ይመደባል፤ ተጨማሪ 2% ግብር አይቀነስም',
-                        '20% total pool commission is added on top of the advertised prize. A 2% charity allocation is taken from gross commission; no additional 2% tax is deducted'
+                        '2% የመድረክ ክፍያ እና 2% የበጎ አድራጎት ክፍያ ከጠቅላላ ስብስብ ይሰላሉ፤ ተጨማሪ 2% ግብር አይቀነስም',
+                        '2% platform fee and 2% charity contribution apply to total verified collections; no additional 2% tax is deducted'
                       )}
                     </p>
                   </div>
