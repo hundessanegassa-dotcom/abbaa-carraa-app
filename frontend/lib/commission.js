@@ -2,7 +2,7 @@
  * Shared Abbaa Carraa commission calculations.
  * Pool commission is added on top of the advertised prize; the winner receives 100%.
  * Agent referral commission is a separate 10% of eligible verified attributed contributions.
- * A 2% charity allocation is taken from gross pool commission, not from the prize or participant contribution.
+ * A 2% charity allocation is deducted from each participant contribution before commission is calculated.
  */
 function amount(value, label = 'Amount') {
   const parsed = Number(value);
@@ -21,15 +21,15 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
   const prize = amount(targetAmount, 'Prize amount');
   const rates = validatedRates(configuredRates, isAdmin);
   const grossCommission = Math.round(prize * rates.total) / 100;
-  // The charity allocation is 2% of the commission only. It is not a tax
-  // and is never deducted from the advertised prize or the winner's payout.
-  const charityContribution = Math.round(grossCommission * 2) / 100;
-  const netCommission = Math.round((grossCommission - charityContribution) * 100) / 100;
-  // Preserve the configured creator/platform split proportionally after charity.
+  const totalCollection = Math.round((prize + grossCommission) * 100) / 100;
+  // Charity is 2% of the total verified participant contributions, before
+  // commission. It is separate from commission and is not an extra tax.
+  const charityContribution = Math.round(totalCollection * 2) / 100;
+  const netCommission = grossCommission;
   const creatorCommission = rates.total > 0
-    ? Math.round((netCommission * rates.creator / rates.total) * 100) / 100
+    ? Math.round((grossCommission * rates.creator / rates.total) * 100) / 100
     : 0;
-  const platformCommission = Math.round((netCommission - creatorCommission) * 100) / 100;
+  const platformCommission = Math.round((grossCommission - creatorCommission) * 100) / 100;
   return {
     targetAmount: prize,
     winnerAmount: prize,
@@ -39,12 +39,13 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     totalCommission: grossCommission,
     creatorCommission,
     platformCommission,
-    totalCollection: Math.round((prize + grossCommission) * 100) / 100,
+    totalCollection,
     creatorRate: rates.creator,
     platformRate: rates.platform,
     totalCommissionRate: rates.total,
     potentialReferralShare: 0,
-    charityRateOfCommission: 2,
+    charityRateOfCommission: 0,
+    charityRateOfContribution: 2,
     winnerPercentage: 100,
     creatorPercentage: rates.creator,
     platformPercentage: rates.platform,
@@ -58,8 +59,8 @@ export function formatCommission(targetAmount, isAdmin = false, programType = 'r
   return { winnerGets: 'ETB ' + calc.winnerAmount.toLocaleString(),
     creatorGets: 'ETB ' + calc.creatorCommission.toLocaleString() + ' (' + calc.creatorRate.toFixed(2) + '% of prize)',
     platformGets: 'ETB ' + calc.platformCommission.toLocaleString() + ' (' + calc.platformRate.toFixed(2) + '% of prize)',
-    charityGets: 'ETB ' + calc.charityContribution.toLocaleString() + ' (2% of commission)', totalCollection: 'ETB ' + calc.totalCollection.toLocaleString(),
-    summary: calc.totalCommissionRate + '% commission is added on top of the advertised prize. A 2% charity allocation is taken from that commission; the winner receives the full advertised prize.',
+    charityGets: 'ETB ' + calc.charityContribution.toLocaleString() + ' (2% of participant contributions)', totalCollection: 'ETB ' + calc.totalCollection.toLocaleString(),
+    summary: calc.totalCommissionRate + '% commission is added on top of the advertised prize. A separate 2% of participant contributions is allocated to charity before commission; the winner receives the full advertised prize.',
     shortSummary: 'Agent referral earnings are separate and paid only on verified attributed contributions.' };
 }
 export function calculateSeats(targetAmount, contributionAmount) {
@@ -89,10 +90,10 @@ export function calculatePlatformEarnings(totalVolume, totalCommissionRate = 20)
   const volume = amount(totalVolume, 'Total volume'), rate = amount(totalCommissionRate, 'Commission rate');
   if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
   const grossCommission = volume * rate / (100 + rate);
-  const charityFund = Math.round(grossCommission * 2) / 100;
-  const netCommission = Math.round((grossCommission - charityFund) * 100) / 100;
+  const charityFund = Math.round(volume * 2) / 100;
+  const netCommission = grossCommission;
   return { totalVolume: volume, grossCommission, charityFund, netCommission,
-    platformRateOfCollection: volume ? netCommission / volume * 100 : 0, charityRateOfCommission: 2,
+    platformRateOfCollection: volume ? grossCommission / volume * 100 : 0, charityRateOfCommission: 0, charityRateOfContribution: 2,
     totalCommissionRate: rate, formattedPlatformRevenue: 'ETB ' + netCommission.toLocaleString(),
     formattedCharityFund: 'ETB ' + charityFund.toLocaleString() };
 }
