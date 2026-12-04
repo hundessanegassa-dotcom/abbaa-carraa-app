@@ -36,10 +36,15 @@ export default function Workspace() {
         // Active platform administrators should not be stranded on the
         // individual dashboard/workspace chooser after sign-in.
         // The admin dashboard remains protected by its server-side access check.
-        const hasAdminWorkspace = result.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
         const preferredWorkspace = localStorage.getItem('abbaa_preferred_workspace');
-        if (hasAdminWorkspace) {
-          router.replace('/admin/dashboard');
+        const preferredItem = preferredWorkspace && result.roles?.find(item => item.role === preferredWorkspace);
+        if (preferredItem?.href) {
+          router.replace(preferredItem.href);
+          return;
+        }
+        const adminWorkspace = result.roles?.find(item => item.role === 'admin' && item.href === '/admin/dashboard');
+        if (adminWorkspace) {
+          router.replace(adminWorkspace.href);
           return;
         }
       } catch (err) {
