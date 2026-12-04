@@ -195,8 +195,7 @@ export default function About() {
             </div>
             
             <p className="text-gray-700 mb-4 leading-relaxed">
-              Every contribution to <strong>Merkato VIP, City VIP, or Regular Pools</strong> helps save lives. 
-              2% of all platform income goes directly to patients fighting kidney and heart disease in Ethiopia.
+              A separate 2% allocation is taken from gross pool commission (not from the advertised prize or each participant contribution) and supports patients fighting kidney and heart disease in Ethiopia. No additional 2% tax is deducted.
             </p>
             
             <div className="bg-red-50 border-l-4 border-red-500 p-4 my-6">
