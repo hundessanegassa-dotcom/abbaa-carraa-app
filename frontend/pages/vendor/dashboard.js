@@ -100,7 +100,7 @@ export default function VendorDashboard() {
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
         .select('*')
-        .eq('vendor_id', userId)
+        .eq('created_by', userId)
         .order('created_at', { ascending: false });
 
       if (poolsError) throw poolsError;
