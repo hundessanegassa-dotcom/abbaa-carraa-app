@@ -223,9 +223,9 @@ export default function CreatePool() {
                 admin_commission_rate: totalRate,
                 start_date: formData.start_date || new Date().toISOString(),
                 end_date: formData.end_date,
-                bank_name: formData.custom_bank_name || creatorData.bank_name || null,
-                bank_account: formData.custom_bank_account || creatorData.bank_account_number || null,
-                telebirr_account: formData.custom_telebirr_number || creatorData.telebirr_number || null
+                bank_name: formData.custom_bank_name || creator?.bank_name || null,
+                bank_account: formData.custom_bank_account || creator?.bank_account_number || null,
+                telebirr_account: formData.custom_telebirr_number || creator?.telebirr_number || null
             };
 
             const { data: pool, error: poolError } = await supabase
