@@ -82,7 +82,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🏢 Organization Agreement',
           sections: [
-            { title: '1. Organization Commission Structure', content: 'Your organization receives the creator share saved in each private pool's commission terms. Pool commission is added on top of the advertised winner prize.' },
+            { title: '1. Organization Commission Structure', content: "Your organization receives the creator share saved in each private pool's commission terms. Pool commission is added on top of the advertised winner prize." },
             { title: '2. Private Pool Rules', content: 'Pools marked as private are restricted to approved organization members only.' },
             { title: '3. Member Verification', content: 'You are responsible for verifying that all members joining your private pools are legitimate organization members.' },
             { title: '4. Prize Fulfillment Date', content: 'The winner must receive the published prize or its published cash-equivalent value on the fulfillment date shown before participation begins. You must not advertise a different date or reduce the advertised value.' },
