@@ -134,18 +134,20 @@ export default function VendorDashboard() {
       const ordersCount = ordersData?.length || 0;
       const avgOrder = ordersCount > 0 ? totalSales / ordersCount : 0;
       
-      // Commission: 10% of total pool collections
-      const totalCommission = totalSales * 0.10;
-      // Get paid commissions
-      const { data: commissions } = await supabase
+      // Report only persisted commission ledger amounts; never estimate a payout from sales volume.
+      const { data: commissions, error: commissionError } = await supabase
         .from('commissions')
-        .select('amount, status')
-        .eq('vendor_id', userId);
-      
-      const paidCommission = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
-      const pendingCommission = totalCommission - paidCommission;
-      const platformFee = totalSales * 0.02;
-      const charityContribution = totalSales * 0.02;
+        .select('commission_amount, status')
+        .eq('user_id', userId)
+        .eq('role', 'vendor');
+      if (commissionError) throw commissionError;
+      const totalCommission = (commissions || []).reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
+      const paidCommission = (commissions || []).filter(c => c.status === 'paid')
+        .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
+      const pendingCommission = (commissions || []).filter(c => c.status === 'pending')
+        .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
+      const platformFee = 0;
+      const charityContribution = 0;
       
       const { data: withdrawals } = await supabase
         .from('withdrawal_requests')
