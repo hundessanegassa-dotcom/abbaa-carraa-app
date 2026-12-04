@@ -277,7 +277,7 @@ export default function OrganizationDashboard() {
   return (
     <DashboardLayout 
       title={`Welcome, ${org?.business_name || profile?.full_name?.split(' ')[0] || 'Organization'}! 🏢`} 
-      subtitle="Manage members, create private pools, earn 10% commission" 
+      subtitle="Manage members, create private pools, earn eligible creator commission under each pool's saved terms" 
       icon="🏢" 
       bgGradient="from-blue-600 to-cyan-600" 
       user={user} 
@@ -309,9 +309,8 @@ export default function OrganizationDashboard() {
           {stats.pending_commission > 0 && <p className="text-xs text-orange-500">{stats.pending_commission.toLocaleString()} pending</p>}
         </div>
         <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white text-center">
-          <p className="text-xs opacity-90">Charity Impact</p>
-          <p className="text-2xl font-bold">💚 {livesImpacted}</p>
-          <p className="text-[10px] opacity-80">from 10% commission</p>
+          <p className="text-xs opacity-90">Charity allocation</p>
+          <p className="text-sm font-semibold mt-2">2% of verified participant contributions, tracked separately from partner commission</p>
         </div>
       </div>
 
