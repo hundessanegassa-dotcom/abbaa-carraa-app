@@ -250,7 +250,7 @@ export default function CreatePool() {
                                         <ul className="text-sm text-green-700 space-y-1 mt-1">
                                             <li>✅ {'Create your pool - set prize, entry fee, and seats'}</li>
                                             <li>✅ {'People join - participants buy seats'}</li>
-                                            <li>✅ {'10% commission - earn from total collection'}</li>
+                                            <li>✅ {'10% creator share of the configured pool commission (added on top of the prize)'}</li>
                                             <li>✅ {'Draw the winner - select the winner of your pool'}</li>
                                         </ul>
                                     </div>
@@ -482,7 +482,7 @@ export default function CreatePool() {
                                                 {'I accept the terms'}
                                             </label>
                                             <p className="text-xs text-gray-500">
-                                                {'I agree to pay a 2% platform fee on total collection'}
+                                                {'I agree that configured pool commission is added on top of the advertised prize; 2% of gross commission is allocated to charity. No additional 2% tax is charged.'}
                                             </p>
                                         </div>
                                     </div>
