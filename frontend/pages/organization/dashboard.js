@@ -352,7 +352,7 @@ export default function OrganizationDashboard() {
   return (
     <DashboardLayout 
       title="Organization Dashboard" 
-      subtitle="Create private pools for members, manage participation, and earn 10% commission"
+      subtitle="Create private pools for members and earn the creator share saved in each pool's commission terms"
       icon="🏢"
       bgGradient="from-blue-600 to-cyan-600"
       user={user}
@@ -360,23 +360,23 @@ export default function OrganizationDashboard() {
     >
       <BackButton fallbackHref="/" />
 
-      {/* Role Description Card - Enhanced with correct 10% commission */}
+      {/* Explain the pool-specific commission terms without promising a fixed percentage. */}
       <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border-l-4 border-blue-500 rounded-xl p-5 mb-8">
         <h3 className="font-bold text-blue-800 text-lg mb-2">✨ Your Role: Organization Organizer</h3>
         <p className="text-blue-700 text-sm leading-relaxed">
           As an Organization Organizer, you can <strong className="font-bold">create private prize pools</strong> exclusively for your organization members. 
-          When your pool reaches its target and a winner is selected, you earn <strong className="font-bold">10% commission</strong> on the target amount.
+          When your pool reaches its target, your organization receives the creator share recorded in that pool's saved commission terms. The configured commission is added on top of the advertised prize.
         </p>
         <div className="mt-3 bg-white/50 rounded-lg p-3 text-sm">
           <p className="font-semibold text-blue-800">💰 Commission Structure (Organization Pools):</p>
           <p className="text-blue-700 text-xs mt-1">
             • Winner gets: <strong>100% of target</strong><br/>
-            • You earn: <strong>10% commission</strong> (added on top)<br/>
-            • Platform fee: <strong>2%</strong> (added on top)<br/>
-            • Total collected from members: <strong>Target + 12%</strong>
+            • Creator and platform shares follow the pool's saved commission split<br/>
+            • 2% of every verified contribution is allocated separately to charity<br/>
+            • No additional 2% tax is charged
           </p>
           <p className="text-xs text-blue-600 mt-2">
-            Example: Create a 1,000,000 ETB private pool → Winner gets 1,000,000 → Your organization earns 100,000 → Platform fee is 20,000 → Total collected 1,120,000 ETB
+            Example: A 1,000,000 ETB advertised prize with 20% total commission requires 1,224,489 ETB before seat-rounding, including the separate 2% contribution-based charity allocation. Your creator/platform shares are set in the saved pool terms.
           </p>
         </div>
         {orgDetails && (
@@ -393,7 +393,7 @@ export default function OrganizationDashboard() {
         <Link href="/create-pool?type=private" className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-4 rounded-xl text-center hover:shadow-lg transition">
           <div className="text-2xl mb-1">➕</div>
           <p className="font-semibold text-sm">Create Private Pool</p>
-          <p className="text-xs opacity-80">Earn 10% commission</p>
+          <p className="text-xs opacity-80">Earn your configured creator share</p>
         </Link>
         <button onClick={() => setShowInviteModal(true)} className="bg-green-600 text-white p-4 rounded-xl text-center hover:shadow-lg transition">
           <div className="text-2xl mb-1">📧</div>
