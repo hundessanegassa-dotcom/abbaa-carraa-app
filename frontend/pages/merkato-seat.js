@@ -156,7 +156,7 @@ export default function MerkatoSeat() {
       sessionStorage.setItem('redirectAfterLogin', returnUrl);
       localStorage.setItem('pendingRole', 'individual');
       sessionStorage.setItem('pendingRole', 'individual');
-      router.push('/login');
+      router.push(`/login?redirect=${encodeURIComponent(returnUrl)}`);
       return;
     }
     if (!seatInventoryReady) {
