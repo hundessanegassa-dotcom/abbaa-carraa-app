@@ -435,7 +435,7 @@ export default function CreatePool() {
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. No tax or charity deduction is included in this pool calculation. Eligible referral earnings are calculated separately from verified contributions.</p>
+                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. A separate 2% of participant contributions is allocated to charity. Pool commission is added on top of the advertised prize; no additional 2% tax is charged. Eligible agent referral earnings are separate and calculated only on verified attributed contributions.</p>
                 <p className="text-xs text-gray-500 mt-1">Required pool collection: ETB {(commission?.totalCollection || 0).toLocaleString()} before seat-rounding; seat plan: ETB {totalCollection.toLocaleString()} ({seatPlan.overage.toLocaleString()} ETB rounding difference).</p>
               </div>
             )}
