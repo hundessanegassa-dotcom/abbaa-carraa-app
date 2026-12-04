@@ -198,6 +198,7 @@ export default function CreatePool() {
     ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount), commissionRates.total)
     : { seats: 0, totalCollection: 0, requiredCollection: 0, overage: 0 };
   const totalCollection = seatPlan.totalCollection;
+  const charityAmount = Math.round(totalCollection * 0.02 * 100) / 100;
   const numberOfSeats = seatPlan.seats;
 
   if (loading) {
@@ -411,7 +412,7 @@ export default function CreatePool() {
                   </div>
                   <div className="flex justify-between">
                     <span>Charity:</span>
-                    <span className="font-bold text-blue-600">ETB {commission?.charityContribution.toLocaleString() || '0'}</span>
+                    <span className="font-bold text-blue-600">ETB {charityAmount.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Creator share ({commission?.creatorRate}%):</span>
@@ -428,7 +429,7 @@ export default function CreatePool() {
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. A separate 2% of participant contributions is allocated to charity. Pool commission is added on top of the advertised prize; no additional 2% tax is charged. Eligible agent referral earnings are separate and calculated only on verified attributed contributions.</p>
+                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. A separate 2% of participant contributions is allocated to charity. Pool commission is added on top of the advertised prize; no additional 2% tax is charged. Approved agent referral earnings are calculated at 10% of verified attributed contributions after the separate 2% charity allocation, once the pool reaches its target.</p>
                 <p className="text-xs text-gray-500 mt-1">Required pool collection: ETB {(commission?.totalCollection || 0).toLocaleString()} before seat-rounding; seat plan: ETB {totalCollection.toLocaleString()} ({seatPlan.overage.toLocaleString()} ETB rounding difference).</p>
               </div>
             )}
