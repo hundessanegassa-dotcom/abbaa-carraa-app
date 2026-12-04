@@ -146,7 +146,7 @@ export default function AgentDashboard() {
   return (
     <DashboardLayout 
       title={`Welcome, Agent ${profile?.full_name?.split(' ')[0] || ''}! 🤝`} 
-      subtitle="Create pools, earn 10% commission, deliver prizes" 
+      subtitle="Manage referrals, track verified referral commission and pool activity" 
       icon="🤝" 
       bgGradient="from-yellow-600 to-orange-600" 
       user={user} 
@@ -190,7 +190,7 @@ export default function AgentDashboard() {
           <div>
             <h3 className="font-bold text-yellow-800 text-base">Your Agent Dashboard</h3>
             <p className="text-sm text-yellow-700 mt-1">
-              As an <strong>Agent</strong>, you can create prize pools and earn <strong>{commissionRate}% commission</strong> on every pool that completes successfully.
+              As an <strong>Agent</strong>, you can earn a separate <strong>{commissionRate}% referral commission</strong> on verified contributions attributed to your active referral. If you create a pool, your creator share follows that pool's saved commission terms.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Create pools with your own prizes</div>
