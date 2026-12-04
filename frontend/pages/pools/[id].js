@@ -44,8 +44,15 @@ export default function PoolDetails() {
   // Pool calculations
   const winnerPrize = pool?.target_amount || 0;
   const entryFee = pool?.entry_fee || pool?.ticket_price || 10;
-  const totalCollection = winnerPrize * 1.2;
-  const totalSeats = pool?.total_seats || Math.max(10, Math.floor(totalCollection / entryFee) || 10);
+  const requiredCollection = Number(pool?.required_collection || ((winnerPrize * 1.2) / 0.98));
+  const totalSeats = Number(pool?.total_seats || Math.max(10, Math.ceil(requiredCollection / entryFee) || 10));
+  const totalCollection = totalSeats * entryFee;
+  const commissionRate = Number(pool?.admin_commission_rate ?? 20);
+  const grossCommission = Number(pool?.gross_commission_amount ?? (winnerPrize * commissionRate / 100));
+  const charityAmount = Number(pool?.charity_amount ?? (totalCollection * 0.02));
+  const hasCommissionSnapshot = pool?.creator_commission_amount != null && pool?.platform_commission_amount != null;
+  const creatorCommission = hasCommissionSnapshot ? Number(pool.creator_commission_amount) : null;
+  const platformCommission = hasCommissionSnapshot ? Number(pool.platform_commission_amount) : null;
   const currentAmount = pool?.current_amount || 0;
   const progress = (currentAmount / totalCollection) * 100;
 
@@ -113,8 +120,8 @@ export default function PoolDetails() {
         poolData.total_seats ||
         Math.max(
           10,
-          Math.floor(
-            (Number(poolData.target_amount || 0) * 1.2) /
+          Math.ceil(
+            ((Number(poolData.required_collection || 0) || (Number(poolData.target_amount || 0) * 1.2) / 0.98)) /
             Number(poolData.entry_fee || poolData.ticket_price || 10)
           ) || 10
         )
@@ -430,8 +437,10 @@ export default function PoolDetails() {
               </div>
 
               <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 mb-6">
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Total Collection (Prize + 20% Commission):</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">👑 Platform/Agent Commission (20% of collection):</span><span className="font-bold text-orange-600">ETB {(totalCollection * 0.2).toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Total Collection (Prize + Commission + Charity):</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Pool Commission ({commissionRate}% of prize):</span><span className="font-bold text-orange-600">ETB {grossCommission.toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Charity (2% of contributions):</span><span className="font-bold text-red-600">ETB {charityAmount.toLocaleString()}</span></div>
+                {hasCommissionSnapshot ? <><div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Creator share:</span><span className="font-bold text-indigo-600">ETB {creatorCommission.toLocaleString()}</span></div><div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Platform share:</span><span className="font-bold text-orange-600">ETB {platformCommission.toLocaleString()}</span></div></> : <p className="text-xs text-gray-500">This earlier pool has no saved creator/platform commission split. Its original terms and ledger history are preserved.</p>}
                 <div className="flex justify-between items-center"><span className="text-gray-600 text-sm">🎯 Winner Receives:</span><span className="font-bold text-green-600">ETB {winnerPrize.toLocaleString()}</span></div>
               </div>
 

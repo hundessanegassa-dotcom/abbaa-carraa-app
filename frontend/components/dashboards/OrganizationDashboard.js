@@ -139,15 +139,15 @@ export default function OrganizationDashboard() {
     const completedPools = privatePools.filter(p => p.pool?.status === 'completed');
     const totalRaised = privatePools.reduce((sum, p) => sum + (p.pool?.current_amount || 0), 0);
     
-    const { data: commissions } = await supabase
-      .from('commissions')
-      .select('amount, status, net_amount')
+    const totalCommission = privatePools.reduce((sum, row) => sum + Number(row.pool?.creator_commission_amount || 0), 0);
+    const { data: withdrawals } = await supabase
+      .from('withdrawal_requests')
+      .select('amount, status')
       .eq('user_id', userId)
       .eq('commission_type', 'organization');
-
-    const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-    const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.net_amount || c.amount || 0), 0) || 0;
-    const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+    const paidCommission = withdrawals?.filter(row => row.status === 'completed')
+      .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
+    const pendingCommission = Math.max(0, totalCommission - paidCommission);
 
     setStats({
       total_pools: privatePools.length,
@@ -273,13 +273,13 @@ export default function OrganizationDashboard() {
     );
   }
 
-  const charityAmount = stats.total_commission * 0.02;
+  const charityAmount = stats.total_raised * 0.02;
   const livesImpacted = Math.floor(charityAmount / 100);
 
   return (
     <DashboardLayout 
       title={`Welcome, ${org?.business_name || profile?.full_name?.split(' ')[0] || 'Organization'}! 🏢`} 
-      subtitle="Manage members, create private pools, earn 10% commission" 
+      subtitle="Manage members and create private pools with saved commission terms" 
       icon="🏢" 
       bgGradient="from-blue-600 to-cyan-600" 
       user={user} 
@@ -313,7 +313,7 @@ export default function OrganizationDashboard() {
         <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white text-center">
           <p className="text-xs opacity-90">Charity Impact</p>
           <p className="text-2xl font-bold">💚 {livesImpacted}</p>
-          <p className="text-[10px] opacity-80">from 10% commission</p>
+          <p className="text-[10px] opacity-80">2% of verified contributions</p>
         </div>
       </div>
 
@@ -324,12 +324,12 @@ export default function OrganizationDashboard() {
           <div>
             <h3 className="font-bold text-blue-800 text-base">Your Organization Dashboard</h3>
             <p className="text-sm text-blue-700 mt-1">
-              As an <strong>Organization</strong>, you can create private pools for your members and earn <strong>10% commission</strong> on every pool.
+              As an <strong>Organization</strong>, you can create private pools for your members. Your creator share follows the commission terms saved for each pool.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Create private pools for members only</div>
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Manage member access and approvals</div>
-              <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Earn 10% commission on private pools</div>
+              <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Earn the configured creator share on private pools</div>
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Track member participation</div>
             </div>
           </div>
@@ -340,10 +340,10 @@ export default function OrganizationDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">💰</div>
-          <h3 className="font-bold text-gray-800">10% Commission</h3>
-          <p className="text-xs text-gray-600 mt-2">You earn 10% on every private pool</p>
+          <h3 className="font-bold text-gray-800">Configured Pool Commission Share</h3>
+          <p className="text-xs text-gray-600 mt-2">Your creator share is determined by the commission terms saved for each pool</p>
           <p className="text-xs text-gray-500 mt-1">Example: 500,000 ETB pool</p>
-          <p className="text-lg font-bold text-yellow-600">= 50,000 ETB</p>
+          <p className="text-lg font-bold text-yellow-600">Depends on the pool's saved commission split</p>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">👥</div>
@@ -536,7 +536,7 @@ export default function OrganizationDashboard() {
       <div className="mt-6 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white">
         <div className="flex items-center gap-2 mb-2"><span className="text-2xl">💚</span><h3 className="font-bold">Making a Difference</h3></div>
         <p className="text-sm opacity-95">2% of your commissions support kidney & heart disease treatment in Ethiopia.</p>
-        {charityAmount > 0 && <p className="text-sm mt-2">Your contribution: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
+        {charityAmount > 0 && <p className="text-sm mt-2">Charity allocation: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
       </div>
 
       {/* Invite Member Modal */}

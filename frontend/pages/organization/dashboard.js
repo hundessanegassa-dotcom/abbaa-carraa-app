@@ -91,8 +91,8 @@ export default function OrganizationDashboard() {
       const totalParticipants = myPools?.reduce((sum, p) => sum + (p.participants_count || 0), 0) || 0;
       const totalCollected = myPools?.reduce((sum, p) => sum + (p.current_amount || 0), 0) || 0;
       
-      // Commission earned: 10% of total collected from organization pools
-      const commissionEarned = totalCollected * 0.10;
+      // Creator commission is snapshotted on each pool from the saved Super Admin commission split.
+      const commissionEarned = myPools?.reduce((sum, pool) => sum + Number(pool.creator_commission_amount || 0), 0) || 0;
       
       // Find pools that need payout (completed but no winner)
       const payouts = myPools?.filter(p => p.status === 'completed' && !p.winner_id) || [];
@@ -352,7 +352,7 @@ export default function OrganizationDashboard() {
   return (
     <DashboardLayout 
       title="Organization Dashboard" 
-      subtitle="Create private pools for members, manage participation, and earn 10% commission"
+      subtitle="Create private pools for members and earn the creator share saved in each pool's commission terms"
       icon="🏢"
       bgGradient="from-blue-600 to-cyan-600"
       user={user}
@@ -360,23 +360,23 @@ export default function OrganizationDashboard() {
     >
       <BackButton fallbackHref="/" />
 
-      {/* Role Description Card - Enhanced with correct 10% commission */}
+      {/* Explain the pool-specific commission terms without promising a fixed percentage. */}
       <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border-l-4 border-blue-500 rounded-xl p-5 mb-8">
         <h3 className="font-bold text-blue-800 text-lg mb-2">✨ Your Role: Organization Organizer</h3>
         <p className="text-blue-700 text-sm leading-relaxed">
           As an Organization Organizer, you can <strong className="font-bold">create private prize pools</strong> exclusively for your organization members. 
-          When your pool reaches its target and a winner is selected, you earn <strong className="font-bold">10% commission</strong> on the target amount.
+          When your pool reaches its target, your organization receives the creator share recorded in that pool's saved commission terms. The configured commission is added on top of the advertised prize.
         </p>
         <div className="mt-3 bg-white/50 rounded-lg p-3 text-sm">
           <p className="font-semibold text-blue-800">💰 Commission Structure (Organization Pools):</p>
           <p className="text-blue-700 text-xs mt-1">
             • Winner gets: <strong>100% of target</strong><br/>
-            • You earn: <strong>10% commission</strong> (added on top)<br/>
-            • Platform fee: <strong>2%</strong> (added on top)<br/>
-            • Total collected from members: <strong>Target + 12%</strong>
+            • Creator and platform shares follow the pool's saved commission split<br/>
+            • 2% of every verified contribution is allocated separately to charity<br/>
+            • No additional 2% tax is charged
           </p>
           <p className="text-xs text-blue-600 mt-2">
-            Example: Create a 1,000,000 ETB private pool → Winner gets 1,000,000 → Your organization earns 100,000 → Platform fee is 20,000 → Total collected 1,120,000 ETB
+            Example: A 1,000,000 ETB advertised prize with 20% total commission requires 1,224,489 ETB before seat-rounding, including the separate 2% contribution-based charity allocation. Your creator/platform shares are set in the saved pool terms.
           </p>
         </div>
         {orgDetails && (
@@ -393,7 +393,7 @@ export default function OrganizationDashboard() {
         <Link href="/create-pool?type=private" className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-4 rounded-xl text-center hover:shadow-lg transition">
           <div className="text-2xl mb-1">➕</div>
           <p className="font-semibold text-sm">Create Private Pool</p>
-          <p className="text-xs opacity-80">Earn 10% commission</p>
+          <p className="text-xs opacity-80">Earn your configured creator share</p>
         </Link>
         <button onClick={() => setShowInviteModal(true)} className="bg-green-600 text-white p-4 rounded-xl text-center hover:shadow-lg transition">
           <div className="text-2xl mb-1">📧</div>
@@ -433,7 +433,7 @@ export default function OrganizationDashboard() {
           <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">💸</div>
           <p className="text-sm text-gray-500 font-medium">Commission Earned</p>
           <p className="text-xl font-bold text-purple-600 mt-1">{Math.floor(stats.commissionEarned).toLocaleString()} ETB</p>
-          <p className="text-xs text-gray-400">10% of collections</p>
+          <p className="text-xs text-gray-400">Saved creator share of pool commission</p>
         </div>
         <div className="bg-gradient-to-br from-blue-500 to-cyan-500 p-5 rounded-2xl shadow-sm text-center text-white">
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">🎯</div>
@@ -639,16 +639,16 @@ export default function OrganizationDashboard() {
           {/* Commission Breakdown - NEW */}
           <div className="bg-gradient-to-br from-green-50 to-teal-50 p-6 rounded-2xl shadow-sm border border-green-100">
             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <span>💰</span> Commission Breakdown (10%)
+              <span>💰</span> Pool Commission Breakdown
             </h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-600">Your Commission Rate:</span>
-                <span className="font-bold text-green-600">10%</span>
+                <span className="text-gray-600">Your saved creator share:</span>
+                <span className="font-bold text-green-600">Saved pool rate</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Platform Fee:</span>
-                <span className="font-bold text-blue-600">2%</span>
+                <span className="text-gray-600">Platform share:</span>
+                <span className="font-bold text-blue-600">Saved pool rate</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Winner Gets:</span>
@@ -657,12 +657,12 @@ export default function OrganizationDashboard() {
               <div className="border-t border-green-200 mt-2 pt-2">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Example (1M ETB pool):</span>
-                  <span className="font-bold">1,120,000 ETB total</span>
+                  <span className="font-bold">Prize + saved commission + charity</span>
                 </div>
                 <div className="flex justify-between text-xs text-gray-500 mt-1">
                   <span>Winner: 1,000,000</span>
-                  <span>You: 100,000</span>
-                  <span>Platform: 20,000</span>
+                  <span>Creator: saved share</span>
+                  <span>Platform: saved share</span>
                 </div>
               </div>
             </div>
@@ -792,7 +792,7 @@ export default function OrganizationDashboard() {
               </div>
 
               <div className="bg-green-50 p-3 rounded-lg text-sm">
-                <p className="font-semibold text-green-800">💰 Your 10% Commission:</p>
+                <p className="font-semibold text-green-800">💰 Your saved creator share:</p>
                 <p className="text-green-700 text-xs">On this {parseFloat(payoutAmount).toLocaleString()} ETB pool, your organization earns <strong>{Math.floor(parseFloat(payoutAmount) * 0.10).toLocaleString()} ETB</strong> commission.</p>
               </div>
 

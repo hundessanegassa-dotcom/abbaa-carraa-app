@@ -51,7 +51,7 @@ export default function AgentDashboard() {
         .maybeSingle();
       setAgentData(agent);
       
-      const agentFilter = agent ? { agent_id: agent.id } : { created_by: user.id };
+      const agentFilter = { created_by: user.id };
       const { data: pools } = await supabase
         .from('pools')
         .select('*')
@@ -64,12 +64,12 @@ export default function AgentDashboard() {
 
       const { data: commissions } = await supabase
         .from('commissions')
-        .select('amount, status, net_amount')
+        .select('commission_amount, status')
         .eq('user_id', user.id);
 
-      const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-      const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.net_amount || c.amount || 0), 0) || 0;
-      const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+      const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
+      const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
+      const totalCommission = commissions?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
 
       const { data: deliveries } = await supabase
         .from('pools')
@@ -139,14 +139,14 @@ export default function AgentDashboard() {
     );
   }
 
-  const charityAmount = stats.total_commission * 0.02;
+  const charityAmount = stats.total_raised * 0.02;
   const livesImpacted = Math.floor(charityAmount / 100);
   const commissionRate = 10;
 
   return (
     <DashboardLayout 
       title={`Welcome, Agent ${profile?.full_name?.split(' ')[0] || ''}! 🤝`} 
-      subtitle="Create pools, earn 10% commission, deliver prizes" 
+      subtitle="Manage referrals, track verified referral commission and pool activity" 
       icon="🤝" 
       bgGradient="from-yellow-600 to-orange-600" 
       user={user} 
@@ -179,7 +179,7 @@ export default function AgentDashboard() {
         <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white text-center">
           <p className="text-xs opacity-90">Charity Impact</p>
           <p className="text-2xl font-bold">💚 {livesImpacted}</p>
-          <p className="text-[10px] opacity-80">from {commissionRate}% commission</p>
+          <p className="text-[10px] opacity-80">2% of verified contributions</p>
         </div>
       </div>
 
@@ -190,11 +190,11 @@ export default function AgentDashboard() {
           <div>
             <h3 className="font-bold text-yellow-800 text-base">Your Agent Dashboard</h3>
             <p className="text-sm text-yellow-700 mt-1">
-              As an <strong>Agent</strong>, you can create prize pools and earn <strong>{commissionRate}% commission</strong> on every pool that completes successfully.
+              As an <strong>Agent</strong>, you can earn a separate <strong>{commissionRate}% referral commission</strong> on verified contributions attributed to your active referral, after the separate 2% charity allocation. If you create a pool, your creator share follows that pool's saved commission terms.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Create pools with your own prizes</div>
-              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Earn 10% commission on total collection</div>
+              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Earn the configured creator share on each pool</div>
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Deliver prizes to winners</div>
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Track your earnings and pending commissions</div>
             </div>
@@ -207,9 +207,9 @@ export default function AgentDashboard() {
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">💰</div>
           <h3 className="font-bold text-gray-800">How Commission Works</h3>
-          <p className="text-xs text-gray-600 mt-2">You earn <strong className="text-green-600">10%</strong> of target amount</p>
+          <p className="text-xs text-gray-600 mt-2">You earn the creator share configured for each pool</p>
           <p className="text-xs text-gray-500 mt-1">Example: 500,000 ETB pool</p>
-          <p className="text-lg font-bold text-yellow-600">= 50,000 ETB</p>
+          <p className="text-lg font-bold text-yellow-600">Depends on the pool's saved commission split</p>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">📋</div>
@@ -370,7 +370,7 @@ export default function AgentDashboard() {
       <div className="mt-6 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white">
         <div className="flex items-center gap-2 mb-2"><span className="text-2xl">💚</span><h3 className="font-bold">Making a Difference</h3></div>
         <p className="text-sm opacity-95">2% of your commissions support kidney & heart disease treatment in Ethiopia.</p>
-        {charityAmount > 0 && <p className="text-sm mt-2">Your contribution: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
+        {charityAmount > 0 && <p className="text-sm mt-2">Charity allocation: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
       </div>
     </DashboardLayout>
   );

@@ -61,7 +61,7 @@ export default function Terms() {
                     <tr className="border-b"><td className="py-2 font-semibold">"Pool"</td><td className="py-2">Any prize collection across all three programs</td></tr>
                     <tr className="border-b"><td className="py-2 font-semibold">"Contributor"</td><td className="py-2">A user who pays into any pool</td></tr>
                     <tr className="border-b"><td className="py-2 font-semibold">"Winner"</td><td className="py-2">The contributor randomly selected when a pool reaches its target</td></tr>
-                    <tr className="border-b"><td className="py-2 font-semibold">"Commission"</td><td className="py-2">10% of the total pool collection paid to agents/organizers</td></tr>
+                    <tr className="border-b"><td className="py-2 font-semibold">"Commission"</td><td className="py-2">The total commission rate configured for a pool, calculated on the advertised prize and added on top; the saved pool terms specify creator and platform shares.</td></tr>
                     <tr className="border-b"><td className="py-2 font-semibold">"Target Amount"</td><td className="py-2">The prize value that the winner receives</td></tr>
                     <tr className="border-b"><td className="py-2 font-semibold">"Cash Equivalent"</td><td className="py-2">The cash value of the prize if the physical prize is unavailable</td></tr>
                   </tbody>
@@ -162,7 +162,7 @@ export default function Terms() {
             <section>
               <h2 className="text-xl font-bold text-green-700 mb-3">8. Commissions (For Agents & Organizers)</h2>
               <h3 className="font-semibold mt-3">8.1 Who Earns?</h3>
-              <p>Agents and pool organizers earn <strong>10% commission</strong> on successful pools.</p>
+              <p>Pool creators earn the creator share recorded in the commission terms for each pool. Approved agents may earn 10% of verified contributions attributed to their referral after the separate 2% charity allocation and once the pool reaches its target; eligibility is governed by the Agent Agreement.</p>
               
               <h3 className="font-semibold mt-3">8.2 When Paid?</h3>
               <p>Within 7 days after the winner confirms receipt of their prize.</p>
@@ -177,7 +177,7 @@ export default function Terms() {
             {/* Section 9 - Charity */}
             <section>
               <h2 className="text-xl font-bold text-green-700 mb-3">9. Charity Contribution</h2>
-              <p><strong>2% of ALL platform income</strong> (from all three programs) goes to support kidney and heart disease patients in Ethiopia.</p>
+              <p>A separate <strong>2% of every verified participant contribution</strong> is allocated to support kidney and heart disease patients in Ethiopia. This charity allocation is separate from pool commission and is not an additional tax. The additional 2% tax deduction has been removed.</p>
               <div className="mt-2 p-3 bg-red-50 rounded-lg border-l-4 border-red-500">
                 <p className="text-sm font-semibold">❤️ Your Impact:</p>
                 <p className="text-sm">Every contribution to Merkato VIP, City VIP, or Regular Pools helps save lives through dialysis, medications, and surgeries.</p>

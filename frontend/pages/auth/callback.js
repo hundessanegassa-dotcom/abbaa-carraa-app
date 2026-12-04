@@ -24,9 +24,13 @@ export default function AuthCallback() {
       if (!response.ok) return null;
       const result = await response.json();
       const roles = result.roles || [];
-      const preferredRole = localStorage.getItem('abbaa_preferred_workspace');
-      const selected = (preferredRole && roles.find(item => item.role === preferredRole))
-        || roles.find(item => item.role === 'admin')
+      const preferredRole = localStorage.getItem('abbaa_preferred_workspace')
+        || localStorage.getItem('pendingRole')
+        || sessionStorage.getItem('pendingRole');
+      // Honor an explicit workspace choice. If none was selected, send active
+      // administrators to Admin by default instead of stranding them on Home.
+      const selected = roles.find(item => item.role === 'admin')
+        || (preferredRole && roles.find(item => item.role === preferredRole))
         || (roles.length === 1 ? roles[0] : null);
       return selected?.href || null;
     } catch (err) {

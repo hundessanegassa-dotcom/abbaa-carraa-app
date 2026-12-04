@@ -25,12 +25,12 @@ export default function ChatBot() {
 
   const knowledgeBase = {
     // General
-    "how to create a pool": "📦 To create a pool:\n1. Login to your account\n2. Click 'Create Pool' button\n3. Enter prize name, target amount, and entry fee\n4. Upload an image (optional)\n5. Set end date\n6. Click 'Create Prize Pool'\n\nNote: Admins get 20% commission, Agents/Orgs get 10% commission.",
-    "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal collected = Target + Commission (10-20%) + Platform fee (10%)",
+    "how to create a pool": "📦 To create a pool:\n1. Login to your account\n2. Click 'Create Pool' button\n3. Enter prize name, target amount, and entry fee\n4. Upload an image (optional)\n5. Set end date\n6. Click 'Create Prize Pool'\n\nPool commission is configured by the Super Admin and added on top of the advertised prize. Creator and platform shares are saved with each pool.",
+    "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal collected = advertised prize + configured pool commission, with a separate 2% of every participant contribution allocated to charity.",
     
     // Commission
-    "how does commission work": "💰 Referral commission (approved agents/influencers): the total commission stays 20% — it is NOT 30%. On verified contributions attributed to your referral link, you earn 10% and the platform keeps 10%. On non-referred contributions in an admin-created pool, the platform receives the full 20%. Example: two referred people contribute ETB 1,000 each = ETB 2,000 referred contributions; your commission is ETB 200 and the platform receives ETB 200. Commission becomes eligible after the pool reaches its target and the contributions are verified. Other creator/vendor/organization agreements follow their approved program terms.",
-    "commission": "💰 Approved referral commission: 10% to the agent/influencer + 10% to the platform from the existing 20% on verified referred contributions. It is not an extra 10%. On non-referred contributions in an admin-created pool, the platform receives 20%. Earnings become eligible after the pool reaches its target and contributions are verified.",
+    "how does commission work": "💰 Approved agents earn 10% of the verified referred contribution after the separate 2% charity allocation, once the pool reaches its target. Example: ETB 2,000 verified referred contributions → ETB 40 charity → ETB 1,960 eligible base → ETB 196 agent referral commission. Pool creator/platform commission is configured separately and saved with each pool.",
+    "commission": "💰 Approved agent referral commission is 10% of verified attributed contributions after the 2% charity allocation. It is calculated separately from the pool creator/platform split and becomes eligible after the pool reaches its target.",
     
     // Cash Policy
     "what is cash policy": "💵 Cash Equivalent Guarantee:\n\nIf you win a prize pool and the physical product is unavailable, you will receive the FULL cash equivalent of the target amount. Paid within 14 days of draw completion via Telebirr or bank transfer.",
@@ -38,19 +38,19 @@ export default function ChatBot() {
     "cash policy": "💵 Cash Equivalent Guarantee ensures winners always receive value - either the physical prize or cash.",
     
     // Become Agent
-    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools and earn 10% commission!",
-    "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. You'll earn 10% commission on pools you create.",
-    "agent": "🤝 Agents create prize pools and earn 10% commission. Apply through the 'Become an Agent' page.",
+    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools under the saved creator commission terms. Agent referral earnings are 10% of verified attributed contributions after the separate 2% charity allocation.",
+    "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. Your creator share follows the commission split saved for each pool. Agent referral commission is separate.",
+    "agent": "🤝 Approved agents can earn a separate 10% of verified contributions attributed to their referral. Pool creator shares follow the saved pool terms.",
     
     // Become Vendor
-    "how to become a vendor": "🏪 To become a Vendor:\n1. Click 'Become a Vendor' on the homepage\n2. Complete the registration form\n3. Submit your business license\n4. Wait for verification\n5. Once verified, list your products and earn 10% commission on sales!",
-    "become vendor": "🏪 Vendors list products for pool winners to purchase. Earn 10% commission on each sale. Apply through the 'Become a Vendor' page.",
-    "vendor": "🏪 Vendors earn 10% commission when pool winners purchase their products.",
+    "how to become a vendor": "🏪 To become a Vendor:\n1. Click 'Become a Vendor' on the homepage\n2. Complete the registration form\n3. Submit your business license\n4. Wait for verification\n5. Once verified, list your products and earn the creator share saved in each pool's commission terms!",
+    "become vendor": "🏪 Vendors list products as pool prizes. Any creator share follows the saved commission terms for each pool. Apply through the 'Become a Vendor' page.",
+    "vendor": "🏪 Vendor creator shares follow the commission terms saved for each pool.",
     
     // Become Organization
-    "how to become an organization": "🏢 To become an Organization:\n1. Click 'Become an Organization' on the homepage\n2. Fill out the organization registration\n3. Provide business documents\n4. Wait for verification\n5. Create private pools for your members and earn 10% commission!",
-    "become organization": "🏢 Organizations create private pools for their members. Earn 10% commission. Apply through the 'Become an Organization' page.",
-    "organization": "🏢 Organizations create private pools for members and earn 10% commission.",
+    "how to become an organization": "🏢 To become an Organization:\n1. Click 'Become an Organization' on the homepage\n2. Fill out the organization registration\n3. Provide business documents\n4. Wait for verification\n5. Create private pools for your members and earn the creator share saved in each pool's commission terms.",
+    "become organization": "🏢 Organization creator shares follow the commission terms saved for each pool. Apply through the 'Become an Organization' page.",
+    "organization": "🏢 Organizations create private pools for members; creator shares follow each pool's saved commission terms.",
     
     // Payment Methods
     "payment methods": "💳 Accepted Payment Methods:\n• Telebirr\n• CBE Birr\n• Bank Transfer\n• Cash at Agent Locations\n\nAll payments are secure and verified.",
@@ -58,10 +58,10 @@ export default function ChatBot() {
     "telebirr": "📱 Telebirr is accepted. Simply select Telebirr at checkout and follow the prompts.",
     
     // Charity
-    "2% charity": "💚 2% of every contribution supports kidney and heart disease patients in Ethiopia. Your participation helps save lives!",
-    "charity": "💚 We donate 2% of all platform income to support kidney and heart disease treatment. Every pool gives hope!",
-    "heart disease": "💚 2% of proceeds go to heart disease and kidney treatment. You're not just winning - you're helping save lives!",
-    "kidney": "💚 2% supports kidney disease treatment. Every contribution makes a difference!",
+    "2% charity": "💚 2% of every verified participant contribution supports kidney and heart disease patients in Ethiopia. It is separate from pool commission.",
+    "charity": "💚 We allocate 2% of every verified participant contribution to kidney and heart disease support. No additional 2% tax is deducted.",
+    "heart disease": "💚 2% of every verified participant contribution supports heart disease and kidney treatment.",
+    "kidney": "💚 2% of every verified participant contribution supports kidney disease treatment.",
     
     // How to Win
     "how to win": "🏆 To win:\n1. Find an active pool you want to join\n2. Pay the entry fee\n3. Get your seat/ticket\n4. Wait for the pool to reach target\n5. Winner is randomly selected by our verifiable system\n6. Winner announced and notified immediately!\n\nMore entries = higher chance to win!",

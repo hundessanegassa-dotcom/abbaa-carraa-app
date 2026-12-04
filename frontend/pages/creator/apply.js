@@ -74,6 +74,7 @@ export default function CreatorApplication() {
   });
 
   // Calculations
+  const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 10, platform: 10 });
   const [calculation, setCalculation] = useState({
     total_collection: 0,
     platform_fee: 0,
@@ -108,6 +109,13 @@ export default function CreatorApplication() {
         return;
       }
       setUser(user);
+      const accessResponse = await fetch('/api/pools/create', {
+        headers: { Authorization: 'Bearer ' + (await supabase.auth.getSession()).data.session?.access_token }
+      });
+      if (accessResponse.ok) {
+        const access = await accessResponse.json();
+        if (access.commissionRates) setCommissionRates(access.commissionRates);
+      }
 
       // Get profile
       const { data: profileData } = await supabase
@@ -161,16 +169,19 @@ export default function CreatorApplication() {
   // Calculate everything when form changes
   useEffect(() => {
     calculateFinancials();
-  }, [formData.prize_amount, formData.entry_fee, formData.total_seats]);
+  }, [formData.prize_amount, formData.entry_fee, formData.total_seats, commissionRates]);
 
   const calculateFinancials = () => {
     const totalCollection = formData.total_seats * formData.entry_fee;
-    const platformFee = totalCollection * 0.02;
-    const charity = totalCollection * 0.02;
+    const prize = Number(formData.prize_amount) || 0;
+    const grossCommission = Math.round(prize * (Number(commissionRates.total) || 0)) / 100;
+    const creatorEarnings = Math.round(prize * (Number(commissionRates.creator) || 0)) / 100;
+    const platformShare = Math.round((grossCommission - creatorEarnings) * 100) / 100;
+    const charity = Math.round(totalCollection * 0.02 * 100) / 100;
     const tax = 0;
-    const totalDeductions = platformFee + charity;
-    const remaining = totalCollection - totalDeductions;
-    const creatorEarnings = remaining - formData.prize_amount;
+    const totalDeductions = charity;
+    const remaining = Math.round((totalCollection - charity - prize - grossCommission) * 100) / 100;
+    const platformFee = platformShare;
 
     setCalculation({
       total_collection: totalCollection,
@@ -258,10 +269,10 @@ export default function CreatorApplication() {
         return;
       }
 
-      if (calculation.creator_earnings < 0) {
+      if (calculation.remaining < -0.01) {
         toast.error(language === 'am' 
           ? 'የእርስዎ ገቢ አሉታዊ ነው. እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ' 
-          : 'Your earnings are negative. Please increase seats or entry fee');
+          : 'Your earnings are negative. Projected collection is below the prize, commission and charity requirement. Increase seats or entry fee.');
         setSubmitting(false);
         return;
       }
@@ -617,25 +628,25 @@ export default function CreatorApplication() {
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</p>
+                    <p className="text-gray-500">{t('የመድረክ ድርሻ', 'Platform Share (' + commissionRates.platform + '% of prize)')}</p>
                     <p className="font-bold text-lg text-orange-600">
                       ETB {calculation.platform_fee.toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2%)')}</p>
+                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2% of total contributions)')}</p>
                     <p className="font-bold text-lg text-red-600">
                       ETB {calculation.charity.toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm col-span-2">
-                    <p className="text-gray-500">{t('የእርስዎ ገቢ', 'Your Earnings')}</p>
+                    <p className="text-gray-500">{t('የእርስዎ ድርሻ', 'Creator Share (' + commissionRates.creator + '% of prize)')}</p>
                     <p className={`font-bold text-lg ${calculation.creator_earnings >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       ETB {calculation.creator_earnings.toLocaleString()}
                     </p>
-                    {calculation.creator_earnings < 0 && (
+                    {calculation.remaining < -0.01 && (
                       <p className="text-xs text-red-500 mt-1">
-                        ⚠️ {t('እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ', 'Please increase seats or entry fee')}
+                        ⚠️ {t('እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ', 'Projected collection is below the required amount. Increase seats or entry fee.')}
                       </p>
                     )}
                   </div>
@@ -776,8 +787,8 @@ export default function CreatorApplication() {
                     </label>
                     <p className="text-xs text-gray-500">
                       {t(
-                        '2% የመድረክ ክፍያ እና 2% የበጎ አድራጎት ክፍያ ብቻ ይቀነሳል፤ ተጨማሪ 2% ግብር አይቀነስም',
-                        '2% platform fee and 2% charity contribution only; no additional 2% tax is deducted'
+                        'የፑል ኮሚሽን ከሽልማቱ በላይ ይጨመራል፤ 2% የበጎ አድራጎት ድርሻ ከተሳታፊዎች ክፍያ ይሰላል፤ ተጨማሪ 2% ግብር አይቀነስም',
+                        'The configured pool commission is added on top of the advertised prize. A separate 2% of total verified participant contributions is allocated to charity; no additional 2% tax is deducted.'
                       )}
                     </p>
                   </div>
@@ -787,7 +798,7 @@ export default function CreatorApplication() {
               {/* ===== SUBMIT ===== */}
               <button
                 type="submit"
-                disabled={submitting || calculation.creator_earnings < 0}
+                disabled={submitting || calculation.remaining < -0.01}
                 className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white py-4 rounded-xl font-bold text-lg transition transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? (

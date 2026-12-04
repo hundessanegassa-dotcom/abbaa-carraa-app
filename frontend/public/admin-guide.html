@@ -418,8 +418,8 @@
                     <tbody>
                         <tr><td>Total Volume</td><td>Total contributions received</td><td>Sum of all completed contributions</td></tr>
                         <tr><td>Commission Paid</td><td>Commissions already paid out</td><td>Sum of paid commissions</td></tr>
-                        <tr><td>Platform Revenue</td><td>Platform earnings (10%)</td><td>Total Volume × 0.10</td></tr>
-                        <tr><td>Charity Fund</td><td>Donation pool (2%)</td><td>Total Volume × 0.02</td></tr>
+                        <tr><td>Platform Revenue</td><td>Sum of platform commission ledger and shop fee ledger</td><td>Actual recorded platform shares and shop fees</td></tr>
+                        <tr><td>Charity Fund</td><td>2% of verified participant contributions</td><td>Sum of recorded charity transactions</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -443,15 +443,15 @@
                 </div>
                 <div class="card">
                     <h4><span class="badge badge-agent">Agent</span></h4>
-                    <p>Can create pools, earn 10% commission. Can recruit users.</p>
+                    <p>Can earn 10% of verified contributions attributed to an approved referral link after the pool reaches its target. Creator shares follow saved pool terms.</p>
                 </div>
                 <div class="card">
                     <h4><span class="badge badge-vendor">Vendor</span></h4>
-                    <p>Lists products, creates pools, earns 10% commission on sales.</p>
+                    <p>Lists products as prizes. Any creator share follows the commission split saved for each pool.</p>
                 </div>
                 <div class="card">
                     <h4><span class="badge badge-org">Organization</span></h4>
-                    <p>Creates private pools for members, earns 10% commission.</p>
+                    <p>Creates private pools for members; creator share follows each pool's saved commission terms.</p>
                 </div>
                 <div class="card">
                     <h4><span class="badge badge-admin">Admin</span></h4>
@@ -614,10 +614,10 @@
                 <table>
                     <thead><tr><th>Role</th><th>Commission Rate</th><th>Platform Fee</th><th>Example (1M ETB Pool)</th></tr></thead>
                     <tbody>
-                        <tr><td>Admin (Personal)</td><td>20%</td><td>0%</td><td>Winner: 1,000,000 | Admin: 200,000 | Total: 1,200,000</td></tr>
-                        <tr><td>Agent</td><td>10%</td><td>10%</td><td>Winner: 1,000,000 | Agent: 100,000 | Platform: 100,000</td></tr>
-                        <tr><td>Organization</td><td>10%</td><td>10%</td><td>Winner: 1,000,000 | Org: 100,000 | Platform: 100,000</td></tr>
-                        <tr><td>Vendor</td><td>10%</td><td>10%</td><td>Winner: 1,000,000 | Vendor: 100,000 | Platform: 100,000</td></tr>
+                        <tr><td>Admin-created pool</td><td>Super Admin configured</td><td>Full platform share</td><td>Winner receives advertised prize; commission is added on top</td></tr>
+                        <tr><td>Agent-created pool</td><td>Saved pool split</td><td>Saved pool split</td><td>Approved agent referral: 10% of verified attributed contributions</td></tr>
+                        <tr><td>Organization</td><td>Saved pool split</td><td>Saved pool split</td><td>Creator and platform shares follow the saved pool terms</td></tr>
+                        <tr><td>Vendor</td><td>Saved pool split</td><td>Saved pool split</td><td>Creator and platform shares follow the saved pool terms</td></tr>
                     </tbody>
                 </table>
             </div>

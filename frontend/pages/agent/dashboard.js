@@ -320,7 +320,7 @@ export default function AgentDashboard() {
   return (
     <DashboardLayout 
       title="Agent Dashboard" 
-      subtitle={`Earn 10% commission - ${getProgramLabel(agentDetails?.program_type)}`}
+      subtitle={`Earn 10% of verified referred contributions after charity - ${getProgramLabel(agentDetails?.program_type)}`}
       icon="🤝"
       bgGradient="from-yellow-500 to-orange-500"
       user={user}
@@ -355,7 +355,7 @@ export default function AgentDashboard() {
             <span className="text-3xl">💰</span>
             <div>
               <p className="font-bold text-green-800">Commission Structure</p>
-              <p className="text-sm text-green-700">You earn <strong>10% commission</strong> on every successful contribution from customers you bring!</p>
+              <p className="text-sm text-green-700">You earn <strong>10% of eligible verified referred contributions after the separate 2% charity allocation</strong>, once the pool reaches its target.</p>
               <p className="text-xs text-green-600 mt-1">Example: Customer contributes 10,000 ETB → You earn 1,000 ETB</p>
             </div>
           </div>

@@ -163,7 +163,7 @@ alter table public.shop_tickets
   add column if not exists base_amount numeric,
   add column if not exists commission_amount numeric not null default 0;
 
--- The 2% platform fee is calculated on the shop's verified collection cycle.
+-- Independent shops pay a 5% platform fee on the verified collection cycle after the ETB 100,000 threshold.
 create or replace function public.record_shop_collection_and_platform_fee()
 returns trigger
 language plpgsql

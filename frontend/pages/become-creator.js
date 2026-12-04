@@ -236,7 +236,7 @@ export default function BecomeCreator() {
             <div className="space-y-3 text-sm">
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
                 <span className="text-gray-600">{t('ጠቅላላ መቀመጫዎች', 'Total Seats')}</span>
-                <span className="font-bold text-gray-800">2,000</span>
+                <span className="font-bold text-gray-800" >1,225</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
                 <span className="text-gray-600">{t('የመግቢያ ክፍያ', 'Entry Fee')}</span>
@@ -244,27 +244,27 @@ export default function BecomeCreator() {
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
                 <span className="text-gray-600">{t('ጠቅላላ ስብስብ', 'Total Collection')}</span>
-                <span className="font-bold text-green-600">ETB 200,000</span>
+                <span className="font-bold text-green-600">ETB 122,500</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
-                <span className="text-gray-600">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</span>
-                <span className="font-bold text-orange-600">ETB 4,000</span>
+                <span className="text-gray-600">{t('የመድረክ ክፍያ (2%)', 'Platform Share (10% of prize)')}</span>
+                <span className="font-bold text-orange-600">ETB 10,000</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
-                <span className="text-gray-600">{t('ለበጎ አድራጎት (2%)', 'Charity (2%)')}</span>
-                <span className="font-bold text-red-600">ETB 4,000</span>
+                <span className="text-gray-600">{t('ለበጎ አድራጎት (2%)', 'Charity (2% of contributions)')}</span>
+                <span className="font-bold text-red-600">ETB 2,450</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-green-200">
                 <span className="text-gray-600">{t('የአሸናፊ ሽልማት', 'Winner Prize')}</span>
                 <span className="font-bold text-blue-600">ETB 100,000</span>
               </div>
               <div className="flex justify-between items-center pt-2">
-                <span className="font-bold text-gray-800">{t('የፈጣሪ ገቢ', 'Creator Earnings')}</span>
-                <span className="font-bold text-green-700 text-lg">ETB 92,000</span>
+                <span className="font-bold text-gray-800">{t('የፈጣሪ ገቢ', 'Creator Share (10% of prize)')}</span>
+                <span className="font-bold text-green-700 text-lg">ETB 10,000</span>
               </div>
             </div>
             <div className="mt-4 p-3 bg-green-100 rounded-lg text-center text-sm text-green-800">
-              💡 {t('ፈጣሪው ከጠቅላላ ስብስብ ከተቀነሱ ክፍያዎች በኋላ የቀረውን ያገኛል', 'Creator gets everything remaining after all deductions')}
+              💡 {t('ፈጣሪው ከጠቅላላ ስብስብ ከተቀነሱ ክፍያዎች በኋላ የቀረውን ያገኛል', 'Default example only: 20% pool commission is split 10% to creator and 10% to platform; 2% of total contributions is charity. Super Admin may change pool rates.')}
             </div>
           </div>
         </div>

@@ -715,7 +715,7 @@ export default function Home() {
                 </Link>
               </div>
               <p className="text-[8px] md:text-[10px] text-gray-400 mt-2">
-                {t('✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support', '✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support')}
+                {t('✓ No upfront fees ✓ Earn the creator share saved in each pool ✓ Referral earnings on verified attributed contributions', '✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support')}
               </p>
             </div>
           </div>
@@ -725,7 +725,7 @@ export default function Home() {
             <div className="flex items-center gap-2 md:gap-3">
               <span className="text-2xl md:text-3xl">💚</span>
               <div>
-                <p className="font-bold text-sm md:text-base text-red-800">{t('2% for Health', '2% for Health')}</p>
+                <p className="font-bold text-sm md:text-base text-red-800">{t('2% of Commission for Health', '2% for Health')}</p>
                 <p className="text-[10px] md:text-xs text-red-700">{t('Supporting kidney & heart disease patients', 'Supporting kidney & heart disease patients')}</p>
               </div>
             </div>
@@ -903,7 +903,7 @@ export default function Home() {
             </p>
             <div className="mt-6 inline-flex items-center gap-2 bg-green-50 border border-green-200 px-5 py-2.5 rounded-full shadow-sm">
               <span className="text-green-600 text-xl">💚</span>
-              <span className="text-green-800 text-xs sm:text-sm font-semibold">{t('2% supports kidney & heart disease treatment across Ethiopia', '2% supports kidney & heart disease treatment across Ethiopia')}</span>
+              <span className="text-green-800 text-xs sm:text-sm font-semibold">{t('2% of every contribution supports kidney & heart disease treatment across Ethiopia', '2% of every contribution supports kidney & heart disease treatment across Ethiopia')}</span>
             </div>
             <div className="flex flex-wrap justify-center gap-3 mt-10">
               <button onClick={() => scrollToSection('program-groups')} className="bg-gradient-to-r from-green-600 to-teal-600 text-white px-8 py-3.5 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition duration-200 transform inline-flex items-center gap-2 text-sm sm:text-base">
@@ -1094,7 +1094,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Agents', 'Verified Agents')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Merkato VIP, City VIP & Regular Pools', 'Merkato VIP, City VIP & Regular Pools')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.', 'Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.')}
+                  {t('Share your unique referral link to promote eligible programs. Earn 10% of verified contributions attributed to your referral after the separate 2% charity allocation and once the pool reaches its target. Pool creator/platform commission is configured separately.', 'Share your unique referral link to promote eligible programs. Earn 10% of verified contributions attributed to your referral after the separate 2% charity allocation and once the pool reaches its target. Pool creator/platform commission is configured separately.')}
                 </p>
                 <button onClick={() => handleRoleSelection('agent')} className="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Agent', 'Register Agent')}

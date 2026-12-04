@@ -187,7 +187,7 @@ export default function About() {
           <div className="bg-white rounded-lg shadow-md p-6 md:p-8">
             <div className="text-center mb-6">
               <div className="inline-block bg-red-100 rounded-full px-4 py-2 mb-4">
-                <span className="text-red-600 font-bold">2% of ALL platform income</span>
+                <span className="text-red-600 font-bold">2% of every contribution</span>
               </div>
               <p className="text-xl font-semibold text-gray-800">
                 Supporting Ethiopians fighting <span className="text-red-600">kidney & heart disease</span>
@@ -195,8 +195,7 @@ export default function About() {
             </div>
             
             <p className="text-gray-700 mb-4 leading-relaxed">
-              Every contribution to <strong>Merkato VIP, City VIP, or Regular Pools</strong> helps save lives. 
-              2% of all platform income goes directly to patients fighting kidney and heart disease in Ethiopia.
+              2% of every verified participant contribution is allocated to support patients fighting kidney and heart disease in Ethiopia. This charity allocation is separate from pool commission. No additional 2% tax is deducted.
             </p>
             
             <div className="bg-red-50 border-l-4 border-red-500 p-4 my-6">

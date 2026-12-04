@@ -84,11 +84,15 @@ export default function VendorDashboard() {
 
   async function loadVendorData(userId) {
     try {
-      // Get products
+      // Product ownership is keyed by the vendor record, while pools use created_by.
+      const { data: vendorRecord, error: vendorRecordError } = await supabase
+        .from('vendors').select('id').eq('user_id', userId).maybeSingle();
+      if (vendorRecordError) throw vendorRecordError;
+      const vendorId = vendorRecord?.id;
       const { data: productsData, error: productsError } = await supabase
         .from('products')
         .select('*')
-        .eq('vendor_id', userId)
+        .eq('vendor_id', vendorId || '00000000-0000-0000-0000-000000000000')
         .order('created_at', { ascending: false });
 
       if (productsError) throw productsError;
@@ -100,7 +104,7 @@ export default function VendorDashboard() {
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
         .select('*')
-        .eq('vendor_id', userId)
+        .eq('created_by', userId)
         .order('created_at', { ascending: false });
 
       if (poolsError) throw poolsError;
@@ -134,19 +138,11 @@ export default function VendorDashboard() {
       const ordersCount = ordersData?.length || 0;
       const avgOrder = ordersCount > 0 ? totalSales / ordersCount : 0;
       
-      // Commission: 10% of total pool collections
-      const totalCommission = totalSales * 0.10;
+      // Creator/platform commission amounts are snapshotted on each pool at creation.
+      const totalCommission = poolsData?.reduce((sum, pool) => sum + Number(pool.creator_commission_amount || 0), 0) || 0;
       // Get paid commissions
-      const { data: commissions } = await supabase
-        .from('commissions')
-        .select('amount, status')
-        .eq('vendor_id', userId);
-      
-      const paidCommission = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.amount, 0) || 0;
-      const pendingCommission = totalCommission - paidCommission;
-      const platformFee = totalSales * 0.02;
+      const platformFee = poolsData?.reduce((sum, pool) => sum + Number(pool.platform_commission_amount || 0), 0) || 0;
       const charityContribution = totalSales * 0.02;
-      
       const { data: withdrawals } = await supabase
         .from('withdrawal_requests')
         .select('*')
@@ -156,6 +152,9 @@ export default function VendorDashboard() {
         .limit(10);
       
       setWithdrawalHistory(withdrawals || []);
+      const paidCommission = withdrawals?.filter(row => row.status === 'completed')
+        .reduce((sum, row) => sum + Number(row.amount || 0), 0) || 0;
+      const pendingCommission = Math.max(0, totalCommission - paidCommission);
       
       setStats({
         totalSales,
@@ -192,7 +191,7 @@ export default function VendorDashboard() {
           product:products(name),
           buyer:profiles!buyer_id(full_name)
         `)
-        .eq('vendor_id', userId)
+        .eq('vendor_id', (await supabase.from('vendors').select('id').eq('user_id', userId).maybeSingle()).data?.id || '00000000-0000-0000-0000-000000000000')
         .in('status', ['pending', 'processing', 'shipped'])
         .order('created_at', { ascending: false });
       
@@ -285,7 +284,7 @@ export default function VendorDashboard() {
   return (
     <DashboardLayout 
       title="Vendor Dashboard" 
-      subtitle="Create pools, manage products, and earn 10% commission on pool completions"
+      subtitle="Manage products and track the creator share saved in each pool's commission terms"
       icon="🏪"
       bgGradient="from-purple-600 to-pink-600"
       user={user}
@@ -297,7 +296,7 @@ export default function VendorDashboard() {
       <div className="bg-gradient-to-r from-purple-50 to-pink-50 border-l-4 border-purple-500 rounded-xl p-5 mb-8">
         <h3 className="font-bold text-purple-800 text-lg mb-2">✨ Your Role: Vendor/Pool Creator</h3>
         <p className="text-purple-700 text-sm leading-relaxed">
-          As a Vendor, you create prize pools for participants to join. When a pool is finalized, you earn <strong>10% commission</strong> on the total pool collection.
+          As a Vendor, you can create prize pools for participants to join. Your creator share is the amount saved in each pool's commission terms, calculated from the advertised prize.
         </p>
         <div className="mt-3 bg-white/50 rounded-lg p-3 text-sm">
           <p className="font-semibold text-purple-800">🏪 How It Works:</p>
@@ -305,13 +304,13 @@ export default function VendorDashboard() {
             <li>You create a <strong>prize pool</strong> with a specific prize</li>
             <li>Participants <strong>buy seats</strong> in your pool</li>
             <li>When the pool is <strong>fully funded</strong>, a winner is selected</li>
-            <li>You earn <strong>10% commission</strong> on the total collection</li>
+            <li>Your creator share follows the saved commission split for each pool</li>
             <li>The <strong>winner receives the prize</strong> (cash or material)</li>
             <li>Non-winners receive <strong>discount codes</strong> for future purchases</li>
           </ul>
         </div>
         <div className="mt-3 bg-green-50 rounded-lg p-2 text-center text-xs text-green-700">
-          💡 Example: You create a pool with 1,000 seats at 100 ETB each = 100,000 ETB total. You earn 10,000 ETB commission when the pool completes!
+          💡 Example: A 1,000,000 ETB advertised prize at the default 20% total commission has a 10% creator share (ETB 100,000) and 10% platform share (ETB 100,000). Charity is separate at 2% of verified participant contributions.
         </div>
         {vendorDetails && vendorDetails.verified && (
           <div className="mt-3 inline-flex items-center gap-2 bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs">
@@ -370,7 +369,7 @@ export default function VendorDashboard() {
           <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 text-lg">💸</div>
           <p className="text-xs font-medium opacity-90">Your Commission</p>
           <p className="text-xl font-bold mt-1">{stats.totalCommission.toLocaleString()} ETB</p>
-          <p className="text-xs opacity-75">10% of collections</p>
+          <p className="text-xs opacity-75">Saved creator share of pool commission</p>
         </div>
       </div>
 
@@ -522,7 +521,7 @@ export default function VendorDashboard() {
           {/* Commission Summary */}
           <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl shadow-sm border border-green-100">
             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <span>💰</span> Commission Summary (10%)
+              <span>💰</span> Pool Commission Summary
             </h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between py-2 border-b border-green-100">
@@ -530,11 +529,11 @@ export default function VendorDashboard() {
                 <span className="font-bold">{stats.totalSales.toLocaleString()} ETB</span>
               </div>
               <div className="flex justify-between py-2 border-b border-green-100">
-                <span className="text-gray-600">Your Commission (10%)</span>
+                <span className="text-gray-600">Your Creator Share (saved pool terms)</span>
                 <span className="font-bold text-purple-600">{stats.totalCommission.toLocaleString()} ETB</span>
               </div>
               <div className="flex justify-between py-2 border-b border-green-100">
-                <span className="text-gray-600">Platform Fee (2%)</span>
+                <span className="text-gray-600">Platform Share (saved pool terms)</span>
                 <span className="font-bold text-blue-600">{stats.platformFee.toLocaleString()} ETB</span>
               </div>
               <div className="flex justify-between py-2">
@@ -542,7 +541,7 @@ export default function VendorDashboard() {
                 <span className="font-bold text-orange-600">{stats.pendingCommission.toLocaleString()} ETB</span>
               </div>
               <div className="flex justify-between py-2 border-t border-green-200 mt-1 pt-2">
-                <span className="text-gray-600">💚 Charity (2%)</span>
+                <span className="text-gray-600">💚 Charity (2% of verified contributions)</span>
                 <span className="font-bold text-pink-600">{stats.charityContribution.toLocaleString()} ETB</span>
               </div>
             </div>

@@ -145,7 +145,7 @@ create table if not exists public.shop_fee_ledger (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid not null references public.shops(id) on delete cascade,
   fee_amount numeric not null check (fee_amount >= 0),
-  fee_rate numeric not null default 2,
+  fee_rate numeric not null default 5,
   fee_threshold numeric not null,
   collection_amount numeric not null,
   status text not null default 'due' check (status in ('due','pending','paid','rejected')),
@@ -734,7 +734,7 @@ begin
 end;
 $function$;
 
--- Count each successfully verified contribution once toward the shop's 2% platform fee threshold.
+-- Count each successfully verified contribution once toward the shop's 5% platform fee threshold after the ETB 100,000 collection threshold.
 -- Replace the earlier draw-migration trigger so a verified ticket is counted exactly once.
 drop trigger if exists record_shop_collection_and_platform_fee_trigger on public.shop_tickets;
 drop trigger if exists shop_tickets_record_collection_fee on public.shop_tickets;
