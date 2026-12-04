@@ -123,6 +123,14 @@ export default function AdminDashboard() {
   const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
   const [newAnnouncement, setNewAnnouncement] = useState({ title: '', message: '', target_audience: 'all' });
   
+  const [commissionPrograms, setCommissionPrograms] = useState({
+    regular: { total: 20, creator: 10, platform: 10 },
+    merkato_vip: { total: 20, creator: 0, platform: 20 },
+    city_vip: { total: 20, creator: 0, platform: 20 }
+  });
+  const [commissionSettingsLoading, setCommissionSettingsLoading] = useState(false);
+  const [commissionSettingsSaving, setCommissionSettingsSaving] = useState(false);
+
   // Pool creation modal
   const [showPoolModal, setShowPoolModal] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -405,6 +413,63 @@ export default function AdminDashboard() {
       loadNotifications();
     } catch (error) { 
       console.error('Error marking notification read:', error); 
+    }
+  }
+
+  async function loadCommissionSettings() {
+    setCommissionSettingsLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again.');
+      const response = await fetch('/api/admin/commission-settings', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        cache: 'no-store'
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to load commission settings');
+      setCommissionPrograms(result.programs);
+    } catch (error) {
+      console.error('Commission settings load failed:', error);
+      toast.error(error.message || 'Unable to load commission settings');
+    } finally {
+      setCommissionSettingsLoading(false);
+    }
+  }
+
+  function updateCommissionSetting(program, field, value) {
+    setCommissionPrograms(current => {
+      const next = { ...current, [program]: { ...current[program] } };
+      const numeric = value === '' ? 0 : Number(value);
+      if (!Number.isFinite(numeric)) return current;
+      if (field === 'total') {
+        next[program].total = Math.max(0, Math.min(100, numeric));
+        next[program].creator = Math.min(next[program].creator, next[program].total);
+      } else {
+        next[program].creator = Math.max(0, Math.min(next[program].total, numeric));
+      }
+      next[program].platform = Math.round((next[program].total - next[program].creator) * 100) / 100;
+      return next;
+    });
+  }
+
+  async function saveCommissionSettings() {
+    setCommissionSettingsSaving(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again.');
+      const response = await fetch('/api/admin/commission-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ programs: commissionPrograms })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Unable to save commission settings');
+      setCommissionPrograms(result.programs);
+      toast.success('Commission settings saved. New pools will use these rates.');
+    } catch (error) {
+      toast.error(error.message || 'Unable to save commission settings');
+    } finally {
+      setCommissionSettingsSaving(false);
     }
   }
 
@@ -2840,17 +2905,59 @@ export default function AdminDashboard() {
 
         {/* Settings Tab */}
         {activeTab === 'settings' && (
-          <div className="bg-white rounded-xl shadow-md p-6">
-            <h2 className="font-bold text-xl mb-4">⚙️ Platform Settings</h2>
-            <button onClick={() => setShowAnnouncementModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg">📢 Create Announcement</button>
-            <div className="mt-6 pt-6 border-t">
-              <Link href="/admin/analytics" className="text-blue-600 hover:underline">📊 View Full Analytics →</Link>
-            </div>
-            <div className="mt-4">
-              <Link href="/admin/logs" className="text-blue-600 hover:underline">📜 View System Logs →</Link>
+          <div className="space-y-6">
+            <section className="bg-white rounded-xl shadow-md p-6">
+              <div className="flex flex-wrap justify-between items-start gap-3 mb-2">
+                <div>
+                  <h2 className="font-bold text-xl">💰 Program Commission Settings</h2>
+                  <p className="text-sm text-gray-600 mt-1">Set the total commission added on top of each advertised prize. Creator and platform shares are configurable separately.</p>
+                </div>
+                <button onClick={loadCommissionSettings} disabled={commissionSettingsLoading} className="text-sm text-blue-700 underline disabled:opacity-50">Refresh settings</button>
+              </div>
+              {commissionSettingsLoading ? <p className="text-sm text-gray-500 py-4">Loading commission settings…</p> : (
+                <div className="space-y-4 mt-5">
+                  {[
+                    ['regular', 'Regular Pools'],
+                    ['merkato_vip', 'Merkato VIP'],
+                    ['city_vip', 'City VIP']
+                  ].map(([key, label]) => (
+                    <div key={key} className="rounded-xl border border-gray-200 p-4">
+                      <h3 className="font-semibold text-gray-900 mb-3">{label}</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label className="text-sm text-gray-600">Total commission (%)
+                          <input type="number" min="0" max="100" step="0.01" value={commissionPrograms[key].total} onChange={e => updateCommissionSetting(key, 'total', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
+                        </label>
+                        <label className="text-sm text-gray-600">Creator share (%)
+                          <input type="number" min="0" max={commissionPrograms[key].total} step="0.01" value={commissionPrograms[key].creator} onChange={e => updateCommissionSetting(key, 'creator', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
+                        </label>
+                        <div className="text-sm text-gray-600">Platform share (%)
+                          <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">{commissionPrograms[key].platform.toFixed(2)}%</div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-2">Creator share + platform share always equals total commission. Admin-created pools allocate the full commission to the platform.</p>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <p className="text-xs text-gray-500">Changes apply only to newly created pools. Existing pool terms and ledger records remain unchanged.</p>
+                    <button onClick={saveCommissionSettings} disabled={commissionSettingsSaving} className="bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold px-6 py-3 rounded-lg">
+                      {commissionSettingsSaving ? 'Saving…' : 'Save Commission Settings'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+            <div className="bg-white rounded-xl shadow-md p-6">
+              <h2 className="font-bold text-xl mb-4">⚙️ Platform Settings</h2>
+              <button onClick={() => setShowAnnouncementModal(true)} className="bg-blue-600 text-white px-6 py-2 rounded-lg">📢 Create Announcement</button>
+              <div className="mt-6 pt-6 border-t">
+                <Link href="/admin/analytics" className="text-blue-600 hover:underline">📊 View Full Analytics →</Link>
+              </div>
+              <div className="mt-4">
+                <Link href="/admin/logs" className="text-blue-600 hover:underline">📜 View System Logs →</Link>
+              </div>
             </div>
           </div>
-        )}
+        )}}
       </div>
 
       {/* Seat View Modal */}
