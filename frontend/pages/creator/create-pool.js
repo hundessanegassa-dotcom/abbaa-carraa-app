@@ -14,6 +14,7 @@ export default function CreatePool() {
     const [user, setUser] = useState(null);
     const [profile, setProfile] = useState(null);
     const [creator, setCreator] = useState(null);
+    const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 10, platform: 10 });
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [formData, setFormData] = useState({
@@ -56,6 +57,16 @@ export default function CreatePool() {
                 return;
             }
             setUser(user);
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.access_token) {
+                const accessResponse = await fetch('/api/pools/create', {
+                    headers: { Authorization: 'Bearer ' + session.access_token }
+                });
+                if (accessResponse.ok) {
+                    const access = await accessResponse.json();
+                    if (access.commissionRates) setCommissionRates(access.commissionRates);
+                }
+            }
 
             // Check if user is a creator
             const { data: creatorData, error: creatorError } = await supabase
@@ -71,6 +82,11 @@ export default function CreatePool() {
             if (!creatorData) {
                 toast.error('Please register as a creator first');
                 router.push('/creator/apply');
+                return;
+            }
+            if (!['approved', 'verified'].includes(String(creatorData.verification_status || '').toLowerCase())) {
+                toast.error('Your creator account must be approved before creating a pool');
+                router.push('/creator/pending');
                 return;
             }
 
@@ -144,28 +160,72 @@ export default function CreatePool() {
                 }
             }
 
-            // Create pool
+            // Snapshot the Super Admin's saved commission split on this pool.
+            // Charity is separate: 2% of the actual verified participant contributions.
+            const prize = Number(formData.target_amount);
+            const entryFee = Number(formData.entry_fee);
+            const totalRate = Number(commissionRates.total);
+            const creatorRate = Number(commissionRates.creator);
+            const platformRate = Number(commissionRates.platform);
+            if (![prize, entryFee, totalRate, creatorRate, platformRate].every(Number.isFinite)
+                || prize <= 0 || entryFee <= 0 || totalRate < 0 || totalRate > 100
+                || creatorRate < 0 || platformRate < 0
+                || Math.abs(creatorRate + platformRate - totalRate) > 0.001) {
+                throw new Error('The saved pool commission settings or pool amounts are invalid.');
+            }
+            const grossCommission = Math.round(prize * totalRate) / 100;
+            const requiredCollection = Math.round(((prize + grossCommission) / 0.98) * 100) / 100;
+            const totalSeats = Math.ceil(requiredCollection / entryFee);
+            const plannedCollection = Math.round(totalSeats * entryFee * 100) / 100;
+            const charityAmount = Math.round(plannedCollection * 0.02 * 100) / 100;
+            const creatorCommission = Math.round(prize * creatorRate) / 100;
+            const platformCommission = Math.round((grossCommission - creatorCommission) * 100) / 100;
+            const fulfillmentDate = String(formData.draw_date || formData.end_date || '').slice(0, 10);
+            if (!fulfillmentDate || fulfillmentDate < new Date().toISOString().slice(0, 10)) {
+                throw new Error('Choose a future prize fulfillment date.');
+            }
+            if (!imageUrl) {
+                throw new Error('Upload a prize image before submitting your pool.');
+            }
             const poolData = {
-                creator_id: creator.id,
-                is_community_pool: true,
+                name: formData.prize_name,
                 prize_name: formData.prize_name,
+                prize_description: formData.description || formData.prize_name,
                 description: formData.description,
-                target_amount: parseFloat(formData.target_amount),
-                entry_fee: parseFloat(formData.entry_fee),
-                prize_image: imageUrl,
+                target_amount: prize,
+                required_collection: requiredCollection,
+                gross_commission_amount: grossCommission,
+                creator_commission_rate: creatorRate,
+                platform_commission_rate: platformRate,
+                creator_commission_amount: creatorCommission,
+                platform_commission_amount: platformCommission,
+                charity_amount: charityAmount,
+                net_commission_amount: grossCommission,
+                cash_equivalent_value: prize,
+                prize_fulfillment_date: fulfillmentDate,
+                contribution_amount: entryFee,
+                entry_fee: entryFee,
+                total_seats: totalSeats,
+                number_of_winners: 1,
+                prize_structure: [{
+                    prize_amount: prize,
+                    cash_equivalent_value: prize,
+                    prize_description: formData.description || formData.prize_name
+                }],
+                image_url: imageUrl,
+                banner_url: imageUrl,
                 category: formData.category,
-                status: 'active',
+                status: 'pending',
                 lifecycle_status: 'pending_approval',
-                is_approved: false,
+                is_featured: false,
+                current_amount: 0,
+                created_by: user.id,
+                admin_commission_rate: totalRate,
                 start_date: formData.start_date || new Date().toISOString(),
                 end_date: formData.end_date,
-                draw_date: formData.draw_date,
-                platform_fee_percentage: 2,
-                total_collected: 0,
-                current_participants: 0,
-                custom_bank_name: formData.custom_bank_name,
-                custom_bank_account: formData.custom_bank_account,
-                custom_telebirr_number: formData.custom_telebirr_number
+                bank_name: formData.custom_bank_name || creatorData.bank_name || null,
+                bank_account: formData.custom_bank_account || creatorData.bank_account_number || null,
+                telebirr_account: formData.custom_telebirr_number || creatorData.telebirr_number || null
             };
 
             const { data: pool, error: poolError } = await supabase
