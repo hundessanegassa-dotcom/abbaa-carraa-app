@@ -14,6 +14,27 @@ export default function AuthCallback() {
   const [processingComplete, setProcessingComplete] = useState(false);
   const callbackStarted = useRef(false);
 
+  const getPreferredWorkspaceUrl = async (session) => {
+    if (!session?.access_token) return null;
+    try {
+      const response = await fetch('/api/workspaces', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        cache: 'no-store'
+      });
+      if (!response.ok) return null;
+      const result = await response.json();
+      const roles = result.roles || [];
+      const preferredRole = localStorage.getItem('abbaa_preferred_workspace');
+      const selected = (preferredRole && roles.find(item => item.role === preferredRole))
+        || roles.find(item => item.role === 'admin')
+        || (roles.length === 1 ? roles[0] : null);
+      return selected?.href || null;
+    } catch (err) {
+      console.warn('Could not resolve preferred workspace:', err);
+      return null;
+    }
+  };
+
   const getStoredRedirectUrl = () => {
     let redirectUrl = localStorage.getItem('abbaa_redirect_after_login');
     if (redirectUrl) {
@@ -168,7 +189,8 @@ export default function AuthCallback() {
       sessionStorage.removeItem('postAgreementRedirect');
       clearStoredData();
       if (pendingRole === 'individual') {
-        router.push(postAgreementRedirect || '/workspace');
+        const preferredUrl = postAgreementRedirect ? null : await getPreferredWorkspaceUrl(session);
+        router.replace(postAgreementRedirect || preferredUrl || '/workspace');
       } else {
         router.push(`/become-${pendingRole}`);
       }
@@ -245,7 +267,8 @@ export default function AuthCallback() {
             return;
           }
           clearStoredData();
-          router.push('/workspace');
+          const preferredUrl = await getPreferredWorkspaceUrl(session);
+          router.replace(preferredUrl || '/workspace');
           return;
         }
 
