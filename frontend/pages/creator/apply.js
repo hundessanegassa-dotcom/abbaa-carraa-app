@@ -174,13 +174,13 @@ export default function CreatorApplication() {
   const calculateFinancials = () => {
     const totalCollection = formData.total_seats * formData.entry_fee;
     const prize = Number(formData.prize_amount) || 0;
-    const grossCommission = prize * (Number(commissionRates.total) || 0) / 100;
-    const creatorEarnings = prize * (Number(commissionRates.creator) || 0) / 100;
-    const platformShare = grossCommission - creatorEarnings;
-    const charity = totalCollection * 0.02;
+    const grossCommission = Math.round(prize * (Number(commissionRates.total) || 0)) / 100;
+    const creatorEarnings = Math.round(prize * (Number(commissionRates.creator) || 0)) / 100;
+    const platformShare = Math.round((grossCommission - creatorEarnings) * 100) / 100;
+    const charity = Math.round(totalCollection * 0.02 * 100) / 100;
     const tax = 0;
     const totalDeductions = charity;
-    const remaining = totalCollection - charity - prize - grossCommission;
+    const remaining = Math.round((totalCollection - charity - prize - grossCommission) * 100) / 100;
     const platformFee = platformShare;
 
     setCalculation({
