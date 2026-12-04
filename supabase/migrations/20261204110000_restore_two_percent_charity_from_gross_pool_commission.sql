@@ -158,3 +158,18 @@ using (
       and a.role = 'super_admin'
   )
 );
+
+alter table public.platform_earnings enable row level security;
+drop policy if exists platform_earnings_super_admin_read on public.platform_earnings;
+create policy platform_earnings_super_admin_read
+on public.platform_earnings
+for select
+to authenticated
+using (
+  exists (
+    select 1 from public.admins a
+    where a.user_id = (select auth.uid())
+      and a.is_active is true
+      and a.role = 'super_admin'
+  )
+);
