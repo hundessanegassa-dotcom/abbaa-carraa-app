@@ -25,8 +25,13 @@ export default function AuthCallback() {
       const result = await response.json();
       const roles = result.roles || [];
       const preferredRole = localStorage.getItem('abbaa_preferred_workspace');
-      const selected = (preferredRole && roles.find(item => item.role === preferredRole))
-        || roles.find(item => item.role === 'admin')
+      // An active admin account must land in its admin workspace by default.
+      // A deliberately stored non-admin preference is respected only when no
+      // admin workspace is available. Protected deep-link redirects take
+      // precedence later in the callback.
+      const adminWorkspace = roles.find(item => item.role === 'admin');
+      const selected = adminWorkspace
+        || (preferredRole && roles.find(item => item.role === preferredRole))
         || (roles.length === 1 ? roles[0] : null);
       return selected?.href || null;
     } catch (err) {
