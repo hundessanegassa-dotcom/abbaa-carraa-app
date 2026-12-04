@@ -101,12 +101,21 @@ function MyApp({ Component, pageProps }) {
       setRouterLoading(true);
       // Preserve the requested page when an auth guard redirects to login.
       try {
-        const currentPath = router.asPath || window.location.pathname;
-        const targetPath = new URL(url, window.location.origin).pathname;
+        // Capture the browser's actual current URL before Next.js changes routes.
+        // This is the fallback for every protected program/page that sends users
+        // to /login without explicitly attaching a redirect query parameter.
+        const currentPath = window.location.pathname + window.location.search + window.location.hash;
+        const targetUrl = new URL(url, window.location.origin);
+        const targetPath = targetUrl.pathname;
         const currentRoute = new URL(currentPath, window.location.origin).pathname;
         if (targetPath === '/login' && !['/login', '/register', '/auth/callback'].includes(currentRoute)) {
-          localStorage.setItem('abbaa_redirect_after_login', currentPath);
-          sessionStorage.setItem('redirectAfterLogin', currentPath);
+          const explicitRedirect = targetUrl.searchParams.get('redirect');
+          const destination = explicitRedirect && explicitRedirect.startsWith('/') && !explicitRedirect.startsWith('//')
+            ? explicitRedirect
+            : currentPath;
+          localStorage.setItem('abbaa_redirect_after_login', destination);
+          localStorage.setItem('redirectAfterLogin', destination);
+          sessionStorage.setItem('redirectAfterLogin', destination);
         }
       } catch (error) {
         console.warn('Could not preserve requested page for login:', error);
