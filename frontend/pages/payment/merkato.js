@@ -17,8 +17,8 @@ export default function MerkatoPayment() {
   const [ticketGenerated, setTicketGenerated] = useState(false);
 
   const vipPools = {
-    daily: { name: "Daily Millionaire", entryFee: 500, prize: 1000000, totalSeats: 2400, drawDate: "Every Day at 8:00 PM" },
-    weekly: { name: "Weekly Mega Winner", entryFee: 2500, prize: 10000000, totalSeats: 4800, drawDate: "Every Sunday at 6:00 PM" },
+    daily: { name: "Daily Millionaire", entryFee: 500, totalSeats: 490, totalSeats: 2400, drawDate: "Every Day at 8:00 PM" },
+    weekly: { name: "Weekly Mega Winner", entryFee: 2500, totalSeats: 4800, totalSeats: 4800, drawDate: "Every Sunday at 6:00 PM" },
     monthly: { name: "Monthly Winner", entryFee: 5000, prize: 40000000, totalSeats: 9600, drawDate: "Last Day of Month at 8:00 PM" }
   };
 
