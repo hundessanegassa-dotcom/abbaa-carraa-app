@@ -105,7 +105,7 @@ export default function FAQ() {
         },
         {
           q: "Is there any hidden fee?",
-          a: "No hidden fees. Pool commission is shown before confirmation and added on top of the advertised prize. A separate 2% charity allocation is taken from gross pool commission, not from the prize or full contribution. No additional 2% tax is deducted."
+          a: "No hidden fees. Pool commission is shown before confirmation and added on top of the advertised prize. 2% of every contribution supports kidney and heart disease patients. It is shown before confirmation. No additional 2% tax is deducted."
         },
         {
           q: "Can I get a refund?",
@@ -163,7 +163,7 @@ export default function FAQ() {
         },
         {
           q: "What about the 2% charity contribution?",
-          a: "A separate 2% charity allocation is taken from gross pool commission before the creator/platform split. It is not a tax and is not deducted from the advertised winner's prize. No additional 2% tax is charged."
+          a: "2% of every contribution supports kidney and heart disease patients. It is a charity allocation, not a tax. The additional 2% tax deduction has been removed. No additional 2% tax is charged."
         }
       ]
     }
