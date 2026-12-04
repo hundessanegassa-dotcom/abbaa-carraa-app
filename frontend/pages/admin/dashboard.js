@@ -1799,27 +1799,36 @@ export default function AdminDashboard() {
   }
 
   async function createAnnouncement() {
-    if (!newAnnouncement.title || !newAnnouncement.message) { 
-      toast.error('Please fill all fields'); 
-      return; 
+    const title = newAnnouncement.title.trim();
+    const message = newAnnouncement.message.trim();
+    if (!title || !message) {
+      toast.error('Please enter both an announcement title and message.');
+      return;
     }
-    
+
     try {
-      await supabase
+      const { data, error } = await supabase
         .from('announcements')
-        .insert({ 
-          title: newAnnouncement.title, 
-          message: newAnnouncement.message, 
-          target_audience: newAnnouncement.target_audience, 
-          created_by: user?.id, 
-          is_active: true 
-        });
-      
-      toast.success('Announcement created');
+        .insert({
+          title,
+          message,
+          type: 'info',
+          target_audience: newAnnouncement.target_audience || 'all',
+          created_by: user?.id || null,
+          is_active: true
+        })
+        .select('id')
+        .single();
+
+      if (error) throw error;
+      if (!data?.id) throw new Error('The announcement was not confirmed as saved.');
+
+      toast.success('Announcement published. It should now appear on the homepage for the selected audience.');
       setShowAnnouncementModal(false);
       setNewAnnouncement({ title: '', message: '', target_audience: 'all' });
-    } catch (error) { 
-      toast.error('Failed to create announcement'); 
+    } catch (error) {
+      console.error('Announcement creation failed:', error);
+      toast.error(error.message || 'Failed to publish announcement. Please try again.');
     }
   }
 
