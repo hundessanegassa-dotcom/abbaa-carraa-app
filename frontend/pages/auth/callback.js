@@ -15,16 +15,21 @@ export default function AuthCallback() {
   const callbackStarted = useRef(false);
 
   const getPreferredWorkspaceUrl = async (session) => {
-    const preferredRole = localStorage.getItem('abbaa_preferred_workspace');
-    if (!preferredRole || !session?.access_token) return null;
+    if (!session?.access_token) return null;
     try {
       const response = await fetch('/api/workspaces', {
         headers: { Authorization: 'Bearer ' + session.access_token }
       });
       if (!response.ok) return null;
       const result = await response.json();
-      const preferred = (result.roles || []).find(item => item.role === preferredRole);
-      return preferred?.href || null;
+      const roles = result.roles || [];
+      const preferredRole = localStorage.getItem('abbaa_preferred_workspace');
+      // On a first login there may be no saved workspace preference yet.
+      // If this account has admin access, open its admin workspace by default.
+      const selected = (preferredRole && roles.find(item => item.role === preferredRole))
+        || roles.find(item => item.role === 'admin')
+        || (roles.length === 1 ? roles[0] : null);
+      return selected?.href || null;
     } catch (err) {
       console.warn('Could not resolve preferred workspace:', err);
       return null;
