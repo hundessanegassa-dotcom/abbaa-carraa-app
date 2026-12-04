@@ -241,7 +241,8 @@ export default function AdminDashboard() {
       void Promise.all([
         loadAllData(),
         loadNotifications(),
-        loadCreatorApplications()
+        loadCreatorApplications(),
+        loadCommissionSettings()
       ]);
     } catch (error) {
       console.error('Admin check error:', error);
