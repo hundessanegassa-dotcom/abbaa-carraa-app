@@ -26,7 +26,7 @@ export default function ChatBot() {
   const knowledgeBase = {
     // General
     "how to create a pool": "📦 To create a pool:\n1. Login to your account\n2. Click 'Create Pool' button\n3. Enter prize name, target amount, and entry fee\n4. Upload an image (optional)\n5. Set end date\n6. Click 'Create Prize Pool'\n\nNote: Admins get 20% commission, Agents/Orgs get 10% commission.",
-    "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal collected = Target + Commission (10-20%) + Platform fee (10%)",
+    "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal collected = advertised prize + the configured total pool commission (added on top). A separate 2% of gross commission is allocated to charity.",
     
     // Commission
     "how does commission work": "💰 Referral commission (approved agents/influencers): the total commission stays 20% — it is NOT 30%. On verified contributions attributed to your referral link, you earn 10% and the platform keeps 10%. On non-referred contributions in an admin-created pool, the platform receives the full 20%. Example: two referred people contribute ETB 1,000 each = ETB 2,000 referred contributions; your commission is ETB 200 and the platform receives ETB 200. Commission becomes eligible after the pool reaches its target and the contributions are verified. Other creator/vendor/organization agreements follow their approved program terms.",
@@ -58,10 +58,10 @@ export default function ChatBot() {
     "telebirr": "📱 Telebirr is accepted. Simply select Telebirr at checkout and follow the prompts.",
     
     // Charity
-    "2% charity": "💚 2% of every contribution supports kidney and heart disease patients in Ethiopia. Your participation helps save lives!",
-    "charity": "💚 We donate 2% of all platform income to support kidney and heart disease treatment. Every pool gives hope!",
-    "heart disease": "💚 2% of proceeds go to heart disease and kidney treatment. You're not just winning - you're helping save lives!",
-    "kidney": "💚 2% supports kidney disease treatment. Every contribution makes a difference!",
+    "2% charity": "💚 A separate 2% of gross pool commission supports kidney and heart disease patients in Ethiopia. It is not deducted from the advertised winner prize or from every contribution.",
+    "charity": "💚 We allocate 2% of gross pool commission to kidney and heart disease support. No additional 2% tax is deducted.",
+    "heart disease": "💚 A separate 2% of gross pool commission supports heart disease and kidney treatment.",
+    "kidney": "💚 A separate 2% of gross pool commission supports kidney disease treatment.",
     
     // How to Win
     "how to win": "🏆 To win:\n1. Find an active pool you want to join\n2. Pay the entry fee\n3. Get your seat/ticket\n4. Wait for the pool to reach target\n5. Winner is randomly selected by our verifiable system\n6. Winner announced and notified immediately!\n\nMore entries = higher chance to win!",
