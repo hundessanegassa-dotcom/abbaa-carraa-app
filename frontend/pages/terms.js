@@ -177,7 +177,7 @@ export default function Terms() {
             {/* Section 9 - Charity */}
             <section>
               <h2 className="text-xl font-bold text-green-700 mb-3">9. Charity Contribution</h2>
-              <p><strong>2% of ALL platform income</strong> (from all three programs) goes to support kidney and heart disease patients in Ethiopia.</p>
+              <p>A separate <strong>2% of gross pool commission</strong> is allocated to support kidney and heart disease patients in Ethiopia. The commission is added on top of the advertised winner prize; charity is deducted from the commission, not from the prize or the full participant contribution. No additional 2% tax is deducted.</p>
               <div className="mt-2 p-3 bg-red-50 rounded-lg border-l-4 border-red-500">
                 <p className="text-sm font-semibold">❤️ Your Impact:</p>
                 <p className="text-sm">Every contribution to Merkato VIP, City VIP, or Regular Pools helps save lives through dialysis, medications, and surgeries.</p>
