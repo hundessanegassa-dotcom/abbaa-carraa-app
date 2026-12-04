@@ -16,6 +16,7 @@ export default function MerkatoSeat() {
   const [poolInfo, setPoolInfo] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [showSeatSelector, setShowSeatSelector] = useState(false);
+  const [seatInventoryReady, setSeatInventoryReady] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const [participantId, setParticipantId] = useState(null);
   const [reservedAmount, setReservedAmount] = useState(0);
@@ -73,12 +74,13 @@ export default function MerkatoSeat() {
   }, [router.isReady, type]);
 
   useEffect(() => {
+    setShowSeatSelector(false);
+    setSeatInventoryReady(false);
     if (!selectedType || !vipPools[selectedType]) {
       setPoolInfo(null);
-      setShowSeatSelector(false);
       return;
     }
-    setPoolInfo(vipPools[selectedType]);
+    setPoolInfo({ ...vipPools[selectedType], poolId: null, seatPoolId: null });
     if (type !== selectedType) {
       router.replace(`/merkato-seat?type=${selectedType}`, undefined, { shallow: true });
     }
@@ -114,7 +116,7 @@ export default function MerkatoSeat() {
             totalSeats: Number(result.pool.total_seats),
             winnerCount: Number(result.pool.winner_count) || 1
           }));
-          setShowSeatSelector(true);
+          setSeatInventoryReady(true);
         }
       } catch (error) {
         console.error('Merkato seat inventory load failed:', error);
@@ -129,19 +131,39 @@ export default function MerkatoSeat() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        const currentUrl = selectedType ? `/merkato-seat?type=${selectedType}` : '/merkato-seat';
-        localStorage.setItem('abbaa_redirect_after_login', currentUrl);
-        sessionStorage.setItem('redirectAfterLogin', currentUrl);
-        localStorage.setItem('pendingRole', 'individual');
-        sessionStorage.setItem('pendingRole', 'individual');
-        router.push('/login');
+        // Allow visitors to compare tiers before requiring account sign-in.
+        setUser(null);
+        setLoading(false);
         return;
       }
       setUser(user);
       setLoading(false);
     } catch (error) {
-      router.push('/login');
+      console.error('Merkato account check failed:', error);
+      setUser(null);
+      setLoading(false);
     }
+  };
+
+  const handleContinueToSeats = () => {
+    if (!selectedType || !poolInfo) {
+      toast.error('Please choose a Merkato VIP tier first');
+      return;
+    }
+    if (!user) {
+      const returnUrl = `/merkato-seat?type=${selectedType}`;
+      localStorage.setItem('abbaa_redirect_after_login', returnUrl);
+      sessionStorage.setItem('redirectAfterLogin', returnUrl);
+      localStorage.setItem('pendingRole', 'individual');
+      sessionStorage.setItem('pendingRole', 'individual');
+      router.push('/login');
+      return;
+    }
+    if (!seatInventoryReady) {
+      toast.error('Please wait while this tier\'s seats are loading');
+      return;
+    }
+    setShowSeatSelector(true);
   };
 
   const handleSeatsSelected = async ({ seats }) => {
@@ -364,6 +386,17 @@ export default function MerkatoSeat() {
                 {poolInfo.totalSeats.toLocaleString()}
               </div>
             </div>
+          </div>
+
+          <div className="mb-6 rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Your selected tier</p>
+            <div className="mt-1 text-2xl font-extrabold text-slate-900">{poolInfo.name}</div>
+            <p className="mt-1 text-sm text-slate-700">Entry fee: ETB {Number(poolInfo.entryFee).toLocaleString()} · Prize: ETB {Number(poolInfo.prize).toLocaleString()}</p>
+            <button type="button" onClick={handleContinueToSeats} disabled={Boolean(user) && !seatInventoryReady}
+              className="mt-4 w-full rounded-xl bg-amber-600 px-5 py-3 font-bold text-white transition hover:bg-amber-700 disabled:cursor-wait disabled:opacity-60">
+              {!user ? 'Sign in to continue to seat selection' : seatInventoryReady ? `Continue with ${poolInfo.name} →` : 'Loading this tier\'s seat inventory…'}
+            </button>
+            <p className="mt-2 text-xs text-slate-600">You will select seats only after confirming this tier. Your selected tier remains visible during seat selection and payment.</p>
           </div>
 
           {/* Unified Seat Selector */}
