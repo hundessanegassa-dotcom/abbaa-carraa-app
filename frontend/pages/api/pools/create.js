@@ -37,7 +37,16 @@ export default async function handler(req, res) {
     const access = await getPoolCreatorRoles(admin, user.id);
 
     if (req.method === 'GET') {
-      return res.status(200).json({ canCreatePool: access.isAdmin || access.roles.length > 0, roles: access.roles, isAdmin: access.isAdmin });
+      const { data: settings, error: settingsError } = await admin.from('platform_settings')
+        .select('setting_value').eq('setting_key', 'commission_rates').maybeSingle();
+      if (settingsError) throw settingsError;
+      const commissionRates = settings?.setting_value?.programs?.regular || { total: 20, creator: 10, platform: 10 };
+      return res.status(200).json({
+        canCreatePool: access.isAdmin || access.roles.length > 0,
+        roles: access.roles,
+        isAdmin: access.isAdmin,
+        commissionRates
+      });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     if (!access.isAdmin && access.roles.length === 0) return res.status(403).json({ error: 'An approved partner role and accepted agreement are required to create pools' });
@@ -97,12 +106,14 @@ export default async function handler(req, res) {
       || platformRate < 0 || Math.abs(creatorRate + platformRate - totalRate) > 0.001) {
       throw new Error('Saved Regular Pool commission settings are invalid. Ask the Super Admin to review them.');
     }
-    const grossCommission = prize * totalRate / 100;
-    const creatorCommission = prize * creatorRate / 100;
-    const platformCommission = prize * platformRate / 100;
-    const charity = 0;
+    // Pool commission is calculated on the advertised prize and added on top.
+    // Charity is a separate 2% of the full participant collection.
+    const grossCommission = Math.round(prize * totalRate) / 100;
+    const creatorCommission = Math.round(prize * creatorRate) / 100;
+    const platformCommission = Math.round((grossCommission - creatorCommission) * 100) / 100;
+    const requiredCollection = Math.round(((prize + grossCommission) / 0.98) * 100) / 100;
+    const charity = Math.round(requiredCollection * 0.02 * 100) / 100;
     const netCommission = grossCommission;
-    const requiredCollection = prize + grossCommission;
     const totalSeats = Math.ceil(requiredCollection / contribution);
     if (totalSeats < winners) return res.status(400).json({ error: 'There must be at least one seat per winner' });
 
