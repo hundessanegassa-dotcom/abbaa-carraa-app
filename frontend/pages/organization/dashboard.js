@@ -92,7 +92,7 @@ export default function OrganizationDashboard() {
       const totalCollected = myPools?.reduce((sum, p) => sum + (p.current_amount || 0), 0) || 0;
       
       // Commission earned: 10% of total collected from organization pools
-      const commissionEarned = totalCollected * 0.10;
+      const commissionEarned = myPools?.reduce((sum, pool) => sum + Number(pool.creator_commission_amount || 0), 0) || 0;
       
       // Find pools that need payout (completed but no winner)
       const payouts = myPools?.filter(p => p.status === 'completed' && !p.winner_id) || [];
