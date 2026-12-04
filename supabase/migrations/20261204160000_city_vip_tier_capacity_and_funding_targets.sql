@@ -49,8 +49,7 @@ begin
   get diagnostics v_inserted = row_count;
   return v_inserted;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.reserve_city_vip_seats(p_city_id text, p_pool_type text, p_period_start date, p_user_id uuid, p_seat_numbers integer[])
  RETURNS jsonb
@@ -207,7 +206,6 @@ begin
     'amount', v_amount, 'seat_numbers', p_seat_numbers
   );
 end;
-$function$
-
+$function$;
 
 commit;
