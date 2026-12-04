@@ -41,13 +41,20 @@ export default function PoolDetails() {
     setLanguage('en');
   }, []);
 
-  // Pool calculations
-  const winnerPrize = pool?.target_amount || 0;
-  const entryFee = pool?.entry_fee || pool?.ticket_price || 10;
-  const totalCollection = winnerPrize * 1.2;
-  const totalSeats = pool?.total_seats || Math.max(10, Math.floor(totalCollection / entryFee) || 10);
-  const currentAmount = pool?.current_amount || 0;
-  const progress = (currentAmount / totalCollection) * 100;
+  // Use saved financial snapshots. Legacy pools without a required_collection
+  // snapshot show their configured seat capacity, never a guessed 20% uplift.
+  const winnerPrize = Number(pool?.target_amount || 0);
+  const entryFee = Number(pool?.entry_fee || pool?.ticket_price || 0);
+  const savedRequiredCollection = Number(pool?.required_collection || 0);
+  const totalSeats = Number(pool?.total_seats || (savedRequiredCollection > 0 && entryFee > 0 ? Math.ceil(savedRequiredCollection / entryFee) : 0));
+  const configuredSeatCapacity = totalSeats * entryFee;
+  const hasRequiredCollectionSnapshot = savedRequiredCollection > 0;
+  const totalCollection = hasRequiredCollectionSnapshot ? savedRequiredCollection : configuredSeatCapacity;
+  const savedCommissionRate = Number(pool?.admin_commission_rate || 0);
+  const savedCommissionAmount = Number(pool?.gross_commission_amount || 0);
+  const savedCharityAmount = Number(pool?.charity_amount || 0);
+  const currentAmount = Number(pool?.current_amount || 0);
+  const progress = totalCollection > 0 ? (currentAmount / totalCollection) * 100 : 0;
 
   useEffect(() => {
     if (id) {
@@ -110,13 +117,10 @@ export default function PoolDetails() {
       }
 
       const configuredSeats = Number(
-        poolData.total_seats ||
-        Math.max(
-          10,
-          Math.floor(
-            (Number(poolData.target_amount || 0) * 1.2) /
-            Number(poolData.entry_fee || poolData.ticket_price || 10)
-          ) || 10
+        poolData.total_seats || (
+          Number(poolData.required_collection || 0) > 0 && Number(poolData.entry_fee || poolData.ticket_price || 0) > 0
+            ? Math.ceil(Number(poolData.required_collection) / Number(poolData.entry_fee || poolData.ticket_price))
+            : 0
         )
       );
 
@@ -430,9 +434,11 @@ export default function PoolDetails() {
               </div>
 
               <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 mb-6">
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Total Collection (Prize + 20% Commission):</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">👑 Platform/Agent Commission (20% of collection):</span><span className="font-bold text-orange-600">ETB {(totalCollection * 0.2).toLocaleString()}</span></div>
-                <div className="flex justify-between items-center"><span className="text-gray-600 text-sm">🎯 Winner Receives:</span><span className="font-bold text-green-600">ETB {winnerPrize.toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 {hasRequiredCollectionSnapshot ? 'Required collection (saved pool terms):' : 'Configured seat capacity (legacy pool):'}</span><span className="font-bold text-gray-800">{totalCollection > 0 ? `ETB ${totalCollection.toLocaleString()}` : 'Not recorded'}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">👑 Pool commission {savedCommissionRate > 0 ? `(saved rate: ${savedCommissionRate}% of prize)` : '(snapshot not recorded)'}:</span><span className="font-bold text-orange-600">{savedCommissionAmount > 0 ? `ETB ${savedCommissionAmount.toLocaleString()}` : 'Amount not recorded'}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💚 Separate charity allocation:</span><span className="font-bold text-emerald-700">{savedCharityAmount > 0 ? `ETB ${savedCharityAmount.toLocaleString()}` : 'Not recorded for this pool'}</span></div>
+                <div className="flex justify-between items-center"><span className="text-gray-600 text-sm">🎯 Winner receives:</span><span className="font-bold text-green-600">ETB {winnerPrize.toLocaleString()}</span></div>
+                {!hasRequiredCollectionSnapshot && <p className="mt-3 text-xs text-amber-700">This older pool has no saved required-collection or charity amount. The figure above is only its configured seat capacity; no missing financial terms have been reconstructed.</p>}
               </div>
 
               {pool.status === 'active' && !showSeatSelector && !showPayment && !showTicket && (
