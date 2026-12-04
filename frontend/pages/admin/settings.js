@@ -27,19 +27,11 @@ export default function AdminSettingsPage() {
         if (sessionError) throw sessionError;
         if (!session?.access_token) { router.replace('/login'); return; }
 
-        const [profileResult, workspaceResponse] = await Promise.all([
-          supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
-          fetch('/api/workspaces', {
-            headers: { Authorization: 'Bearer ' + session.access_token },
-            cache: 'no-store'
-          })
-        ]);
+        // The commission-settings API performs the authoritative Super Admin check.
+        // Do not gate this page on /api/workspaces: that endpoint also queries unrelated
+        // agent/vendor/shop/legal tables and can fail even when the admin account is valid.
+        const profileResult = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
         if (profileResult.error) throw profileResult.error;
-        const workspaceResult = await workspaceResponse.json();
-        if (!workspaceResponse.ok) throw new Error(workspaceResult.error || 'Unable to verify administrator access');
-        if (!workspaceResult.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard')) {
-          throw new Error('This account does not have an active administrator workspace. Sign in with the approved Super Admin account.');
-        }
         if (!active) return;
         setUser(session.user);
         setProfile(profileResult.data || null);
