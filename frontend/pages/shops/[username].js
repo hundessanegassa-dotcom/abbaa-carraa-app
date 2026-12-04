@@ -48,8 +48,10 @@ export default function ShopPage() {
 
   const handleBuyTicket = () => {
     if (!user) {
-      localStorage.setItem('redirect_after_login', `/shops/${username}`);
-      router.push('/login');
+      const returnPath = `/shops/${username}`;
+      localStorage.setItem('abbaa_redirect_after_login', returnPath);
+      sessionStorage.setItem('redirectAfterLogin', returnPath);
+      router.push(`/login?redirect=${encodeURIComponent(returnPath)}`);
       return;
     }
     setShowDrawModal(true);
