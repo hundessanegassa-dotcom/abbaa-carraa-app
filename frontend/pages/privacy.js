@@ -180,7 +180,7 @@ export default function Privacy() {
 
             <section>
               <h2 className="text-xl font-bold text-green-700 mb-3">10. Charity Contribution Transparency</h2>
-              <p><strong>2% of ALL platform income</strong> (from Merkato VIP, City VIP, and Regular Pools) goes to support kidney and heart disease patients in Ethiopia.</p>
+              <p>A separate <strong>2% of gross pool commission</strong> is allocated to support kidney and heart disease patients in Ethiopia. It is not a deduction from the advertised winner prize or the full participant contribution. No additional 2% tax is deducted.</p>
               <ul className="list-disc pl-6 mt-2">
                 <li>Donation records are maintained for transparency</li>
                 <li>Quarterly reports available upon request</li>
