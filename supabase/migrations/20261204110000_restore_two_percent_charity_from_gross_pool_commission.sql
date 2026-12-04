@@ -1,14 +1,19 @@
+-- Restore the agreed charity allocation: 2% of each verified participant contribution.
+-- Charity is separate from pool commission; the advertised prize is not reduced.
+-- Existing ledger rows remain historical snapshots and are not retroactively changed.
+
 alter table public.pool_commission_ledger
   add column if not exists charity_amount numeric(14,2) not null default 0,
   add column if not exists net_commission_amount numeric(14,2) not null default 0;
 
--- Existing ledger rows are historical snapshots. Preserve their original gross,
--- creator and platform amounts; mark them as pre-charity records rather than
--- retroactively charging charity against settled/recorded transactions.
 update public.pool_commission_ledger
 set charity_amount = 0,
     net_commission_amount = gross_commission_amount
 where charity_amount = 0 and net_commission_amount = 0;
+
+create unique index if not exists charity_transactions_contribution_source_uidx
+  on public.charity_transactions(contribution_id, source)
+  where contribution_id is not null and source = 'contribution_2_percent';
 
 create or replace function public.record_pool_commission_for_verified_participant()
 returns trigger
@@ -25,7 +30,6 @@ declare
   platform_r numeric(7,3) := 20;
   gross numeric(14,2);
   charity_amt numeric(14,2);
-  net numeric(14,2);
   creator_amt numeric(14,2) := 0;
   platform_amt numeric(14,2) := 0;
   p public.pools%rowtype;
@@ -80,13 +84,14 @@ begin
     raise exception 'Invalid commission split';
   end if;
 
-  -- Contribution is the participant's share of the total collection (prize + commission).
-  gross := case when total_r=0 then 0 else round(amt*total_r/(100+total_r),2) end;
-  -- Charity is 2% of the verified participant contribution (the historical public promise),
-  -- separate from pool commission. It is not a tax or an extra platform fee.
+  -- First allocate 2% of the actual verified contribution to charity.
   charity_amt := round(amt*0.02,2);
-  net := gross;
-  creator_amt := case when total_r=0 then 0 else round(gross*creator_r/total_r,2) end;
+  -- The remaining 98% represents prize plus commission. Extract the
+  -- configured commission from that balance; never reduce the prize.
+  gross := case when total_r=0 then 0
+    else round((amt-charity_amt)*total_r/(100+total_r),2) end;
+  creator_amt := case when total_r=0 then 0
+    else round(gross*creator_r/total_r,2) end;
   platform_amt := round(gross-creator_amt,2);
 
   insert into public.pool_commission_ledger(
@@ -96,15 +101,25 @@ begin
   )
   values(
     prog,new.id,amt,gross,total_r,creator_r,platform_r,
-    creator_amt,platform_amt,charity_amt,net
+    creator_amt,platform_amt,charity_amt,gross
   )
   on conflict(program_type,participant_id) do nothing;
+
+  insert into public.charity_transactions(
+    amount,source,user_id,contribution_id,status
+  )
+  values(
+    charity_amt,'contribution_2_percent',new.user_id,new.id,'pending'
+  )
+  on conflict(contribution_id,source)
+    where contribution_id is not null and source='contribution_2_percent'
+  do nothing;
 
   return new;
 end
 $function$;
 
 comment on column public.pool_commission_ledger.charity_amount is
-  '2% allocation of verified participant contribution; separate from commission, not a tax.';
+  '2% allocation of the actual verified participant contribution; separate from commission and not a tax.';
 comment on column public.pool_commission_ledger.net_commission_amount is
-  'Gross pool commission before creator/platform split; charity is separately calculated as 2% of participant contribution.';
+  'Commission after no charity deduction; charity is separately recorded from the verified contribution.';
