@@ -234,19 +234,19 @@ export default function AdminLayout({
   };
 
   const menuItems = [
-    { id: 'overview', label: '📊 Overview', icon: '📊', href: '/admin/dashboard' },
-    { id: 'creator-applications', label: '👑 Creator Apps', icon: '👑', href: '/admin/creator-applications', badge: pendingCreatorApps },
+    { id: 'overview', label: '📊 Admin Command Center', icon: '📊', href: '/admin/dashboard' },
+    { id: 'settings', label: '💰 Commission & Settings', icon: '⚙️', href: '/admin/settings' },
+    { id: 'creator-applications', label: '👑 Creator Applications', icon: '👑', href: '/admin/creator-applications', badge: pendingCreatorApps },
+    { id: 'applications', label: '📝 Applications', icon: '📝', href: '/admin/applications' },
     { id: 'draw', label: '🎲 Draw Management', icon: '🎲', href: '/admin/draw-winner' },
     { id: 'shop-fees', label: '🏪 Shop Platform Fees', icon: '🏪', href: '/admin/shop-fees' },
-    { id: 'winner-fulfillment', label: '🎁 Winner Fulfillment', icon: '🎁', href: '/admin/winner-fulfillment' },
+    { id: 'shop-payments', label: '💳 Shop Payments', icon: '💳', href: '/admin/shop-payments' },
     { id: 'analytics', label: '📈 Analytics', icon: '📈', href: '/admin/analytics' },
     { id: 'users', label: '👥 Users', icon: '👥', href: '/admin/users' },
-    { id: 'pools', label: '🏊 Pools', icon: '🏊', href: '/admin/pools' },
-    { id: 'approvals', label: '📝 Approvals', icon: '📝', href: '/admin/approvals' },
-    { id: 'withdrawals', label: '💰 Withdrawals', icon: '💰', href: '/admin/withdrawals' },
     { id: 'bank-transfers', label: '🏦 Bank Transfers', icon: '🏦', href: '/admin/bank-transfers' },
-    { id: 'disputes', label: '⚖️ Disputes', icon: '⚖️', href: '/admin/disputes' },
-    { id: 'settings', label: '⚙️ Settings', icon: '⚙️', href: '/admin/settings' },
+    { id: 'verify-payments', label: '🧾 Payment Verification', icon: '🧾', href: '/admin/verify-payments' },
+    { id: 'announcements', label: '📢 Announcements', icon: '📢', href: '/admin/announcements' },
+    { id: 'logs', label: '📋 Admin Logs', icon: '📋', href: '/admin/logs' },
   ];
 
   const userName = profile?.full_name || user?.email?.split('@')[0] || 'Admin';
