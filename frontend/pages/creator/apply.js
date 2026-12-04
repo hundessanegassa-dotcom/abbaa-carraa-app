@@ -74,6 +74,7 @@ export default function CreatorApplication() {
   });
 
   // Calculations
+  const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 10, platform: 10 });
   const [calculation, setCalculation] = useState({
     total_collection: 0,
     platform_fee: 0,
@@ -108,6 +109,13 @@ export default function CreatorApplication() {
         return;
       }
       setUser(user);
+      const accessResponse = await fetch('/api/pools/create', {
+        headers: { Authorization: 'Bearer ' + (await supabase.auth.getSession()).data.session?.access_token }
+      });
+      if (accessResponse.ok) {
+        const access = await accessResponse.json();
+        if (access.commissionRates) setCommissionRates(access.commissionRates);
+      }
 
       // Get profile
       const { data: profileData } = await supabase
@@ -161,17 +169,19 @@ export default function CreatorApplication() {
   // Calculate everything when form changes
   useEffect(() => {
     calculateFinancials();
-  }, [formData.prize_amount, formData.entry_fee, formData.total_seats]);
+  }, [formData.prize_amount, formData.entry_fee, formData.total_seats, commissionRates]);
 
   const calculateFinancials = () => {
     const totalCollection = formData.total_seats * formData.entry_fee;
-    // Commission is added on top of the advertised prize. Charity is 2% of gross commission.
-    const platformFee = totalCollection * 0.02;
+    const prize = Number(formData.prize_amount) || 0;
+    const grossCommission = prize * (Number(commissionRates.total) || 0) / 100;
+    const creatorEarnings = prize * (Number(commissionRates.creator) || 0) / 100;
+    const platformShare = grossCommission - creatorEarnings;
     const charity = totalCollection * 0.02;
     const tax = 0;
-    const totalDeductions = platformFee + charity;
-    const remaining = totalCollection - totalDeductions;
-    const creatorEarnings = remaining - formData.prize_amount;
+    const totalDeductions = charity;
+    const remaining = totalCollection - charity - prize - grossCommission;
+    const platformFee = platformShare;
 
     setCalculation({
       total_collection: totalCollection,
@@ -259,10 +269,10 @@ export default function CreatorApplication() {
         return;
       }
 
-      if (calculation.creator_earnings < 0) {
+      if (calculation.remaining < -0.01) {
         toast.error(language === 'am' 
           ? 'የእርስዎ ገቢ አሉታዊ ነው. እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ' 
-          : 'Your earnings are negative. Please increase seats or entry fee');
+          : 'Your earnings are negative. Projected collection is below the prize, commission and charity requirement. Increase seats or entry fee.');
         setSubmitting(false);
         return;
       }
@@ -618,25 +628,25 @@ export default function CreatorApplication() {
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</p>
+                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Share ({commissionRates.platform}% of prize)')}</p>
                     <p className="font-bold text-lg text-orange-600">
                       ETB {calculation.platform_fee.toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2% of every contribution)')}</p>
+                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2% of total contributions)')}</p>
                     <p className="font-bold text-lg text-red-600">
                       ETB {calculation.charity.toLocaleString()}
                     </p>
                   </div>
                   <div className="bg-white rounded-lg p-3 shadow-sm col-span-2">
-                    <p className="text-gray-500">{t('የእርስዎ ገቢ', 'Your Earnings')}</p>
+                    <p className="text-gray-500">{t('የእርስዎ ገቢ', 'Creator Share ({commissionRates.creator}% of prize)')}</p>
                     <p className={`font-bold text-lg ${calculation.creator_earnings >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       ETB {calculation.creator_earnings.toLocaleString()}
                     </p>
                     {calculation.creator_earnings < 0 && (
                       <p className="text-xs text-red-500 mt-1">
-                        ⚠️ {t('እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ', 'Please increase seats or entry fee')}
+                        ⚠️ {t('እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ', 'Projected collection is below the required amount. Increase seats or entry fee.')}
                       </p>
                     )}
                   </div>
