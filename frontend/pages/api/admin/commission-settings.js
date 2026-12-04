@@ -55,8 +55,10 @@ export default async function handler(req, res) {
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
 
-    if (!(await requireSuperAdmin(admin, user.id))) {
-      return res.status(403).json({ error: 'Super Admin access required to view or change commission settings' });
+    // Signed-in users need the published rates to calculate accurate pool estimates.
+    // Only an active Super Admin may change the saved configuration.
+    if (req.method === 'POST' && !(await requireSuperAdmin(admin, user.id))) {
+      return res.status(403).json({ error: 'Super Admin access required to change commission settings' });
     }
 
     if (req.method === 'GET') {
