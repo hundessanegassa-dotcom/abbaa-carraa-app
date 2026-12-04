@@ -607,7 +607,7 @@ export default function Home() {
                 <span className="text-2xl md:text-3xl mb-0.5 md:mb-1">🏊</span>
                 <span className="text-[9px] md:text-xs font-bold text-gray-700 text-center leading-tight">{t('Regular Pools', 'Regular Pools')}</span>
               </Link>
-              <Link href="/merkato-seat?type=daily" className="flex flex-col items-center bg-white rounded-xl md:rounded-2xl shadow-sm p-2.5 md:p-4 border-2 border-green-500 hover:shadow-md transition">
+              <Link href="/merkato-seat" className="flex flex-col items-center bg-white rounded-xl md:rounded-2xl shadow-sm p-2.5 md:p-4 border-2 border-green-500 hover:shadow-md transition">
                 <span className="text-2xl md:text-3xl mb-0.5 md:mb-1">🏪</span>
                 <span className="text-[9px] md:text-xs font-bold text-gray-700 text-center leading-tight">{t('Merkato VIP', 'Merkato VIP')}</span>
               </Link>
@@ -801,7 +801,7 @@ export default function Home() {
                   </button>
                   {programsDropdownOpen && (
                     <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 overflow-hidden animate-fadeIn">
-                      <Link href="/merkato-seat?type=daily" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-50 transition flex items-center gap-3 border-b border-gray-100">
+                      <Link href="/merkato-seat" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-50 transition flex items-center gap-3 border-b border-gray-100">
                         <span className="text-xl">🏪</span>
                         <div><div className="font-medium">{t('Merkato VIP', 'Merkato VIP')}</div><div className="text-xs text-gray-500">{t('5 Tiers • Up to 10M ETB', '5 Tiers • Up to 10M ETB')}</div></div>
                       </Link>
@@ -855,7 +855,7 @@ export default function Home() {
                   <button onClick={() => { setShowRegisterModal(true); setMobileMenuOpen(false); }} className="flex-1 text-center px-3 py-2 bg-green-600 text-white rounded-lg text-xs">📝 {t('Register', 'Register')}</button>
                   <Link href="/become-creator" className="flex-1 text-center px-3 py-2 bg-purple-600 text-white rounded-lg text-xs">🏪 {t('Shop', 'Shop')}</Link>
                 </div>
-                <Link href="/merkato-seat?type=daily" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-200 rounded-lg transition flex items-center gap-3">
+                <Link href="/merkato-seat" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-200 rounded-lg transition flex items-center gap-3">
                   <span className="text-xl">🏪</span><div><div>{t('Merkato VIP', 'Merkato VIP')}</div><div className="text-xs text-gray-500">{t('5 Tiers • Up to 10M', '5 Tiers • Up to 10M')}</div></div>
                 </Link>
                 <Link href="/city-vip" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-200 rounded-lg transition flex items-center gap-3">
@@ -974,7 +974,7 @@ export default function Home() {
                     {t("Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.", "Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.")}
                   </p>
                 </div>
-                <Link href="/merkato-seat?type=daily" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
+                <Link href="/merkato-seat" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
                   <span>🏪</span> {t('Enter Merkato VIP', 'Enter Merkato VIP')} <span>→</span>
                 </Link>
               </div>
