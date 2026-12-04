@@ -33,7 +33,7 @@ export default function MerkatoSeat() {
     daily: {
       name: "Daily Millionaire",
       entryFee: 500,
-      prize: 1000000,
+      totalSeats: 490,
       totalSeats: 2400,
       color: "from-blue-600 to-blue-800",
       icon: "⭐",
@@ -42,7 +42,7 @@ export default function MerkatoSeat() {
     weekly: {
       name: "Weekly Mega Winner",
       entryFee: 2500,
-      prize: 10000000,
+      totalSeats: 4800,
       totalSeats: 4800,
       color: "from-green-600 to-green-800",
       icon: "🏆",
