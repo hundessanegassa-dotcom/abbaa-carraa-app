@@ -111,7 +111,7 @@ export default function VendorDashboard() {
       const { data: deliveries } = await supabase
         .from('pools')
         .select('*, winner:winner_id(full_name, phone, address)')
-        .eq('vendor_id', vendorId)
+        .eq('created_by', userId)
         .eq('status', 'completed')
         .eq('prize_delivered', false)
         .order('completed_at', { ascending: false });
