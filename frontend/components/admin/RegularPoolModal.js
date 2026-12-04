@@ -303,7 +303,7 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
               </div>
               <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-xl p-4">
                 <p className="font-semibold text-yellow-800 mb-1">Pool financial terms</p>
-                <p className="text-sm text-yellow-700">20% gross commission is added on top of the winner prize; charity receives 2% of that commission. Eligible agent referral shares are allocated only after verified contributions.</p>
+                <p className="text-sm text-yellow-700">The saved pool commission is added on top of the winner prize. A separate 2% of verified participant contributions is allocated to charity. Eligible agent referral earnings are separate and released only after the pool reaches its target.</p>
               </div>
               <div className="flex gap-3">
                 <button onClick={onClose} className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold">Cancel</button>
