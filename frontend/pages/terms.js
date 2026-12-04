@@ -162,7 +162,7 @@ export default function Terms() {
             <section>
               <h2 className="text-xl font-bold text-green-700 mb-3">8. Commissions (For Agents & Organizers)</h2>
               <h3 className="font-semibold mt-3">8.1 Who Earns?</h3>
-              <p>Pool creators earn the creator share recorded in the commission terms for each pool. Approved agents may separately earn 10% of verified contributions attributed to their referral; that referral amount is governed by the agent agreement.</p>
+              <p>Pool creators earn the creator share recorded in the commission terms for each pool. Approved agents may earn 10% of verified contributions attributed to their referral after the separate 2% charity allocation and once the pool reaches its target; eligibility is governed by the Agent Agreement.</p>
               
               <h3 className="font-semibold mt-3">8.2 When Paid?</h3>
               <p>Within 7 days after the winner confirms receipt of their prize.</p>
