@@ -139,10 +139,15 @@ export default function Register() {
         sessionStorage.setItem('referral_city', referralInfo.city);
       }
       
+      const partnerDestination = `/become-${roleId}`;
+      localStorage.setItem('abbaa_redirect_after_login', partnerDestination);
+      sessionStorage.setItem('redirectAfterLogin', partnerDestination);
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      callbackUrl.searchParams.set('next', partnerDestination);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl.toString(),
           queryParams: {
             prompt: 'select_account',
           },
