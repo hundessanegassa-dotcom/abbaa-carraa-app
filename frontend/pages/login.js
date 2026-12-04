@@ -54,11 +54,14 @@ export default function Login() {
         sessionStorage.setItem('telegram_session_token', result.sessionToken);
         toast.success(`Welcome ${telegramUser.first_name}! 🎉`);
         
-        const redirectPath = redirect || 
-                           sessionStorage.getItem('redirectAfterLogin') || 
-                           '/dashboard';
+        const requested = (typeof redirect === 'string' ? redirect : null)
+          || localStorage.getItem('abbaa_redirect_after_login')
+          || sessionStorage.getItem('redirectAfterLogin');
+        const redirectPath = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//')
+          ? requested : '/workspace';
+        localStorage.removeItem('abbaa_redirect_after_login');
         sessionStorage.removeItem('redirectAfterLogin');
-        router.push(redirectPath);
+        router.replace(redirectPath);
       } else {
         throw new Error('Authentication failed');
       }
