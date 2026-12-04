@@ -74,9 +74,12 @@ export default function Login() {
     setLoading(true);
     
     try {
-      if (redirect) {
-        localStorage.setItem('abbaa_redirect_after_login', redirect);
-        sessionStorage.setItem('redirectAfterLogin', redirect);
+      const requestedRedirect = typeof redirect === 'string'
+        ? redirect
+        : (localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin'));
+      if (requestedRedirect && requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//')) {
+        localStorage.setItem('abbaa_redirect_after_login', requestedRedirect);
+        sessionStorage.setItem('redirectAfterLogin', requestedRedirect);
       }
       
       localStorage.setItem('pendingRole', 'individual');
