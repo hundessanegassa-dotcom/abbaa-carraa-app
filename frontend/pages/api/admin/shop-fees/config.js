@@ -14,10 +14,10 @@ export default async function handler(req, res) {
     if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Platform Admin access required' });
 
     if (req.method === 'GET') {
-      return res.status(200).json({ id: true, trigger_rate: 2, fee_rate: 2, locked: true });
+      return res.status(200).json({ id: true, trigger_rate: 5, fee_rate: 5, locked: true });
     }
     if (req.method === 'PATCH') {
-      return res.status(409).json({ error: 'The independent-shop platform fee is 2% of accumulated verified collections once they reach ETB 100,000. Customer commission remains optional and separate.' });
+      return res.status(409).json({ error: 'The independent-shop platform fee is 5% of accumulated verified collections once they reach ETB 100,000. Customer commission remains optional and separate.' });
     }
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
