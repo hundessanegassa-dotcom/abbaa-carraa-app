@@ -228,7 +228,7 @@ export default function AdminDashboard() {
         .eq('is_active', true)
         .maybeSingle();
       
-      if (profile?.role !== 'admin' && !adminRecord) { 
+      if (profile?.role !== 'admin' && profile?.user_type !== 'admin' && !adminRecord) { 
         router.push('/dashboard'); 
         return; 
       }
