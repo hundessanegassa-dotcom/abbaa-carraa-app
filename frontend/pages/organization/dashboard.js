@@ -639,16 +639,16 @@ export default function OrganizationDashboard() {
           {/* Commission Breakdown - NEW */}
           <div className="bg-gradient-to-br from-green-50 to-teal-50 p-6 rounded-2xl shadow-sm border border-green-100">
             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <span>💰</span> Commission Breakdown (10%)
+              <span>💰</span> Pool Commission Breakdown
             </h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-600">Your Commission Rate:</span>
-                <span className="font-bold text-green-600">10%</span>
+                <span className="text-gray-600">Your saved creator share:</span>
+                <span className="font-bold text-green-600">Saved pool rate</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Platform Fee:</span>
-                <span className="font-bold text-blue-600">2%</span>
+                <span className="text-gray-600">Platform share:</span>
+                <span className="font-bold text-blue-600">Saved pool rate</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Winner Gets:</span>
@@ -657,12 +657,12 @@ export default function OrganizationDashboard() {
               <div className="border-t border-green-200 mt-2 pt-2">
                 <div className="flex justify-between">
                   <span className="text-gray-600">Example (1M ETB pool):</span>
-                  <span className="font-bold">1,120,000 ETB total</span>
+                  <span className="font-bold">Prize + saved commission + charity</span>
                 </div>
                 <div className="flex justify-between text-xs text-gray-500 mt-1">
                   <span>Winner: 1,000,000</span>
-                  <span>You: 100,000</span>
-                  <span>Platform: 20,000</span>
+                  <span>Creator: saved share</span>
+                  <span>Platform: saved share</span>
                 </div>
               </div>
             </div>
