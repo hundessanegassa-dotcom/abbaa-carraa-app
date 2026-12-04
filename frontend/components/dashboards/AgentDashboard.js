@@ -69,7 +69,7 @@ export default function AgentDashboard() {
 
       const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
       const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
-      const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+      const totalCommission = commissions?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
 
       const { data: deliveries } = await supabase
         .from('pools')
