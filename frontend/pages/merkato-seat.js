@@ -12,7 +12,7 @@ export default function MerkatoSeat() {
   const { type } = router.query;
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedType, setSelectedType] = useState(type || 'daily');
+  const [selectedType, setSelectedType] = useState('');
   const [poolInfo, setPoolInfo] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [showSeatSelector, setShowSeatSelector] = useState(false);
@@ -65,11 +65,22 @@ export default function MerkatoSeat() {
   }, []);
 
   useEffect(() => {
-    if (selectedType) {
-      setPoolInfo(vipPools[selectedType]);
-      if (type !== selectedType) {
-        router.replace(`/merkato-seat?type=${selectedType}`, undefined, { shallow: true });
-      }
+    if (!router.isReady) return;
+    const requestedType = typeof type === 'string' ? type.toLowerCase() : '';
+    if (['daily', 'weekly', 'monthly'].includes(requestedType)) {
+      setSelectedType(requestedType);
+    }
+  }, [router.isReady, type]);
+
+  useEffect(() => {
+    if (!selectedType || !vipPools[selectedType]) {
+      setPoolInfo(null);
+      setShowSeatSelector(false);
+      return;
+    }
+    setPoolInfo(vipPools[selectedType]);
+    if (type !== selectedType) {
+      router.replace(`/merkato-seat?type=${selectedType}`, undefined, { shallow: true });
     }
   }, [selectedType]);
 
@@ -259,7 +270,35 @@ export default function MerkatoSeat() {
     );
   }
 
-  if (!poolInfo) return null;
+  if (!poolInfo) {
+    return (
+      <>
+        <Head><title>Choose Merkato VIP Tier | Abbaa Carraa</title></Head>
+        <main className="min-h-screen bg-slate-50 px-4 py-10">
+          <div className="mx-auto max-w-5xl">
+            <div className="mb-8 text-center">
+              <div className="mb-3 text-5xl">🏪</div>
+              <h1 className="text-3xl font-extrabold text-slate-900">Choose Your Merkato VIP Tier</h1>
+              <p className="mt-2 text-slate-600">Select Daily, Weekly, or Monthly before proceeding to seat selection.</p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              {Object.entries(vipPools).map(([key, pool]) => (
+                <button key={key} type="button" onClick={() => setSelectedType(key)}
+                  className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-500 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                  <div className="text-4xl">{pool.icon}</div>
+                  <h2 className="mt-3 text-xl font-bold text-slate-900">{pool.name}</h2>
+                  <p className="mt-2 text-2xl font-extrabold text-amber-700">ETB {pool.entryFee.toLocaleString()}</p>
+                  <p className="mt-1 text-sm text-slate-500">{pool.drawDate}</p>
+                  <span className="mt-5 inline-flex rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white">Choose this tier</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-8 text-center"><Link href="/" className="text-blue-700 underline">Back to Home</Link></div>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   const totalAmount = reservedAmount || selectedSeats.length * poolInfo.entryFee;
 

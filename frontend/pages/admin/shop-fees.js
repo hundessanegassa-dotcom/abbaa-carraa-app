@@ -95,7 +95,7 @@ export default function AdminShopFees() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="text-3xl font-extrabold">Independent Shop Platform Fees</h1>
-              <p className="mt-1 text-slate-600">Review payment screenshots and approve or reject the 2% platform fee</p>
+              <p className="mt-1 text-slate-600">Review payment screenshots and approve or reject the 5% platform fee</p>
             </div>
             <button onClick={() => router.push('/admin/dashboard')} className="rounded-lg border px-4 py-2">Admin dashboard</button>
           </div>
@@ -105,7 +105,7 @@ export default function AdminShopFees() {
           <section className="mt-6 rounded-2xl border bg-white p-6">
             <h2 className="text-lg font-bold">Platform fee rule</h2>
             <p className="mt-3 text-slate-700">
-              Independent shops pay <strong>2% of accumulated verified collections</strong> once collections reach
+              Independent shops pay <strong>5% of accumulated verified collections</strong> once collections reach
               <strong> ETB 100,000</strong>. Customer-facing commission is optional and separate.
             </p>
             <p className="mt-2 text-sm text-slate-600">
@@ -137,7 +137,7 @@ export default function AdminShopFees() {
                       </td>
                       <td className="p-2 tabular-nums">ETB {Number(row.collection_amount || 0).toLocaleString()}</td>
                       <td className="p-2 tabular-nums">ETB {Number(row.fee_threshold || 100000).toLocaleString()}</td>
-                      <td className="p-2 tabular-nums">{Number(row.fee_rate || 2)}%</td>
+                      <td className="p-2 tabular-nums">{Number(row.fee_rate || 5)}%</td>
                       <td className="p-2 font-semibold tabular-nums">ETB {Number(row.fee_amount || 0).toLocaleString()}</td>
                       <td className="p-2">
                         <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium">{row.status}</span>

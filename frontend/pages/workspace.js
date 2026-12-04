@@ -31,7 +31,17 @@ export default function Workspace() {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Could not load workspaces');
-        if (active) setData(result);
+        if (!active) return;
+        setData(result);
+        // Active platform administrators should not be stranded on the
+        // individual dashboard/workspace chooser after sign-in.
+        // The admin dashboard remains protected by its server-side access check.
+        const hasAdminWorkspace = result.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
+        const preferredWorkspace = localStorage.getItem('abbaa_preferred_workspace');
+        if (hasAdminWorkspace) {
+          router.replace('/admin/dashboard');
+          return;
+        }
       } catch (err) {
         if (active) setError(err.message || 'Workspace information is unavailable');
       } finally {
