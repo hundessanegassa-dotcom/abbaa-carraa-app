@@ -21,6 +21,6 @@ export default async function handler(req,res){
     for(const row of [...(contributions||[]).filter(x=>x.status==='completed'),...(manual||[]).map(x=>({...x,amount:x.contribution_amount}))]){
       const s=stats.get(row.pool_id)||{amount:0,seats:0};s.amount+=Number(row.amount||0);s.seats+=Array.isArray(row.seat_numbers)&&row.seat_numbers.length?row.seat_numbers.length:1;stats.set(row.pool_id,s);
     }
-    return res.status(200).json({pools:rows.map(pool=>{const s=stats.get(pool.id)||{amount:0,seats:0};const target=Number(pool.required_collection||(Number(pool.target_amount||0)*1.2)/0.98);return {...pool,verified_collection:s.amount,verified_seats:s.seats,progress_percent:target?Math.min(100,s.amount/target*100):0};})});
+    return res.status(200).json({pools:rows.map(pool=>{const s=stats.get(pool.id)||{amount:0,seats:0};const target=Number(pool.total_seats)>0?Number(pool.total_seats)*Number(pool.contribution_amount||0):Number(pool.required_collection||(Number(pool.target_amount||0)*1.2)/0.98);return {...pool,verified_collection:s.amount,verified_seats:s.seats,progress_percent:target?Math.min(100,s.amount/target*100):0};})});
   }catch(error){console.error('Creator pool list failed:',error);return res.status(503).json({error:'Your pool list is unavailable'});}
 }
