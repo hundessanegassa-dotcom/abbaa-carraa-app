@@ -319,3 +319,120 @@ begin
   return new;
 end
 $function$;
+
+
+-- Lock the independent-shop rule to 5% after the ETB 100,000 verified
+-- collection threshold. Preserve already-issued shop fee ledger snapshots.
+alter table public.shops
+  alter column platform_fee_rate set default 5,
+  alter column platform_fee_threshold set default 100000;
+
+update public.shops
+set platform_fee_rate = 5,
+    platform_fee_threshold = coalesce(platform_fee_threshold,100000)
+where platform_fee_rate is distinct from 5
+   or platform_fee_threshold is null;
+
+-- The live collection and verification functions already default to 5%.
+-- Correct the last legacy 2% fallback used when a shop submits its payment proof.
+create or replace function public.submit_shop_fee_payment_proof(
+  p_shop_id uuid,
+  p_user_id uuid,
+  p_payment_method text,
+  p_proof_path text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_shop public.shops%rowtype;
+  v_ledger public.shop_fee_ledger%rowtype;
+  v_snapshot_collection numeric;
+  v_snapshot_fee numeric;
+begin
+  if p_shop_id is null or p_user_id is null
+     or p_payment_method not in ('bank_transfer','telebirr')
+     or p_proof_path is null
+     or split_part(p_proof_path,'/',1) <> p_user_id::text
+     or position('/shop-fees/' || p_shop_id::text || '/' in p_proof_path)=0
+     or p_proof_path like '%..%'
+     or position(chr(92) in p_proof_path)>0 then
+    raise exception 'Invalid shop platform fee proof';
+  end if;
+
+  select * into v_shop from public.shops where id=p_shop_id for update;
+  if not found or v_shop.owner_id<>p_user_id then
+    raise exception 'Shop owner authorization required';
+  end if;
+  if v_shop.platform_fee_status not in ('due','pending') then
+    raise exception 'No unpaid platform fee is due';
+  end if;
+
+  v_snapshot_collection:=coalesce(v_shop.fee_cycle_collected,0);
+  v_snapshot_fee:=round(v_snapshot_collection*coalesce(v_shop.platform_fee_rate,5)/100,2);
+  if v_snapshot_fee<=0 then
+    raise exception 'No platform fee is due for this collection cycle';
+  end if;
+
+  select * into v_ledger
+  from public.shop_fee_ledger
+  where shop_id=p_shop_id and status in ('due','rejected')
+  order by created_at desc
+  limit 1
+  for update;
+
+  if not found then
+    select * into v_ledger
+    from public.shop_fee_ledger
+    where shop_id=p_shop_id and status='pending'
+    order by created_at desc
+    limit 1
+    for update;
+    if found then
+      raise exception 'A fee payment screenshot is already awaiting admin verification';
+    end if;
+
+    insert into public.shop_fee_ledger(
+      shop_id,fee_amount,fee_rate,fee_threshold,collection_amount,status,
+      payment_method,payment_proof_path,submitted_at,created_at,updated_at
+    )
+    values(
+      p_shop_id,v_snapshot_fee,coalesce(v_shop.platform_fee_rate,5),
+      coalesce(v_shop.platform_fee_threshold,100000),v_snapshot_collection,
+      'pending',p_payment_method,p_proof_path,now(),now(),now()
+    )
+    returning * into v_ledger;
+  else
+    update public.shop_fee_ledger
+    set fee_amount=v_snapshot_fee,
+        fee_rate=coalesce(v_shop.platform_fee_rate,5),
+        fee_threshold=coalesce(v_shop.platform_fee_threshold,100000),
+        collection_amount=v_snapshot_collection,
+        status='pending',
+        payment_method=p_payment_method,
+        payment_proof_path=p_proof_path,
+        submitted_at=now(),
+        updated_at=now()
+    where id=v_ledger.id
+    returning * into v_ledger;
+  end if;
+
+  update public.shops
+  set platform_fee_status='pending',
+      platform_fee_due=v_snapshot_fee,
+      platform_fee_amount=v_snapshot_fee,
+      offers_paused=true,
+      updated_at=now()
+  where id=p_shop_id;
+
+  return jsonb_build_object(
+    'success',true,
+    'fee_id',v_ledger.id,
+    'status','pending',
+    'fee_amount',v_snapshot_fee,
+    'collection_snapshot',v_snapshot_collection
+  );
+end
+$function$;
