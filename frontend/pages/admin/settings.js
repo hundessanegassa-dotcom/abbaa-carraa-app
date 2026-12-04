@@ -17,6 +17,7 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [programs, setPrograms] = useState(DEFAULT_PROGRAMS);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -37,8 +38,7 @@ export default function AdminSettingsPage() {
         const workspaceResult = await workspaceResponse.json();
         if (!workspaceResponse.ok) throw new Error(workspaceResult.error || 'Unable to verify administrator access');
         if (!workspaceResult.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard')) {
-          router.replace('/workspace');
-          return;
+          throw new Error('This account does not have an active administrator workspace. Sign in with the approved Super Admin account.');
         }
         if (!active) return;
         setUser(session.user);
@@ -47,7 +47,7 @@ export default function AdminSettingsPage() {
       } catch (error) {
         console.error('Admin settings access error:', error);
         toast.error(error.message || 'Unable to load administrator settings');
-        if (active) router.replace('/admin/dashboard');
+        if (active) setLoadError(error.message || 'Unable to load administrator settings');
       } finally {
         if (active) setLoading(false);
       }
@@ -115,6 +115,12 @@ export default function AdminSettingsPage() {
     <AdminLayout title="Administrator Settings" subtitle="Manage platform-wide commission and operating settings" icon="⚙️" user={user} profile={profile} activeTab="settings">
       {loading ? (
         <div className="bg-white rounded-xl p-8 text-center text-gray-500">Loading administrator settings…</div>
+      ) : loadError ? (
+        <div className="max-w-3xl rounded-xl border border-red-200 bg-red-50 p-6 text-red-800">
+          <h2 className="font-bold text-lg">Commission settings could not be loaded</h2>
+          <p className="mt-2 text-sm">{loadError}</p>
+          <button onClick={() => router.reload()} className="mt-4 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white">Retry</button>
+        </div>
       ) : (
         <div className="space-y-6 max-w-5xl">
           <section className="bg-white rounded-xl shadow-md p-5 sm:p-6">
