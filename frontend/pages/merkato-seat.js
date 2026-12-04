@@ -129,7 +129,7 @@ export default function MerkatoSeat() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        const currentUrl = `/merkato-seat?type=${selectedType}`;
+        const currentUrl = selectedType ? `/merkato-seat?type=${selectedType}` : '/merkato-seat';
         localStorage.setItem('abbaa_redirect_after_login', currentUrl);
         sessionStorage.setItem('redirectAfterLogin', currentUrl);
         localStorage.setItem('pendingRole', 'individual');
