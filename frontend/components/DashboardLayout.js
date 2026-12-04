@@ -225,7 +225,7 @@ export default function DashboardLayout({
             <div className="flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3">
               <span className="text-xl sm:text-2xl">💚</span>
               <p className="text-xs sm:text-sm md:text-base">
-                2% of every contribution supports Ethiopians fighting <strong>kidney disease</strong> and <strong>heart disease</strong>
+                2% of gross pool commission supports Ethiopians fighting <strong>kidney disease</strong> and <strong>heart disease</strong>
               </p>
               <span className="text-xl sm:text-2xl">❤️</span>
             </div>
