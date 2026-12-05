@@ -7,7 +7,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
   const [hasScrolled, setHasScrolled] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [language, setLanguage] = useState('en');
+  const [language] = useState('en');
   const [downloading, setDownloading] = useState(false);
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   const agreementRef = useRef(null);
@@ -188,13 +188,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
               </div>
             </div>
             <div className="flex gap-2">
-              <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
-                <button onClick={() => setLanguage('en')} className={`px-3 py-1 rounded-md text-sm font-medium transition ${language === 'en' ? 'bg-green-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}>🇬🇧 English</button>
-                <button onClick={() => setLanguage('am')} className={`px-3 py-1 rounded-md text-sm font-medium transition ${language === 'am' ? 'bg-green-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}>🇪🇹 አማርኛ</button>
-                <button onClick={() => setLanguage('om')} className={`px-3 py-1 rounded-md text-sm font-medium transition ${language === 'om' ? 'bg-green-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}>🇪🇹 Oromoo</button>
-              </div>
-              
-              <div className="relative">
+<div className="relative">
                 <button onClick={() => setShowDownloadMenu(!showDownloadMenu)} className="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition flex items-center gap-1">📥 {t.download}</button>
                 {showDownloadMenu && (
                   <div className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border z-20">
