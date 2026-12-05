@@ -718,8 +718,8 @@ export default function CreatorApplication() {
                     </label>
                     <p className="text-xs text-gray-500">
                       {t(
-                        '2% የመድረክ ክፍያ እና 2% የበጎ አድራጎት ክፍያ ብቻ ይቀነሳል፤ ተጨማሪ 2% ግብር አይቀነስም',
-                        '2% platform fee and 2% charity contribution only; no additional 2% tax is deducted'
+                        'የኮሚሽን መጠን በሱፐር አድሚን ይወሰናል፤ በአሸናፊው ሽልማት ላይ ይጨመራል',
+                        'Commission is set by the Super Admin and added on top of the advertised winner prize. No charity deduction or separate platform tax is calculated here.'
                       )}
                     </p>
                   </div>
