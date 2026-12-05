@@ -892,7 +892,7 @@ export default function Home() {
             </p>
             <div className="mt-6 inline-flex items-center gap-2 bg-green-50 border border-green-200 px-5 py-2.5 rounded-full shadow-sm">
               <span className="text-green-600 text-xl">💚</span>
-              <span className="text-green-800 text-xs sm:text-sm font-semibold">{t('All applicable fees are shown before payment', '2% supports kidney & heart disease treatment across Ethiopia')}</span>
+              <span className="text-green-800 text-xs sm:text-sm font-semibold">{t('All applicable fees are shown before payment', 'All applicable fees are shown before payment')}</span>
             </div>
             <div className="flex flex-wrap justify-center gap-3 mt-10">
               <button onClick={() => scrollToSection('program-groups')} className="bg-gradient-to-r from-green-600 to-teal-600 text-white px-8 py-3.5 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition duration-200 transform inline-flex items-center gap-2 text-sm sm:text-base">
