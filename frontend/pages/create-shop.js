@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import ShopBannerUpload from '../components/ShopBannerUpload';
 import toast from 'react-hot-toast';
 
-const AGREEMENT_VERSION = '2026-11-30-draft-1';
+const AGREEMENT_VERSION = '2026-12-05-v1';
 
 export default function CreateShop() {
   const router = useRouter();
@@ -99,8 +99,8 @@ export default function CreateShop() {
       if (!response.ok || !result.success || !result.shop) {
         throw new Error(result.error || 'Failed to create shop');
       }
-      toast.success('Shop and offer created. Your agreement acceptance was saved.');
-      router.push('/shops/' + result.shop.shop_username);
+      toast.success('Shop application submitted. Your agreement acceptance was saved; the shop will be public only after Super Admin approval.');
+      router.push('/shop/dashboard');
     } catch (error) {
       console.error('Shop creation failed:', error);
       toast.error(error.message || 'Failed to create shop');
@@ -233,7 +233,7 @@ export default function CreateShop() {
             </div>
             <div className="rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
               <p className="font-semibold mb-1">Independent shop platform fee</p>
-              <p>The platform fee is 5% of your accumulated verified collections. It becomes due when collections reach ETB 100,000. New seat sales pause until the fee is verified as paid. Your optional customer-facing commission is separate and remains your choice.</p>
+              <p>The platform fee is 5% of the proposed collection target. The Super Admin reviews and approves the target and locks the exact fee before the shop is published. The full fee becomes payable when verified collections reach that locked fee amount. There is no separate ETB 100,000 threshold. Your optional customer-facing commission is separate and remains your choice.</p>
             </div>
 
             <div className="rounded-xl border border-gray-200 p-4 space-y-3">
@@ -242,7 +242,7 @@ export default function CreateShop() {
                 <p>1. You are responsible for accurate shop identity, product descriptions, prize value, contribution amount, seat count, winner count, and all information published in your offer.</p>
                 <p>2. The offer's seat count, contribution amount, prize details, number of winners, cash-equivalent value, and fulfillment date are locked once participation begins. Material changes require the offer to be closed and a new offer to be published.</p>
                 <p>3. The winner receives the advertised product or the published cash-equivalent amount, without an extra charge, on the fulfillment date shown before participation starts.</p>
-                <p>4. You may choose your customer-facing pricing or commission strategy, including no additional commission. The platform fee is separate: 5% of accumulated verified collections, becoming due when collections reach ETB 100,000. New seat sales pause until the fee is confirmed paid.</p>
+                <p>4. You may choose your customer-facing pricing or commission strategy, including no additional commission. The platform fee is separate: 5% of the collection target approved by the Super Admin. The exact fee is locked on approval and becomes payable in full when verified collections reach that fee amount.</p>
                 <p>5. You must provide genuine products, honor winner selection and delivery obligations, cooperate with payment verification and disputes, and not manipulate seats, payments, or draw outcomes.</p>
                 <p>6. PrizeHub may suspend an offer for unpaid platform fees, suspected fraud, unsafe or unlawful offers, or failure to fulfill published commitments. Applicable law and dispute rights remain in force.</p>
                 <p className="font-semibold">This draft agreement requires review by qualified Ethiopian legal counsel before it is treated as a final legal instrument.</p>
@@ -253,8 +253,9 @@ export default function CreateShop() {
               </label>
             </div>
 
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Submitting does not publish the shop. A Super Admin must approve the offer and lock the 5% platform fee before it becomes visible or accepts participants.</p>
             <button type="submit" disabled={loading || !agreementAccepted || !formData.bannerUrl} className="w-full bg-gradient-to-r from-green-600 to-teal-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50">
-              {loading ? 'Creating...' : '🚀 Accept Agreement & Open Shop'}
+              {loading ? 'Submitting...' : '🚀 Accept Agreement & Submit for Approval'}
             </button>
           </form>
         </div>
