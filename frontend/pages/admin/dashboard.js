@@ -39,7 +39,7 @@ export default function AdminDashboard() {
     total_users: 0, total_agents: 0, total_vendors: 0, total_organizations: 0,
     total_pools: 0, active_pools: 0, completed_pools: 0, pending_pools: 0,
     total_volume: 0, total_commission_paid: 0, pending_commission: 0,
-    charity_total: 0, lives_impacted: 0, platform_revenue: 0,
+    platform_revenue: 0,
     pending_creator_applications: 0
   });
   
@@ -95,7 +95,6 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [allPools, setAllPools] = useState([]);
   const [featuredPools, setFeaturedPools] = useState([]);
-  const [charityTransactions, setCharityTransactions] = useState([]);
   const [disputes, setDisputes] = useState([]);
   const [recentActivity, setRecentActivity] = useState([]);
   
@@ -487,7 +486,6 @@ export default function AdminDashboard() {
         loadFeaturedPools(),
         loadWithdrawalRequests(),
         loadBankTransfers(),
-        loadCharityData(),
         loadDisputes(),
         loadRecentActivity(),
         loadMerkatoData(),
@@ -526,7 +524,6 @@ export default function AdminDashboard() {
       const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const platform_revenue = total_commission_paid;
-      const charity_total = 0;
       
       if (!isMounted.current) return;
       setStats(prev => ({
@@ -542,8 +539,6 @@ export default function AdminDashboard() {
         total_volume,
         total_commission_paid,
         pending_commission,
-        charity_total,
-        lives_impacted: 0,
         platform_revenue
       }));
     } catch (error) { 
@@ -1378,27 +1373,6 @@ export default function AdminDashboard() {
     } catch (error) { 
       console.error('Error loading recent activity:', error);
       if (isMounted.current) setRecentActivity([]);
-    }
-  }
-
-  async function loadCharityData() {
-    try {
-      const { data, error } = await supabase
-        .from('charity_transactions')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(20);
-      
-      if (error) {
-        console.error('Charity data error:', error);
-        if (isMounted.current) setCharityTransactions([]);
-        return;
-      }
-      
-      if (isMounted.current) setCharityTransactions(data || []);
-    } catch (error) { 
-      console.error('Error loading charity data:', error);
-      if (isMounted.current) setCharityTransactions([]);
     }
   }
 
