@@ -28,6 +28,7 @@ export default function IndependentShopRules() {
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Independent Shops</p>
             <h1 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">Independent Shop Rules</h1>
             <p className="mt-3 text-slate-600">Rules for independent shop owners and participants. These rules supplement the general platform terms.</p>
+            <p className="mt-2 text-xs font-medium text-slate-500">Rules version: 2026-12-05-v1</p>
             <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
               <strong>Draft for review.</strong> This page reflects the agreed product policy. It must be reconciled with the implemented shop workflow and reviewed by qualified Ethiopian legal counsel before production publication.
             </div>
