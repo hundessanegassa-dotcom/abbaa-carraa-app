@@ -60,9 +60,18 @@ export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, s
       const keys = Object.keys(sessionStorage).filter(key => key.startsWith('announcement_dismissed_'));
       if (active) setDismissedIds(keys.map(key => key.replace('announcement_dismissed_', '')));
     } catch (_) {}
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') loadAnnouncements();
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
     loadAnnouncements();
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }, []);
 
   useEffect(() => {
