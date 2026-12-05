@@ -25,7 +25,7 @@ export default function ChatBot() {
 
   const knowledgeBase = {
     // General
-    "how to create a pool": "📦 To create a pool:\n1. Login to your account\n2. Click 'Create Pool' button\n3. Enter prize name, target amount, and entry fee\n4. Upload an image (optional)\n5. Set end date\n6. Click 'Create Prize Pool'\n\nNote: Admins get 20% commission, Agents/Orgs get 10% commission.",
+    "how to create a pool": "📦 To create a pool:\n1. Login to your account\n2. Click 'Create Pool' button\n3. Enter prize name, target amount, and entry fee\n4. Upload an image (optional)\n5. Set end date\n6. Click 'Create Prize Pool'\n\nCommission rates are configured by the Super Admin and follow your approved agreement.",
     "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal collected = Target + Commission (10-20%) + Platform fee (10%)",
     
     // Commission
@@ -38,30 +38,30 @@ export default function ChatBot() {
     "cash policy": "💵 Cash Equivalent Guarantee ensures winners always receive value - either the physical prize or cash.",
     
     // Become Agent
-    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools and earn 10% commission!",
-    "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. You'll earn 10% commission on pools you create.",
-    "agent": "🤝 Agents create prize pools and earn 10% commission. Apply through the 'Become an Agent' page.",
+    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools and receive commissions according to your approved agreement.",
+    "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. Commission eligibility and rates follow your approved agreement.",
+    "agent": "🤝 Agents may create approved pools and earn eligible commissions under their approved agreement.",
     
     // Become Vendor
-    "how to become a vendor": "🏪 To become a Vendor:\n1. Click 'Become a Vendor' on the homepage\n2. Complete the registration form\n3. Submit your business license\n4. Wait for verification\n5. Once verified, list your products and earn 10% commission on sales!",
-    "become vendor": "🏪 Vendors list products for pool winners to purchase. Earn 10% commission on each sale. Apply through the 'Become a Vendor' page.",
-    "vendor": "🏪 Vendors earn 10% commission when pool winners purchase their products.",
+    "how to become a vendor": "🏪 To become a Vendor:\n1. Click 'Become a Vendor' on the homepage\n2. Complete the registration form\n3. Submit your business license\n4. Wait for verification\n5. Once verified, list approved products under your vendor agreement.",
+    "become vendor": "🏪 Vendors list products for pool winners to purchase. Any commission follows the approved vendor agreement. Apply through the 'Become a Vendor' page.",
+    "vendor": "🏪 Vendor commissions follow the current approved vendor agreement.",
     
     // Become Organization
-    "how to become an organization": "🏢 To become an Organization:\n1. Click 'Become an Organization' on the homepage\n2. Fill out the organization registration\n3. Provide business documents\n4. Wait for verification\n5. Create private pools for your members and earn 10% commission!",
-    "become organization": "🏢 Organizations create private pools for their members. Earn 10% commission. Apply through the 'Become an Organization' page.",
-    "organization": "🏢 Organizations create private pools for members and earn 10% commission.",
+    "how to become an organization": "🏢 To become an Organization:\n1. Click 'Become an Organization' on the homepage\n2. Fill out the organization registration\n3. Provide business documents\n4. Wait for verification\n5. Create approved pools for your members under your organization agreement.",
+    "become organization": "🏢 Organizations create approved pools for their members. Any commission follows the approved agreement. Apply through the 'Become an Organization' page.",
+    "organization": "🏢 Organizations create approved pools for members under their approved agreement.",
     
     // Payment Methods
-    "payment methods": "💳 Accepted Payment Methods:\n• Telebirr\n• CBE Birr\n• Bank Transfer\n• Cash at Agent Locations\n\nAll payments are secure and verified.",
-    "how to pay": "💳 You can pay via Telebirr, CBE Birr, bank transfer, or cash at authorized agent locations.",
+    "payment methods": "💳 Accepted Payment Methods:\n• Telebirr\n• Bank transfer (upload a screenshot for administrator verification)\n\nA submitted screenshot is not a verified payment.",
+    "how to pay": "💳 You can pay via Telebirr or bank transfer. For bank transfers, upload a screenshot and wait for administrator verification.",
     "telebirr": "📱 Telebirr is accepted. Simply select Telebirr at checkout and follow the prompts.",
     
     // Charity
-    "2% charity": "💚 2% of every contribution supports kidney and heart disease patients in Ethiopia. Your participation helps save lives!",
-    "charity": "💚 We donate 2% of all platform income to support kidney and heart disease treatment. Every pool gives hope!",
-    "heart disease": "💚 2% of proceeds go to heart disease and kidney treatment. You're not just winning - you're helping save lives!",
-    "kidney": "💚 2% supports kidney disease treatment. Every contribution makes a difference!",
+    "2% charity": "Charity information is not currently advertised. An approved policy and verifiable reporting must be published before any donation claim is made.",
+    "charity": "Charity information is not currently published. Please check the official policy page for verified updates.",
+    "heart disease": "Charity allocations will be described only when an approved policy and verified reporting are available.",
+    "kidney": "No charity percentage should be assumed unless it is published in an approved policy with verifiable reports.",
     
     // How to Win
     "how to win": "🏆 To win:\n1. Find an active pool you want to join\n2. Pay the entry fee\n3. Get your seat/ticket\n4. Wait for the pool to reach target\n5. Winner is randomly selected by our verifiable system\n6. Winner announced and notified immediately!\n\nMore entries = higher chance to win!",
@@ -88,10 +88,10 @@ export default function ChatBot() {
     
     // Support
     "contact support": "📞 Contact us:\n• Phone: 0930330323\n• Email: hundessanegassa@gmail.com\n• Or use this chat! We're here 24/7.",
-    "help": "💚 I'm here to help! Ask me about:\n• Creating pools\n• Commission rates\n• Registration\n• Payments\n• Withdrawals\n• Becoming Agent/Vendor/Organization\n• Charity (2% for health)",
+    "help": "💚 I'm here to help! Ask me about:\n• Creating pools\n• Commission rates\n• Registration\n• Payments\n• Withdrawals\n• Becoming Agent/Vendor/Organization\n• Trust & Safety and participant rules",
     
     // Default / Fallback
-    "default": "💚 Thank you for your question! Here's how I can help:\n\n• How to create a pool?\n• How does commission work?\n• How to become an agent/vendor/organization?\n• Payment methods\n• Withdrawal process\n• 2% charity program\n\nOr type your specific question!"
+    "default": "💚 Thank you for your question! Here's how I can help:\n\n• How to create a pool?\n• How does commission work?\n• How to become an agent/vendor/organization?\n• Payment methods\n• Withdrawal process\n• Trust & Safety and participant rules\n\nOr type your specific question!"
   };
 
   const getResponse = (userInput) => {
@@ -106,7 +106,7 @@ export default function ChatBot() {
     
     // Check for greetings
     if (input.match(/^(hi|hello|hey|selam|እንደምን|ታዲያስ)/i)) {
-      return "👋 Hello! Welcome to Abbaa Carraa Ethio!\n\n💚 How can I help you today?\n\n• Create a pool\n• Commission info\n• Registration help\n• Payment methods\n• Withdrawal process\n• Become agent/vendor/organization\n• 2% charity program";
+      return "👋 Hello! Welcome to Abbaa Carraa Ethio!\n\n💚 How can I help you today?\n\n• Create a pool\n• Commission info\n• Registration help\n• Payment methods\n• Withdrawal process\n• Become agent/vendor/organization\n• Trust & Safety and participant rules";
     }
     
     // Check for thanks
@@ -153,7 +153,7 @@ export default function ChatBot() {
     { text: "How to become a vendor?", emoji: "🏪" },
     { text: "Payment methods?", emoji: "💳" },
     { text: "How to withdraw?", emoji: "💸" },
-    { text: "2% charity?", emoji: "💚" }
+    { text: "Trust & Safety?", emoji: "🔒" }
   ];
 
   if (!isClient) {
