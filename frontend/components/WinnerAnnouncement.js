@@ -169,7 +169,7 @@ export default function WinnerAnnouncement({
                     `🏆 *Congratulations to ${winnerName}!*\n\n` +
                     `They won the *${prizeName}* prize!\n` +
                     `💰 *Prize Value:* ETB ${prizeAmount}\n\n` +
-                    `💚 *Abbaa Carraa Ethio* - Win amazing prizes while 2% supports kidney & heart disease treatment.\n\n` +
+                    `🏆 *Abbaa Carraa Ethiopia* - View approved listings and published prize details.\n\n` +
                     `👉 Join us: ${shareUrl}`;
     
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
@@ -186,7 +186,7 @@ export default function WinnerAnnouncement({
                     `🏆 *Congratulations to ${winnerName}!*\n\n` +
                     `They won the *${prizeName}* prize!\n` +
                     `💰 *Prize Value:* ETB ${prizeAmount}\n\n` +
-                    `💚 *Abbaa Carraa Ethio* - Win amazing prizes while 2% supports kidney & heart disease treatment.\n\n` +
+                    `🏆 *Abbaa Carraa Ethiopia* - View approved listings and published prize details.\n\n` +
                     `👉 Join us: ${shareUrl}`;
     
     window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(message)}`, '_blank');
@@ -198,7 +198,7 @@ export default function WinnerAnnouncement({
     const winnerName = winner?.profiles?.full_name || winner?.full_name || 'Winner';
     const prizeName = winner?.prize_name || 'Prize';
     
-    const message = `🎉 WINNER ANNOUNCEMENT! 🎉\n\n🏆 Congratulations to ${winnerName}!\nThey won the ${prizeName} prize!\n\nJoin Abbaa Carraa Ethio to win amazing prizes while 2% supports health.`;
+    const message = `🎉 WINNER ANNOUNCEMENT! 🎉\n\n🏆 Congratulations to ${winnerName}!\nThey won the ${prizeName} prize!\n\nJoin Abbaa Carraa Ethiopia and review the published offer details.`;
     
     window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(message)}`, '_blank');
     setShowShareDropdown(false);
@@ -457,7 +457,7 @@ export default function WinnerAnnouncement({
                     <p><span className="text-gray-500">{t('draw.random_seed') || 'Random Seed'}:</span> <code className="text-xs break-all">{drawDetails.random_seed?.slice(0, 20)}...</code></p>
                     <p><span className="text-gray-500">{t('draw.ticket_count') || 'Total Tickets'}:</span> {drawDetails.ticket_count}</p>
                     <p><span className="text-gray-500">{t('draw.draw_date') || 'Draw Date'}:</span> {new Date(drawDetails.created_at).toLocaleString()}</p>
-                    <p className="text-green-600 text-xs mt-2">✓ {t('draw.verified_draw') || 'Blockchain Verified'}</p>
+                    <p className="text-green-600 text-xs mt-2">✓ {t('draw.verified_draw') || 'Draw Record Available'}</p>
                   </div>
                 </div>
               )}
