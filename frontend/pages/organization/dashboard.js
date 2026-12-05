@@ -331,7 +331,6 @@ export default function OrganizationDashboard() {
           <p className="text-xl font-bold text-gray-800 mt-1">{stats.totalCollected.toLocaleString()} ETB</p>
         </div>
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 text-center hover:shadow-md transition">
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 text-center hover:shadow-md transition">
           <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">💸</div>
           <p className="text-sm text-gray-500 font-medium">Commission Policy</p>
           <p className="mt-2 text-sm font-semibold text-purple-700">Super Admin configured</p>
