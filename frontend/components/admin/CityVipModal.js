@@ -137,6 +137,19 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         updated_at: new Date().toISOString()
       };
       if (formData.pool_type === 'daily') {
+        configData.daily_cash_equivalent = formData.cash_equivalent_value;
+        configData.daily_fulfillment_date = formData.prize_fulfillment_date || null;
+        configData.daily_winner_count = formData.number_of_winners;
+      } else if (formData.pool_type === 'weekly') {
+        configData.weekly_cash_equivalent = formData.cash_equivalent_value;
+        configData.weekly_fulfillment_date = formData.prize_fulfillment_date || null;
+        configData.weekly_winner_count = formData.number_of_winners;
+      } else {
+        configData.monthly_cash_equivalent = formData.cash_equivalent_value;
+        configData.monthly_fulfillment_date = formData.prize_fulfillment_date || null;
+        configData.monthly_winner_count = formData.number_of_winners;
+      }
+      if (formData.pool_type === 'daily') {
         Object.assign(configData, {
           daily_pool_enabled: true,
           daily_entry: formData.contribution_amount,
