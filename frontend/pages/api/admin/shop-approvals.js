@@ -1,4 +1,4 @@
-import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
+import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
 
 async function requireSuperAdmin(admin, userId) {
   const { data, error } = await admin.from('admins')
