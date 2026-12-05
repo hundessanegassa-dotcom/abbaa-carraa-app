@@ -26,7 +26,7 @@ const categories = [
     questions: [
       ['When is a draw held?', 'The draw date or schedule is shown on each approved pool or shop listing. Do not rely on a general schedule if the individual listing shows a different date.'],
       ['How are winners selected?', 'The listing must explain the authorized winner-selection method. Results and relevant audit records are retained. The platform does not claim blockchain verification unless that feature is actually implemented and independently verifiable.'],
-      ['What if the physical prize is unavailable?', 'Where a cash equivalent is offered, the amount and fulfillment date are shown on the listing. For Independent Shops, the shop owner is responsible for the shop's published prize or cash-equivalent commitment.']
+      ['What if the physical prize is unavailable?', 'Where a cash equivalent is offered, the amount and fulfillment date are shown on the listing. For Independent Shops, the shop owner is responsible for the shop’s published prize or cash-equivalent commitment.']
     ]
   },
   {
