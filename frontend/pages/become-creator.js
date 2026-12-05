@@ -246,25 +246,15 @@ export default function BecomeCreator() {
                 <span className="text-gray-600">{t('ጠቅላላ ስብስብ', 'Total Collection')}</span>
                 <span className="font-bold text-green-600">ETB 200,000</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-green-200">
-                <span className="text-gray-600">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</span>
-                <span className="font-bold text-orange-600">ETB 4,000</span>
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+                <p className="font-semibold text-blue-900">Commission is configured by the Super Admin</p>
+                <p className="mt-2 text-sm text-blue-800">
+                  The applicable total commission is shown before a participant confirms payment. It is added on top of the advertised winner prize and is not deducted from that prize.
+                </p>
+                <p className="mt-2 text-sm text-blue-800">
+                  Any creator/platform split is recorded in the commission ledger using the approved rate for that pool. No separate charity deduction or tax is applied by this example.
+                </p>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-green-200">
-                <span className="text-gray-600">{t('ለበጎ አድራጎት (2%)', 'Charity (2%)')}</span>
-                <span className="font-bold text-red-600">ETB 4,000</span>
-              </div>
-              <div className="flex justify-between items-center pb-2 border-b border-green-200">
-                <span className="text-gray-600">{t('የአሸናፊ ሽልማት', 'Winner Prize')}</span>
-                <span className="font-bold text-blue-600">ETB 100,000</span>
-              </div>
-              <div className="flex justify-between items-center pt-2">
-                <span className="font-bold text-gray-800">{t('የፈጣሪ ገቢ', 'Creator Earnings')}</span>
-                <span className="font-bold text-green-700 text-lg">ETB 92,000</span>
-              </div>
-            </div>
-            <div className="mt-4 p-3 bg-green-100 rounded-lg text-center text-sm text-green-800">
-              💡 {t('ፈጣሪው ከጠቅላላ ስብስብ ከተቀነሱ ክፍያዎች በኋላ የቀረውን ያገኛል', 'Creator gets everything remaining after all deductions')}
             </div>
           </div>
         </div>
