@@ -37,7 +37,7 @@ export default function Contact() {
 
       if (error) throw error;
 
-      toast.success('Message sent! We will respond within 24 hours.');
+      toast.success('Message sent! Our support team will review your request.');
       setFormData({ name: '', email: '', phone: '', program: '', subject: '', message: '' });
     } catch (error) {
       toast.error(error.message || 'Failed to send message. Please try again.');
