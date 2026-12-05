@@ -121,7 +121,7 @@ export default function AdminShopFees() {
                   <tr className="border-b text-left">
                     <th className="p-2">Shop</th>
                     <th className="p-2">Verified collection</th>
-                    <th className="p-2">Threshold</th>
+                    <th className="p-2">Fee trigger (verified collection)</th>
                     <th className="p-2">Fee rate</th>
                     <th className="p-2">Fee amount</th>
                     <th className="p-2">Status</th>
@@ -136,7 +136,7 @@ export default function AdminShopFees() {
                         {row.shop?.shop_username && <div className="text-xs text-slate-500">@{row.shop.shop_username}</div>}
                       </td>
                       <td className="p-2 tabular-nums">ETB {Number(row.collection_amount || 0).toLocaleString()}</td>
-                      <td className="p-2 tabular-nums">ETB {Number(row.fee_threshold || 100000).toLocaleString()}</td>
+                      <td className="p-2 tabular-nums">ETB {Number(row.fee_threshold || 0).toLocaleString()}</td>
                       <td className="p-2 tabular-nums">{Number(row.fee_rate || 5)}%</td>
                       <td className="p-2 font-semibold tabular-nums">ETB {Number(row.fee_amount || 0).toLocaleString()}</td>
                       <td className="p-2">
