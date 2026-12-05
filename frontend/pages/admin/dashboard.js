@@ -2709,7 +2709,7 @@ export default function AdminDashboard() {
                 <div key={w.id} className="flex justify-between items-center border-b py-3">
                   <div>
                     <p className="font-medium">{w.agents?.full_name || 'Agent'}</p>
-                    <p className="text-sm">ETB {w.amount?.toLocaleString()} - {w.payment_method === 'telebirr' ? 'Telebirr' : 'Bank Transfer'}</p>
+                    <p className="text-sm">ETB {w.amount?.toLocaleString()} · Payout destination: {w.bank_account || 'Not provided'}</p>
                     <p className="text-xs text-gray-500">Account: {w.account_number || w.account_phone}</p>
                     <p className="text-xs text-gray-400">Requested: {new Date(w.requested_at).toLocaleString()}</p>
                   </div>
