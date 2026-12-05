@@ -18,11 +18,6 @@ export default function OrganizationDashboard() {
   const [stats, setStats] = useState({ totalPools: 0, totalParticipants: 0, totalCollected: 0, totalPaid: 0 });
   const [pools, setPools] = useState([]);
   const [pendingPayouts, setPendingPayouts] = useState([]);
-  const [participants, setParticipants] = useState([]);
-  const [showPayoutModal, setShowPayoutModal] = useState(false);
-  const [selectedPool, setSelectedPool] = useState(null);
-  const [winnerId, setWinnerId] = useState('');
-  const [payoutAmount, setPayoutAmount] = useState('');
   const [members, setMembers] = useState([]);
   const [pendingMembers, setPendingMembers] = useState([]);
   const [recentActivity, setRecentActivity] = useState([]);
@@ -162,28 +157,6 @@ export default function OrganizationDashboard() {
     }
   }
 
-  async function loadPoolParticipants(poolId) {
-    try {
-      const { data, error } = await supabase
-        .from('pool_entries')
-        .select(`
-          id,
-          user_id,
-          ticket_count,
-          entry_amount,
-          created_at,
-          user:profiles!user_id(full_name, email, phone)
-        `)
-        .eq('pool_id', poolId);
-
-      if (error) throw error;
-      setParticipants(data || []);
-    } catch (error) {
-      console.error('Error loading participants:', error);
-      toast.error('Failed to load participants');
-    }
-  }
-
   const exportParticipants = async (poolId, poolName) => {
     try {
       toast.loading('Generating export...');
@@ -264,68 +237,6 @@ export default function OrganizationDashboard() {
       toast.success('Pool deleted successfully');
       await loadOrganizationData(user.id);
     }
-    setSubmitting(false);
-  };
-
-  const openPayoutModal = async (pool) => {
-    setSelectedPool(pool);
-    await loadPoolParticipants(pool.id);
-    setPayoutAmount(pool.target_amount?.toString() || '');
-    setWinnerId('');
-    setShowPayoutModal(true);
-  };
-
-  const processPayout = async () => {
-    if (!winnerId) {
-      toast.error('Please select a winner');
-      return;
-    }
-
-    setSubmitting(true);
-    
-    const { error: poolError } = await supabase
-      .from('pools')
-      .update({
-        winner_id: winnerId,
-        status: 'paid',
-        paid_at: new Date().toISOString(),
-        payout_amount: parseFloat(payoutAmount)
-      })
-      .eq('id', selectedPool.id);
-
-    if (poolError) {
-      toast.error('Failed to process payout: ' + poolError.message);
-      setSubmitting(false);
-      return;
-    }
-
-    const { error: payoutError } = await supabase
-      .from('payouts')
-      .insert({
-        pool_id: selectedPool.id,
-        organization_id: user.id,
-        winner_id: winnerId,
-        amount: parseFloat(payoutAmount),
-        status: 'completed',
-        processed_at: new Date().toISOString()
-      });
-
-    if (payoutError) {
-      console.error('Payout record error:', payoutError);
-    }
-
-    await supabase
-      .from('profiles')
-      .update({
-        total_wins: supabase.raw('total_wins + 1'),
-        total_won: supabase.raw(`total_won + ${parseFloat(payoutAmount)}`)
-      })
-      .eq('id', winnerId);
-
-    toast.success(`Payout of ${parseFloat(payoutAmount).toLocaleString()} ETB processed!`);
-    setShowPayoutModal(false);
-    await loadOrganizationData(user.id);
-    await loadRecentActivity(user.id);
     setSubmitting(false);
   };
 
@@ -503,13 +414,7 @@ export default function OrganizationDashboard() {
                             </button>
                           )}
                           {pool.status === 'completed' && !pool.winner_id && (
-                            <button 
-                              onClick={() => openPayoutModal(pool)} 
-                              className="text-gray-500 hover:text-green-600 hover:bg-green-50 p-2 rounded-lg transition" 
-                              title="Process Payout"
-                            >
-                              💸
-                            </button>
+                            <span className="text-xs text-amber-700">Awaiting Platform Admin draw</span>
                           )}
                           <button 
                             onClick={() => handleDeletePool(pool.id)} 
@@ -610,12 +515,7 @@ export default function OrganizationDashboard() {
                     <span className="text-gray-500">Participants: {pool.participants_count || 0}</span>
                     <span className="font-bold text-orange-600">{pool.target_amount?.toLocaleString()} ETB</span>
                   </div>
-                  <button 
-                    onClick={() => openPayoutModal(pool)} 
-                    className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white py-2 rounded-lg font-semibold text-xs transition"
-                  >
-                    Process Payout
-                  </button>
+                  <p className="text-xs text-amber-700">Awaiting Super Admin winner draw and payout verification</p>
                 </div>
               ))}
               {pendingPayouts.length === 0 && (
@@ -713,77 +613,6 @@ export default function OrganizationDashboard() {
         </div>
       )}
 
-      {/* Payout Modal */}
-      {showPayoutModal && selectedPool && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
-              <h3 className="text-xl font-bold">💸 Process Payout</h3>
-              <button onClick={() => setShowPayoutModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
-            </div>
-            
-            <div className="p-6 space-y-5">
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <p className="font-semibold text-blue-800">{selectedPool.prize_name}</p>
-                <p className="text-sm text-blue-600">Payout Amount: <strong>{parseFloat(payoutAmount).toLocaleString()} ETB</strong></p>
-                <p className="text-xs text-blue-500 mt-1">Participants: {selectedPool.participants_count || 0}</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Select Winner</label>
-                <select 
-                  className="w-full border rounded-lg p-3"
-                  value={winnerId}
-                  onChange={(e) => setWinnerId(e.target.value)}
-                >
-                  <option value="">-- Select a winner --</option>
-                  {participants.map(p => (
-                    <option key={p.user_id} value={p.user_id}>
-                      {p.user?.full_name || 'Anonymous'} - {p.ticket_count} tickets ({p.entry_amount} ETB)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Payout Amount (ETB)</label>
-                <input
-                  type="number"
-                  className="w-full border rounded-lg p-3"
-                  value={payoutAmount}
-                  onChange={(e) => setPayoutAmount(e.target.value)}
-                />
-              </div>
-
-              <div className="bg-yellow-50 p-3 rounded-lg text-sm">
-                <p className="font-semibold text-yellow-800">⚠️ Important:</p>
-                <p className="text-yellow-700 text-xs">Once you process this payout, the winner will be notified and the pool will be marked as paid. This action cannot be undone.</p>
-              </div>
-
-              <div className="bg-blue-50 p-3 rounded-lg text-sm">
-                <p className="font-semibold text-blue-800">Commission and winner selection</p>
-                <p className="text-blue-700 text-xs">The applicable commission follows the approved pool terms. Winner selection and payout verification are controlled by the Platform Admin.</p>
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  onClick={processPayout}
-                  disabled={submitting || !winnerId}
-                  className="flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white py-3 rounded-lg font-semibold hover:from-green-700 hover:to-green-800 disabled:from-gray-400 disabled:to-gray-400 transition"
-                >
-                  {submitting ? 'Processing...' : '✅ Confirm Payout'}
-                </button>
-                <button
-                  onClick={() => setShowPayoutModal(false)}
-                  className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </DashboardLayout>
   );
 }
