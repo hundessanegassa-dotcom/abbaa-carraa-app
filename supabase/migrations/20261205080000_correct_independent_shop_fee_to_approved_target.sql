@@ -6,7 +6,8 @@
 begin;
 
 alter table public.shops
-  alter column platform_fee_threshold set default 0;
+  alter column platform_fee_threshold set default 0,
+  alter column status set default 'pending_approval';
 
 alter table public.shop_fee_ledger
   alter column fee_rate set default 5;
