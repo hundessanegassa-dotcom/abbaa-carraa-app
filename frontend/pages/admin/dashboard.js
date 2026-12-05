@@ -2122,7 +2122,7 @@ export default function AdminDashboard() {
                           <td className="px-4 py-3 font-medium">{pool.prize_name}</td>
                           <td className="px-4 py-3">ETB {pool.target_amount?.toLocaleString()}</td>
                           <td className="px-4 py-3">ETB {pool.current_amount?.toLocaleString()}</td>
-                          <td className="px-4 py-3 font-bold text-green-600">ETB {((pool.target_amount || 0) * 0.20).toLocaleString()}</td>
+                          <td className="px-4 py-3 font-bold text-green-600">ETB {Number(pool.gross_commission_amount || ((pool.target_amount || 0) * Number(pool.admin_commission_rate ?? commissionPrograms.regular.total) / 100)).toLocaleString()}</td>
                           <td className="px-4 py-3"><span className={`px-2 py-1 rounded-full text-xs ${pool.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>{pool.status}</span></td>
                           <td className="px-4 py-3"><Link href={`/pools/${pool.id}`} className="text-red-600 text-sm hover:underline">View</Link></td>
                         </tr>
