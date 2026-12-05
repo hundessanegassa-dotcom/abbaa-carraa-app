@@ -239,6 +239,7 @@ export default function AdminLayout({
     { id: 'creator-applications', label: '👑 Creator Applications', icon: '👑', href: '/admin/creator-applications', badge: pendingCreatorApps },
     { id: 'applications', label: '📝 Applications', icon: '📝', href: '/admin/applications' },
     { id: 'draw', label: '🎲 Draw Management', icon: '🎲', href: '/admin/draw-winner' },
+    { id: 'shop-approvals', label: '🏪 Shop Approvals', icon: '🏪', href: '/admin/shop-approvals' },
     { id: 'shop-fees', label: '🏪 Shop Platform Fees', icon: '🏪', href: '/admin/shop-fees' },
     { id: 'shop-payments', label: '💳 Shop Payments', icon: '💳', href: '/admin/shop-payments' },
     { id: 'analytics', label: '📈 Analytics', icon: '📈', href: '/admin/analytics' },
