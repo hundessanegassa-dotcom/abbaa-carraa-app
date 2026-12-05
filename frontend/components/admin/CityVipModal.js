@@ -51,7 +51,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         cash_equivalent_value: 1000000,
         prize_fulfillment_date: '',
         number_of_winners: 1,
-        total_seats: 2400,
+        total_seats: 2449,
         seats_per_row: 20,
         description: '',
         banner_url: '',
@@ -71,7 +71,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
       cash_equivalent_value: cityData?.[poolType + '_cash_equivalent'] || cityData?.[poolType + '_prize'] || prev.cash_equivalent_value,
       prize_fulfillment_date: cityData?.[poolType + '_fulfillment_date'] || '',
       number_of_winners: cityData?.[poolType + '_winner_count'] || 1,
-      total_seats: cityData?.[poolType + '_total_seats'] || (poolType === 'daily' ? 2400 : poolType === 'weekly' ? 4800 : 9600)
+      total_seats: cityData?.[poolType + '_total_seats'] || (poolType === 'daily' ? 2449 : poolType === 'weekly' ? 490 : 9796)
     }));
   };
 
@@ -136,19 +136,6 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         is_active: formData.is_active,
         updated_at: new Date().toISOString()
       };
-      if (formData.pool_type === 'daily') {
-        configData.daily_cash_equivalent = formData.cash_equivalent_value;
-        configData.daily_fulfillment_date = formData.prize_fulfillment_date || null;
-        configData.daily_winner_count = formData.number_of_winners;
-      } else if (formData.pool_type === 'weekly') {
-        configData.weekly_cash_equivalent = formData.cash_equivalent_value;
-        configData.weekly_fulfillment_date = formData.prize_fulfillment_date || null;
-        configData.weekly_winner_count = formData.number_of_winners;
-      } else {
-        configData.monthly_cash_equivalent = formData.cash_equivalent_value;
-        configData.monthly_fulfillment_date = formData.prize_fulfillment_date || null;
-        configData.monthly_winner_count = formData.number_of_winners;
-      }
       if (formData.pool_type === 'daily') {
         Object.assign(configData, {
           daily_pool_enabled: true,
