@@ -165,7 +165,7 @@ begin
   ) then
     raise exception 'Super Admin authorization required';
   end if;
-  if p_shop_id is null or p_decision not in ('approve','reject') then
+  if p_shop_id is null or p_decision is null or p_decision not in ('approve','reject') then
     raise exception 'Invalid shop approval decision';
   end if;
 
