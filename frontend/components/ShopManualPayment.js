@@ -7,6 +7,7 @@ export default function ShopManualPayment({ shop, mode = 'tickets', seatNumbers 
   const [reservation, setReservation] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('telebirr');
   const [file, setFile] = useState(null);
+  const [acceptedRules, setAcceptedRules] = useState(false);
 
   const amount = mode === 'fee'
     ? Number(shop?.platform_fee_amount || shop?.platform_fee_due || 0)
@@ -15,6 +16,7 @@ export default function ShopManualPayment({ shop, mode = 'tickets', seatNumbers 
   const submit = async () => {
     if (busy) return;
     if (!shop?.id || !file) { toast.error('Choose a payment screenshot first'); return; }
+    if (mode === 'tickets' && !acceptedRules) { toast.error('Read and accept the Independent Shop Rules before continuing'); return; }
     setBusy(true);
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -24,6 +26,17 @@ export default function ShopManualPayment({ shop, mode = 'tickets', seatNumbers 
       }
 
       let ticketIds = reservation?.ticket_ids || [];
+      if (mode === 'tickets') {
+        const acceptanceResponse = await fetch('/api/shops/accept-rules', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+          body: JSON.stringify({ shopId: shop.id, version: '2026-12-05-v1' })
+        });
+        const acceptanceResult = await acceptanceResponse.json();
+        if (!acceptanceResponse.ok || !acceptanceResult.success) {
+          throw new Error(acceptanceResult.error || 'Could not save Independent Shop Rules acceptance');
+        }
+      }
       if (mode === 'tickets' && !reservation) {
         const reserveResponse = await fetch('/api/shops/reserve', {
           method: 'POST',
@@ -94,7 +107,13 @@ export default function ShopManualPayment({ shop, mode = 'tickets', seatNumbers 
         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setFile(e.target.files?.[0] || null)} className="block w-full text-sm" />
         <p className="mt-1 text-xs text-gray-500">JPG, PNG or WEBP • maximum 5 MB. No transaction reference is required.</p>
       </div>
-      <button type="button" onClick={submit} disabled={busy || !file || (mode === 'tickets' && (!seatNumbers.length || seatNumbers.length > 50)) || amount <= 0}
+      {mode === 'tickets' && (
+        <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          <input type="checkbox" checked={acceptedRules} onChange={event => setAcceptedRules(event.target.checked)} className="mt-1 h-4 w-4" />
+          <span>I have read and agree to the <a href="/independent-shop-rules" target="_blank" rel="noreferrer" className="font-semibold text-green-700 underline">Independent Shop Rules</a>. My acceptance will be saved with this shop and rules version before I reserve seats or submit payment.</span>
+        </label>
+      )}
+      <button type="button" onClick={submit} disabled={busy || !file || (mode === 'tickets' && (!acceptedRules || !seatNumbers.length || seatNumbers.length > 50)) || amount <= 0}
         className="w-full rounded-lg bg-green-700 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
         {busy ? 'Submitting securely…' : mode === 'fee' ? 'Submit fee payment screenshot' : reservation ? 'Submit payment screenshot' : 'Reserve seats and continue'}
       </button>
