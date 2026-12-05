@@ -11,6 +11,28 @@ alter table public.shops
 alter table public.shop_fee_ledger
   alter column fee_rate set default 5;
 
+alter table public.shops
+  add column if not exists approved_by uuid references auth.users(id),
+  add column if not exists approved_at timestamptz,
+  add column if not exists rejection_reason text;
+
+create table if not exists public.shop_approval_events (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id) on delete restrict,
+  acted_by uuid not null references auth.users(id),
+  decision text not null check (decision in ('approved','rejected')),
+  previous_status text not null,
+  new_status text not null,
+  approved_target numeric(14,2),
+  locked_platform_fee numeric(14,2),
+  reason text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.shop_approval_events enable row level security;
+revoke all on public.shop_approval_events from public, anon, authenticated;
+grant select, insert on public.shop_approval_events to service_role;
+
 create or replace function public.create_shop_with_agreement(
   p_user_id uuid,
   p_shop_name text,
@@ -76,10 +98,10 @@ begin
     raise exception 'Select an active admin-configured Merkato offer';
   end if;
 
-  -- The approved target is contribution per seat multiplied by approved seats.
-  -- Lock the full one-time 5% platform fee at shop creation/approval.
-  v_target := round(p_contribution_amount * p_total_seats * 0.05, 2);
-  v_fee := v_target;
+  -- The owner submits a proposed target. The Super Admin locks the fee only
+  -- after reviewing and approving this shop offer.
+  v_target := round(p_contribution_amount * p_total_seats, 2);
+  v_fee := round(v_target * 0.05, 2);
 
   insert into public.shops(
     owner_id, name, shop_name, shop_username, description,
@@ -99,8 +121,8 @@ begin
     trim(p_city), trim(p_category), nullif(p_shop_image_url,''), nullif(p_shop_image_url,''), nullif(p_banner_url,''),
     p_offer_type, p_contribution_amount, p_contribution_amount, p_total_seats,
     p_number_of_winners, p_cash_equivalent_value, p_prize_fulfillment_date,
-    nullif(p_merkato_area,''), 'active', 0, 0, 0,
-    5, v_fee, v_fee, 'not_due', 0, 0, 0, 0, false, now(), now()
+    nullif(p_merkato_area,''), 'pending_approval', 0, 0, 0,
+    5, 0, 0, 'not_due', 0, 0, 0, 0, true, now(), now()
   )
   returning * into v_shop;
 
@@ -119,6 +141,95 @@ begin
   );
 end;
 $function$;
+
+create or replace function public.review_shop_approval(
+  p_shop_id uuid,
+  p_admin_id uuid,
+  p_decision text,
+  p_rejection_reason text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  v_shop public.shops%rowtype;
+  v_target numeric(14,2);
+  v_fee numeric(14,2);
+  v_new_status text;
+begin
+  if p_admin_id is null or not exists (
+    select 1 from public.admins
+    where user_id = p_admin_id and is_active is true and role = 'super_admin'
+  ) then
+    raise exception 'Super Admin authorization required';
+  end if;
+  if p_shop_id is null or p_decision not in ('approve','reject') then
+    raise exception 'Invalid shop approval decision';
+  end if;
+
+  select * into v_shop from public.shops where id = p_shop_id for update;
+  if not found or v_shop.status <> 'pending_approval' then
+    raise exception 'Shop is no longer awaiting approval';
+  end if;
+
+  v_target := round(coalesce(v_shop.contribution_amount,0) * coalesce(v_shop.total_seats,0), 2);
+  if p_decision = 'approve' then
+    if v_target <= 0 then raise exception 'Shop collection target must be positive'; end if;
+    v_fee := round(v_target * 0.05, 2);
+    v_new_status := 'active';
+    update public.shops
+    set status = 'active',
+        approved_by = p_admin_id,
+        approved_at = now(),
+        rejection_reason = null,
+        platform_fee_rate = 5,
+        platform_fee_threshold = v_fee,
+        platform_fee_amount = v_fee,
+        platform_fee_due = 0,
+        platform_fee_status = 'not_due',
+        offers_paused = false,
+        updated_at = now()
+    where id = p_shop_id;
+  else
+    if length(trim(coalesce(p_rejection_reason,''))) < 5 then
+      raise exception 'Provide a clear reason for rejecting this shop';
+    end if;
+    v_fee := 0;
+    v_new_status := 'rejected';
+    update public.shops
+    set status = 'rejected',
+        approved_by = p_admin_id,
+        approved_at = now(),
+        rejection_reason = left(trim(p_rejection_reason),1000),
+        offers_paused = true,
+        updated_at = now()
+    where id = p_shop_id;
+  end if;
+
+  insert into public.shop_approval_events(
+    shop_id, acted_by, decision, previous_status, new_status,
+    approved_target, locked_platform_fee, reason
+  ) values (
+    p_shop_id, p_admin_id, case when p_decision = 'approve' then 'approved' else 'rejected' end,
+    v_shop.status, v_new_status, case when p_decision = 'approve' then v_target else null end,
+    case when p_decision = 'approve' then v_fee else null end,
+    nullif(left(trim(coalesce(p_rejection_reason,'')),1000),'')
+  );
+
+  return jsonb_build_object(
+    'success', true,
+    'shop_id', p_shop_id,
+    'status', v_new_status,
+    'approved_target', case when p_decision = 'approve' then v_target else null end,
+    'locked_platform_fee', case when p_decision = 'approve' then v_fee else null end
+  );
+end;
+$function$;
+
+revoke all on function public.review_shop_approval(uuid,uuid,text,text) from public, anon, authenticated;
+grant execute on function public.review_shop_approval(uuid,uuid,text,text) to service_role;
 
 create or replace function public.record_shop_collection_and_platform_fee()
 returns trigger
