@@ -59,7 +59,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🤝 Agent Agreement',
           sections: [
-            { title: '1. Agent Commission Structure', content: 'You earn a 50% share of the net commission attributable to verified contributions made through your validated referral links. Gross pool commission is 20% of the advertised winner prize and is added on top; 2% of that gross commission is allocated to charity before the remaining commission is split. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
+            { title: '1. Agent Commission Structure', content: 'You earn a 50% share of the net commission attributable to verified contributions made through your validated referral links. The total pool commission is set by the Super Admin and is added on top of the advertised winner prize. Any creator or agent share follows the current approved agreement and ledger. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
             { title: '2. Pool Creation Rules', content: 'You must accurately describe prizes. No misleading claims. All pools must have a valid end date and real prize.' },
             { title: '3. Prize Delivery and Cash Guarantee', content: 'PrizeHub is responsible for ensuring the winner receives the exact advertised product or its published cash-equivalent value on the fulfillment date shown on the pool before participation begins. You must keep prize descriptions and referral promotions accurate and must not promise a different amount or date.' },
             { title: '4. Agent Verification', content: 'You must provide valid Digital ID for verification. Your application is subject to admin approval.' },
@@ -250,7 +250,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
             <p>© 2026 Abbaa Carraa PLC. All rights reserved.</p>
             <p className="mt-1">This agreement is governed by the laws of the Federal Democratic Republic of Ethiopia.</p>
             <p>Any disputes shall be resolved through binding arbitration in Addis Ababa, Ethiopia.</p>
-            <p className="mt-2">💚 2% of every contribution supports kidney and heart disease patients in Ethiopia.</p>
+            <p className="mt-2"></p>
           </div>
         </div>
 
