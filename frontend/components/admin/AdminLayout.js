@@ -290,14 +290,7 @@ export default function AdminLayout({
               </button>
 
               {/* Language Toggle */}
-              {toggleLanguage && (
-                <button
-                  onClick={toggleLanguage}
-                  className="bg-gray-700/50 hover:bg-gray-700 text-white px-2 py-1.5 rounded-lg text-xs font-medium transition"
-                >
-                  {language === 'am' ? '🇬🇧 EN' : '🇪🇹 አማ'}
-                </button>
-              )}
+            <span className="hidden sm:inline-flex items-center rounded-lg bg-gray-700/50 px-2 py-1 text-xs font-semibold text-white">EN</span>
 
               {/* Notifications */}
               <div className="relative">
