@@ -41,7 +41,7 @@ export default function Footer() {
             <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Trust & Safety</h2>
             <ul className="space-y-3">
               <FooterLink href="/trust-safety">Trust & Safety</FooterLink>
-              <FooterLink href="/contact?subject=Report%20a%20Problem">Report a Problem</FooterLink>
+              <FooterLink href="/contact?subject=Report%20a%20Problem#message-form">Report a Problem</FooterLink>
               <FooterLink href="/trust-safety#cash-equivalent">Cash Equivalent Information</FooterLink>
               <FooterLink href="/independent-shop-rules">Independent Shop Rules</FooterLink>
               <FooterLink href="/platform-fees">Platform Fees & Commission</FooterLink>
