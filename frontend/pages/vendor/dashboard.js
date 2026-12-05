@@ -26,7 +26,6 @@ export default function VendorDashboard() {
     totalCommission: 0,
     platformFee: 0,
     pendingCommission: 0,
-    charityContribution: 0,
     totalPools: 0,
     activePools: 0,
     completedPools: 0
@@ -150,8 +149,6 @@ export default function VendorDashboard() {
       const paidCommission = (commissions || []).filter(c => c.status === 'paid')
         .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
       const pendingCommission = Math.max(0, totalCommission - paidCommission);
-      const platformFee = 0;
-      const charityContribution = 0;
       
       const { data: withdrawals } = await supabase
         .from('withdrawal_requests')
@@ -171,9 +168,7 @@ export default function VendorDashboard() {
         views: 0,
         conversion: ordersCount > 0 ? ((ordersCount / (productsData?.length || 1)) * 100).toFixed(1) : 0,
         totalCommission,
-        platformFee,
         pendingCommission,
-        charityContribution,
         totalPools,
         activePools,
         completedPools
