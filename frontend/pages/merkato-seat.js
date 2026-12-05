@@ -64,14 +64,7 @@ export default function MerkatoSeat() {
     checkUser();
   }, []);
 
-  useEffect(() => {
-    if (!router.isReady) return;
-    const requestedType = typeof type === 'string' ? type.toLowerCase() : '';
-    if (['daily', 'weekly', 'monthly'].includes(requestedType)) {
-      setSelectedType(requestedType);
-    }
-  }, [router.isReady, type]);
-
+  // The URL may remember a tier, but visitors must explicitly choose it on this page.
   useEffect(() => {
     if (!selectedType || !vipPools[selectedType]) {
       setPoolInfo(null);
