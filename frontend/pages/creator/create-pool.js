@@ -160,7 +160,6 @@ export default function CreatePool() {
                 start_date: formData.start_date || new Date().toISOString(),
                 end_date: formData.end_date,
                 draw_date: formData.draw_date,
-                platform_fee_percentage: 2,
                 total_collected: 0,
                 current_participants: 0,
                 custom_bank_name: formData.custom_bank_name,
