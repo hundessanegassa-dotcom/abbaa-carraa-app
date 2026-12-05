@@ -134,7 +134,6 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         prize_description: formData.description,
         banner_url: formData.banner_url,
         is_active: formData.is_active,
-        pool_type: formData.pool_type,
         updated_at: new Date().toISOString()
       };
       if (formData.pool_type === 'daily') {
@@ -143,7 +142,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
           daily_entry: formData.contribution_amount,
           daily_prize: formData.prize_amount,
           daily_cash_equivalent: formData.cash_equivalent_value,
-          daily_fulfillment_date: formData.prize_fulfillment_date,
+          daily_fulfillment_date: formData.prize_fulfillment_date || null,
           daily_winner_count: formData.number_of_winners
         });
       } else if (formData.pool_type === 'weekly') {
@@ -152,7 +151,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
           weekly_entry: formData.contribution_amount,
           weekly_prize: formData.prize_amount,
           weekly_cash_equivalent: formData.cash_equivalent_value,
-          weekly_fulfillment_date: formData.prize_fulfillment_date,
+          weekly_fulfillment_date: formData.prize_fulfillment_date || null,
           weekly_winner_count: formData.number_of_winners
         });
       } else {
@@ -161,7 +160,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
           monthly_entry: formData.contribution_amount,
           monthly_prize: formData.prize_amount,
           monthly_cash_equivalent: formData.cash_equivalent_value,
-          monthly_fulfillment_date: formData.prize_fulfillment_date,
+          monthly_fulfillment_date: formData.prize_fulfillment_date || null,
           monthly_winner_count: formData.number_of_winners
         });
       }
