@@ -22,7 +22,6 @@ export default function ParticipationCard({ contribution, pool, user, selectedSe
       dateJoined: 'Date Joined',
       verification: 'VERIFICATION',
       scanToVerify: 'Scan to verify your participation',
-      charity: '2% supports kidney & heart disease patients',
       footer: 'Abbaa Carraa - Empowering Dreams, Transforming Lives'
     },
     am: {
@@ -38,7 +37,6 @@ export default function ParticipationCard({ contribution, pool, user, selectedSe
       dateJoined: 'የተቀላቀሉበት ቀን',
       verification: 'ማረጋገጫ',
       scanToVerify: 'ተሳትፎዎን ለማረጋገጥ ስካን ያድርጉ',
-      charity: '2% የሚሆነው የኩላሊት እና የልብ ህመምተኞችን ለመደገፍ ነው',
       footer: 'አባ ካራ - ህልሞችን ማሳካት፣ ህይወትን መለወጥ'
     },
     om: {
@@ -54,7 +52,6 @@ export default function ParticipationCard({ contribution, pool, user, selectedSe
       dateJoined: 'Guyyaa hirmaannaa',
       verification: 'MIRKANEESSA',
       scanToVerify: 'Hirmaannaa keessan mirkaneessuuf iskaanii godhaa',
-      charity: '2% dhukkuba kalee fi onne qabaniif tajaajila',
       footer: 'Abbaa Carraa - Abjuu mirkaneessuu, Jireenya Jijjiiruu'
     }
   };
@@ -132,7 +129,6 @@ export default function ParticipationCard({ contribution, pool, user, selectedSe
                     `💰 ${t.entryAmount}: ETB ${contribution.amount.toLocaleString()}\n` +
                     `${seatText}\n\n` +
                     `🏆 ${t.winnerGets}: ETB ${pool.target_amount?.toLocaleString()}!\n\n` +
-                    `💚 ${t.charity}\n\n` +
                     `${language === 'en' ? 'Join me' : language === 'am' ? 'ተቀላቀሉኝ' : 'Na makadhu'} 👇\n` +
                     `${window.location.origin}/pools/${pool.id}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
@@ -146,8 +142,7 @@ export default function ParticipationCard({ contribution, pool, user, selectedSe
     const message = `🎉✨ ${language === 'en' ? 'I just joined the' : language === 'am' ? 'አሁን ተቀላቀልኩ' : 'Ani yeroo ammaa makadhe'} "${pool.prize_name}" ${language === 'en' ? 'pool on Abbaa Carraa' : language === 'am' ? 'በአባ ካራ ላይ' : 'kuusaa Abbaa Carraa irratti'}! ✨🎉\n\n` +
                     `💰 ${t.entryAmount}: ETB ${contribution.amount.toLocaleString()}\n` +
                     `${seatText}\n\n` +
-                    `🏆 ${t.winnerGets}: ETB ${pool.target_amount?.toLocaleString()}!\n\n` +
-                    `💚 ${t.charity}`;
+                    `🏆 ${t.winnerGets}: ETB ${pool.target_amount?.toLocaleString()}!`;
     window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.origin + '/pools/' + pool.id)}&text=${encodeURIComponent(message)}`, '_blank');
   };
 
@@ -258,13 +253,8 @@ export default function ParticipationCard({ contribution, pool, user, selectedSe
             <p className="text-[10px] text-gray-400 mt-2">{t.scanToVerify}</p>
           </div>
 
-          {/* Footer with Charity */}
           <div className="text-center mt-4 pt-3 border-t border-gray-100">
-            <div className="flex items-center justify-center gap-1 text-xs">
-              <span className="text-pink-500">💚</span>
-              <span className="text-gray-500">{t.charity}</span>
-            </div>
-            <p className="text-[9px] text-gray-300 mt-1">{t.footer}</p>
+            <p className="text-[9px] text-gray-400">{t.footer}</p>
           </div>
         </div>
 
