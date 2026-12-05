@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     }
 
     const { data: shops, error: shopsError } = await admin.from('shops')
-      .select('id,shop_name,shop_username,status,offers_paused,platform_fee_status')
+      .select('id,shop_name,shop_username,status,offers_paused,platform_fee_status,rejection_reason,approved_at')
       .eq('owner_id', user.id).order('created_at', { ascending: false });
     if (shopsError) throw shopsError;
     if (shops?.length) roles.push({ role: 'shop', label: 'Independent Shops', href: '/shop/dashboard', active: true, count: shops.length });
