@@ -104,7 +104,7 @@ export default function CitySeat() {
     if (type !== selectedType && city) {
       router.replace('/cities/seat?city=' + encodeURIComponent(city) + '&type=' + selectedType, undefined, { shallow: true });
     }
-  }, [selectedType, city]);
+  }, [selectedType, city, cityConfig]);
 
   useEffect(() => {
     if (!user?.id || !city || !selectedType) return;
