@@ -142,8 +142,8 @@ export default function BecomeCreator() {
                 <p className="text-sm text-gray-500">{t('ጠቅላላ ስብስብ', 'Total Collection')}</p>
               </div>
               <div>
-                <p className="text-3xl font-bold text-green-600">10%</p>
-                <p className="text-sm text-gray-500">{t('አማካይ ኮሚሽን', 'Average Commission')}</p>
+                <p className="text-2xl font-bold text-green-600">Admin Set</p>
+                <p className="text-sm text-gray-500">{t('የተፈቀደ ኮሚሽን', 'Approved Commission Rate')}</p>
               </div>
             </div>
           </div>
