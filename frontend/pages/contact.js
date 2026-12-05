@@ -1,6 +1,7 @@
 // pages/contact.js - UPDATED WITH ALL THREE PROGRAMS & YOUR CONTACT INFO
 import BackButton from '../components/BackButton';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
@@ -19,6 +20,11 @@ export default function Contact() {
     message: ''
   });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!router.isReady || !router.query.subject) return;
+    setFormData(current => ({ ...current, subject: String(router.query.subject) }));
+  }, [router.isReady, router.query.subject]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -106,7 +112,7 @@ export default function Contact() {
             <h2 className="text-xl font-bold mb-2">Send Us a Message</h2>
             <p className="text-gray-500 text-sm mb-6">Fill out the form below and we'll get back to you within 24 hours.</p>
             
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form id="message-form" onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-gray-700 mb-2 font-medium">Full Name *</label>
                 <input
