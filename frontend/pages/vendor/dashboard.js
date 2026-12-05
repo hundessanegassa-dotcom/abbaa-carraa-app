@@ -36,6 +36,7 @@ export default function VendorDashboard() {
   const [withdrawalHistory, setWithdrawalHistory] = useState([]);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [withdrawalAmount, setWithdrawalAmount] = useState('');
+  const [payoutAccount, setPayoutAccount] = useState('');
   const [pendingDeliveries, setPendingDeliveries] = useState([]);
 
   useEffect(() => {
@@ -253,6 +254,10 @@ export default function VendorDashboard() {
       toast.error('Minimum withdrawal amount is 100 ETB');
       return;
     }
+    if (payoutAccount.trim().length < 5) {
+      toast.error('Enter the Telebirr number or bank account for this payout');
+      return;
+    }
 
     setSubmitting(true);
     const { error } = await supabase
@@ -261,8 +266,8 @@ export default function VendorDashboard() {
         user_id: user.id,
         amount: amount,
         commission_type: 'vendor',
+        bank_account: payoutAccount.trim(),
         status: 'pending',
-        payment_method: 'telebirr',
         requested_at: new Date().toISOString()
       });
 
@@ -272,6 +277,7 @@ export default function VendorDashboard() {
     } else {
       toast.success(`Withdrawal request of ${amount.toLocaleString()} ETB submitted!`);
       setWithdrawalAmount('');
+      setPayoutAccount('');
       setShowWithdrawModal(false);
       await loadVendorData(user.id);
     }
@@ -608,14 +614,23 @@ export default function VendorDashboard() {
             <input
               type="number"
               placeholder="Enter amount"
-              className="w-full border rounded-lg p-3 mb-4"
+              className="w-full border rounded-lg p-3 mb-3"
               value={withdrawalAmount}
               onChange={(e) => setWithdrawalAmount(e.target.value)}
+            />
+            <label className="block text-sm font-medium text-gray-700 mb-1">Telebirr number or bank account *</label>
+            <input
+              type="text"
+              placeholder="Enter payout destination"
+              className="w-full border rounded-lg p-3 mb-4"
+              value={payoutAccount}
+              onChange={(e) => setPayoutAccount(e.target.value)}
+              maxLength={120}
             />
             
             <div className="bg-blue-50 p-3 rounded-lg mb-4 text-sm">
               <p className="font-semibold text-blue-800">💡 Note:</p>
-              <p className="text-blue-700 text-xs">Withdrawals are processed within 2-3 business days. Funds will be sent to your registered Telebirr account.</p>
+              <p className="text-blue-700 text-xs">Your payout destination is saved with the request. A Super Admin verifies and processes the withdrawal.</p>
             </div>
             
             <div className="flex gap-3">
