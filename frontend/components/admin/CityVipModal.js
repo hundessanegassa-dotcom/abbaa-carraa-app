@@ -71,7 +71,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
       cash_equivalent_value: cityData?.[poolType + '_cash_equivalent'] || cityData?.[poolType + '_prize'] || prev.cash_equivalent_value,
       prize_fulfillment_date: cityData?.[poolType + '_fulfillment_date'] || '',
       number_of_winners: cityData?.[poolType + '_winner_count'] || 1,
-      total_seats: cityData?.[poolType + '_total_seats'] || (poolType === 'daily' ? 2449 : poolType === 'weekly' ? 490 : 9796)
+      total_seats: cityData?.[poolType + '_total_seats'] || (poolType === 'daily' ? 2449 : poolType === 'weekly' ? 4898 : 9796)
     }));
   };
 
