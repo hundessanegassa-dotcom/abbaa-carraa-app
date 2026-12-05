@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
-    if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Platform Admin access required' });
+    if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Super Admin access required' });
 
     if (req.method === 'GET') {
       return res.status(200).json({ id: true, trigger_rate: 5, fee_rate: 5, locked: true });
