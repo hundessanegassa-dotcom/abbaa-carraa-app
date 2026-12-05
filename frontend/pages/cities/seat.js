@@ -66,6 +66,22 @@ export default function CitySeat() {
   };
 
   useEffect(() => {
+    if (!router.isReady || !city) return;
+    let cancelled = false;
+    fetch('/api/cities/config', { cache: 'no-store' })
+      .then(response => {
+        if (!response.ok) throw new Error('Could not load City VIP settings');
+        return response.json();
+      })
+      .then(result => {
+        const config = (result.configs || []).find(item => String(item.city_id).toLowerCase() === String(city).toLowerCase());
+        if (!cancelled && config) setCityConfig(config);
+      })
+      .catch(error => console.warn('Using default City VIP settings:', error.message));
+    return () => { cancelled = true; };
+  }, [router.isReady, city]);
+
+  useEffect(() => {
     localStorage.setItem('appLanguage', 'en');
     setLanguage('en');
     if (router.isReady && city) checkUser();
