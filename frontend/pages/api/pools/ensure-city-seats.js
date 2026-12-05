@@ -46,10 +46,14 @@ export default async function handler(req, res) {
       throw error;
     }
     const { data: config, error: configError } = await admin.from('city_vip_config')
-      .select('total_seats,daily_entry,weekly_entry,monthly_entry,daily_prize,weekly_prize,monthly_prize')
+      .select('daily_entry,weekly_entry,monthly_entry,daily_prize,weekly_prize,monthly_prize')
       .eq('city_id', cityId).single();
     if (configError) throw configError;
-    const totalSeats = config.total_seats;
+    const { data: totalSeats, error: capacityError } = await admin.rpc('city_vip_required_seats', {
+      p_city_id: cityId,
+      p_pool_type: poolType
+    });
+    if (capacityError) throw capacityError;
     const entryFee = poolType === 'daily' ? config.daily_entry : poolType === 'weekly' ? config.weekly_entry : config.monthly_entry;
     const prize = poolType === 'daily' ? config.daily_prize : poolType === 'weekly' ? config.weekly_prize : config.monthly_prize;
     return res.status(200).json({

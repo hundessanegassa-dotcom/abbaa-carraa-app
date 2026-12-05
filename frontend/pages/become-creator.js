@@ -108,7 +108,7 @@ export default function BecomeCreator() {
                 <button
                   onClick={() => {
                     localStorage.setItem('redirectAfterLogin', '/creator/apply');
-                    router.push('/login');
+                    router.push(`/login?redirect=${encodeURIComponent('/creator/apply')}`);
                   }}
                   className="bg-white text-green-700 px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-100 transition transform hover:scale-105 shadow-xl"
                 >

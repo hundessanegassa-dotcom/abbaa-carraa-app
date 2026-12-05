@@ -35,9 +35,14 @@ export default function TelegramLoginButton({ onSuccess, onError, className }) {
           sessionStorage.setItem('telegram_session_token', result.sessionToken);
           toast.success(`Welcome ${user.first_name}! 🎉`);
           
-          const redirectPath = sessionStorage.getItem('redirectAfterLogin') || '/dashboard';
+          const requested = typeof router.query.redirect === 'string'
+            ? router.query.redirect
+            : (localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin'));
+          const redirectPath = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//')
+            ? requested : '/workspace';
+          localStorage.removeItem('abbaa_redirect_after_login');
           sessionStorage.removeItem('redirectAfterLogin');
-          router.push(redirectPath);
+          router.replace(redirectPath);
           
           if (onSuccess) onSuccess(result);
         } else {
@@ -45,7 +50,8 @@ export default function TelegramLoginButton({ onSuccess, onError, className }) {
         }
       } else {
         const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://abbaa-carraa-ethiopia.vercel.app';
-        const currentPath = window.location.pathname;
+        const currentPath = window.location.pathname + window.location.search + window.location.hash;
+        localStorage.setItem('abbaa_redirect_after_login', currentPath);
         sessionStorage.setItem('redirectAfterLogin', currentPath);
         
         // ✅ Open the CORRECT bot with login payload

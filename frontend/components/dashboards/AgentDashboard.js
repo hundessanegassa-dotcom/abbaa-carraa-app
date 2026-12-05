@@ -62,14 +62,18 @@ export default function AgentDashboard() {
       const completedPools = pools?.filter(p => p.status === 'completed') || [];
       const totalRaised = pools?.reduce((sum, p) => sum + (p.current_amount || 0), 0) || 0;
 
-      const { data: commissions } = await supabase
+      const { data: commissions, error: commissionsError } = await supabase
         .from('commissions')
-        .select('amount, status, net_amount')
+        .select('commission_amount, status')
         .eq('user_id', user.id);
+      if (commissionsError) throw commissionsError;
 
-      const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-      const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.net_amount || c.amount || 0), 0) || 0;
-      const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+      const pendingCommission = (commissions || []).filter(c => c.status === 'pending')
+        .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
+      const paidCommission = (commissions || []).filter(c => c.status === 'paid')
+        .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
+      const totalCommission = (commissions || [])
+        .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
 
       const { data: deliveries } = await supabase
         .from('pools')
@@ -139,8 +143,6 @@ export default function AgentDashboard() {
     );
   }
 
-  const charityAmount = stats.total_commission * 0.02;
-  const livesImpacted = Math.floor(charityAmount / 100);
   const commissionRate = 10;
 
   return (
@@ -369,8 +371,7 @@ export default function AgentDashboard() {
       {/* Charity Section */}
       <div className="mt-6 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white">
         <div className="flex items-center gap-2 mb-2"><span className="text-2xl">💚</span><h3 className="font-bold">Making a Difference</h3></div>
-        <p className="text-sm opacity-95">2% of your commissions support kidney & heart disease treatment in Ethiopia.</p>
-        {charityAmount > 0 && <p className="text-sm mt-2">Your contribution: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
+        <p className="text-sm opacity-95">A separate 2% charity allocation is calculated from eligible participant contributions—not from your agent commission. Charity totals are recorded centrally after payment verification.</p>
       </div>
     </DashboardLayout>
   );

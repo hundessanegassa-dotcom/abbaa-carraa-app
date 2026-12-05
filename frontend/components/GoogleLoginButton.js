@@ -10,10 +10,20 @@ export default function GoogleLoginButton({ onSuccess, onError, className }) {
     setLoading(true);
     
     try {
+      const stored = localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin');
+      const currentPath = window.location.pathname + window.location.search + window.location.hash;
+      const candidate = stored || (!['/login', '/register', '/auth/callback'].includes(window.location.pathname) ? currentPath : null);
+      const safeRedirect = typeof candidate === 'string' && candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : null;
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      if (safeRedirect) {
+        callbackUrl.searchParams.set('next', safeRedirect);
+        localStorage.setItem('abbaa_redirect_after_login', safeRedirect);
+        sessionStorage.setItem('redirectAfterLogin', safeRedirect);
+      }
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl.toString(),
           queryParams: {
             access_type: 'offline',
           },

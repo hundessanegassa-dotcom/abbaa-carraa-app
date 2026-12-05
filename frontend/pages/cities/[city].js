@@ -8,7 +8,7 @@ export default function CityVipRedirect() {
   useEffect(() => {
     if (!router.isReady || !router.query.city) return;
     const cityId = String(router.query.city).toLowerCase();
-    router.replace(`/cities/seat?city=${encodeURIComponent(cityId)}&type=daily`);
+    router.replace(`/cities/seat?city=${encodeURIComponent(cityId)}`);
   }, [router.isReady, router.query.city]);
 
   return (

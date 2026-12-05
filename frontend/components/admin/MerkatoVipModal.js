@@ -5,8 +5,8 @@ import toast from 'react-hot-toast';
 import ThreeDBannerUpload from '../ThreeDBannerUpload';
 
 const tierConfig = {
-  daily: { name: 'Daily Millionaire', contribution: 500, prize: 1000000, icon: '⭐', defaultSeats: 2400 },
-  weekly: { name: 'Weekly Mega Winner', contribution: 2500, prize: 10000000, icon: '🏆', defaultSeats: 4800 },
+  daily: { name: 'Daily Millionaire', contribution: 500, defaultSeats: 490, icon: '⭐', defaultSeats: 2400 },
+  weekly: { name: 'Weekly Mega Winner', contribution: 2500, defaultSeats: 4800, icon: '🏆', defaultSeats: 4800 },
   monthly: { name: 'Monthly Legend', contribution: 5000, prize: 40000000, icon: '👑', defaultSeats: 9600 }
 };
 

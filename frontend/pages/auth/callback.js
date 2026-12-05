@@ -36,17 +36,29 @@ export default function AuthCallback() {
   };
 
   const getStoredRedirectUrl = () => {
-    let redirectUrl = localStorage.getItem('abbaa_redirect_after_login');
-    if (redirectUrl) {
-      localStorage.removeItem('abbaa_redirect_after_login');
-      return redirectUrl;
-    }
-    redirectUrl = sessionStorage.getItem('redirectAfterLogin');
-    if (redirectUrl) {
-      sessionStorage.removeItem('redirectAfterLogin');
-      return redirectUrl;
-    }
-    return null;
+    const toSafeLocalPath = (candidate) => {
+      if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//')) return null;
+      try {
+        const parsed = new URL(candidate, window.location.origin);
+        if (parsed.origin !== window.location.origin) return null;
+        return parsed.pathname + parsed.search + parsed.hash;
+      } catch {
+        return null;
+      }
+    };
+    // The OAuth callback URL is the durable fallback; storage remains for
+    // password/Telegram flows and older links.
+    const callbackRedirect = toSafeLocalPath(router.query.next)
+      || toSafeLocalPath(router.query.redirect);
+    const storedLocal = toSafeLocalPath(localStorage.getItem('abbaa_redirect_after_login'))
+      || toSafeLocalPath(localStorage.getItem('redirectAfterLogin'))
+      || toSafeLocalPath(localStorage.getItem('redirect_after_login'));
+    const storedSession = toSafeLocalPath(sessionStorage.getItem('redirectAfterLogin'))
+      || toSafeLocalPath(sessionStorage.getItem('postAgreementRedirect'));
+    localStorage.removeItem('abbaa_redirect_after_login');
+    localStorage.removeItem('redirectAfterLogin');
+    sessionStorage.removeItem('redirectAfterLogin');
+    return callbackRedirect || storedLocal || storedSession || null;
   };
 
   const isPoolOrVipRedirect = (url) => {
@@ -114,7 +126,10 @@ export default function AuthCallback() {
   const processIndividualUser = useCallback(async (session, redirectUrl) => {
     console.log('👤 Processing INDIVIDUAL user');
     await createOrUpdateProfile(session);
-    if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+    if (redirectUrl) {
+      sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+      localStorage.setItem('abbaa_post_agreement_redirect', redirectUrl);
+    }
     localStorage.setItem('pendingRole', 'individual');
     sessionStorage.setItem('pendingRole', 'individual');
     setShowAgreement(true);
@@ -125,6 +140,10 @@ export default function AuthCallback() {
   const processPartnerUser = useCallback(async (session, role, redirectUrl) => {
     console.log('🤝 Processing PARTNER user - Role:', role);
     await createOrUpdateProfile(session);
+    if (redirectUrl) {
+      sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+      localStorage.setItem('abbaa_post_agreement_redirect', redirectUrl);
+    }
     setShowAgreement(true);
     setLoading(false);
   }, [createOrUpdateProfile]);
@@ -185,14 +204,16 @@ export default function AuthCallback() {
       toast.success('Welcome to Abbaa Carraa!');
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      const postAgreementRedirect = sessionStorage.getItem('postAgreementRedirect');
+      const postAgreementRedirect = sessionStorage.getItem('postAgreementRedirect')
+        || localStorage.getItem('abbaa_post_agreement_redirect');
       sessionStorage.removeItem('postAgreementRedirect');
+      localStorage.removeItem('abbaa_post_agreement_redirect');
       clearStoredData();
       if (pendingRole === 'individual') {
         const preferredUrl = postAgreementRedirect ? null : await getPreferredWorkspaceUrl(session);
         router.replace(postAgreementRedirect || preferredUrl || '/workspace');
       } else {
-        router.push(`/become-${pendingRole}`);
+        router.push(postAgreementRedirect || `/become-${pendingRole}`);
       }
       
     } catch (err) {
@@ -207,6 +228,7 @@ export default function AuthCallback() {
   const handleCloseAgreement = useCallback(() => {
     clearStoredData();
     sessionStorage.removeItem('postAgreementRedirect');
+    localStorage.removeItem('abbaa_post_agreement_redirect');
     supabase.auth.signOut();
     router.push('/login');
   }, [router]);

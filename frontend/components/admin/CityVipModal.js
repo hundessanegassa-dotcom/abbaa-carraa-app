@@ -35,7 +35,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         cash_equivalent_value: cityData[selectedType + '_cash_equivalent'] || cityData[selectedType + '_prize'] || 1000000,
         prize_fulfillment_date: cityData[selectedType + '_fulfillment_date'] || '',
         number_of_winners: cityData[selectedType + '_winner_count'] || 1,
-        total_seats: cityData.total_seats || 2400,
+        total_seats: cityData[selectedType + '_total_seats'] || (selectedType === 'daily' ? 2400 : selectedType === 'weekly' ? 4800 : 9600),
         seats_per_row: cityData.seats_per_row || 20,
         description: cityData.description || '',
         banner_url: cityData.banner_url || '',
@@ -51,7 +51,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         cash_equivalent_value: 1000000,
         prize_fulfillment_date: '',
         number_of_winners: 1,
-        total_seats: 2400,
+        total_seats: 2449,
         seats_per_row: 20,
         description: '',
         banner_url: '',
@@ -70,7 +70,8 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
       prize_amount: cityData?.[poolType + '_prize'] || prev.prize_amount,
       cash_equivalent_value: cityData?.[poolType + '_cash_equivalent'] || cityData?.[poolType + '_prize'] || prev.cash_equivalent_value,
       prize_fulfillment_date: cityData?.[poolType + '_fulfillment_date'] || '',
-      number_of_winners: cityData?.[poolType + '_winner_count'] || 1
+      number_of_winners: cityData?.[poolType + '_winner_count'] || 1,
+      total_seats: cityData?.[poolType + '_total_seats'] || (poolType === 'daily' ? 2449 : poolType === 'weekly' ? 4898 : 9796)
     }));
   };
 
@@ -112,8 +113,8 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
       return;
     }
 
-    if (formData.total_seats < 10) {
-      toast.error('Total seats must be at least 10');
+    if (formData.total_seats < 10 || formData.total_seats > 10000) {
+      toast.error('Tier seat capacity must be between 10 and 10,000');
       return;
     }
 
@@ -126,13 +127,13 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
         city_name: formData.city_name,
         region: formData.region || cityData?.region || '',
         icon: cityData?.icon || '🏙️',
-        total_seats: formData.total_seats,
+        total_seats: cityData?.total_seats || 2400,
+        [formData.pool_type + '_total_seats']: formData.total_seats,
         seats_per_row: formData.seats_per_row || 20,
         description: formData.description,
         prize_description: formData.description,
         banner_url: formData.banner_url,
         is_active: formData.is_active,
-        pool_type: formData.pool_type,
         updated_at: new Date().toISOString()
       };
       if (formData.pool_type === 'daily') {
@@ -141,7 +142,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
           daily_entry: formData.contribution_amount,
           daily_prize: formData.prize_amount,
           daily_cash_equivalent: formData.cash_equivalent_value,
-          daily_fulfillment_date: formData.prize_fulfillment_date,
+          daily_fulfillment_date: formData.prize_fulfillment_date || null,
           daily_winner_count: formData.number_of_winners
         });
       } else if (formData.pool_type === 'weekly') {
@@ -150,7 +151,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
           weekly_entry: formData.contribution_amount,
           weekly_prize: formData.prize_amount,
           weekly_cash_equivalent: formData.cash_equivalent_value,
-          weekly_fulfillment_date: formData.prize_fulfillment_date,
+          weekly_fulfillment_date: formData.prize_fulfillment_date || null,
           weekly_winner_count: formData.number_of_winners
         });
       } else {
@@ -159,7 +160,7 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
           monthly_entry: formData.contribution_amount,
           monthly_prize: formData.prize_amount,
           monthly_cash_equivalent: formData.cash_equivalent_value,
-          monthly_fulfillment_date: formData.prize_fulfillment_date,
+          monthly_fulfillment_date: formData.prize_fulfillment_date || null,
           monthly_winner_count: formData.number_of_winners
         });
       }
@@ -320,17 +321,17 @@ export default function CityVipModal({ isOpen, onClose, onSuccess, mode, cityDat
                 </h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Total Seats</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Tier Seat Capacity</label>
                     <input
                       type="number"
                       name="total_seats"
                       value={formData.total_seats}
                       onChange={handleChange}
                       min="10"
-                      max="100000"
+                      max="10000"
                       className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
                     />
-                    <p className="text-xs text-gray-400 mt-1">Minimum 10 seats</p>
+                    <p className="text-xs text-gray-500 mt-1">Capacity for the selected tier. The system increases it when needed to cover the prize, saved commission, and separate 2% charity allocation.</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Seats Per Row</label>

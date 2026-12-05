@@ -72,7 +72,14 @@ export default function PhoneLogin() {
       setLoading(false);
     } else {
       toast.success('Logged in successfully!');
-      router.push('/dashboard');
+      const requested = typeof router.query.redirect === 'string'
+        ? router.query.redirect
+        : (localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin'));
+      const safeRedirect = typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//')
+        ? requested : '/workspace';
+      localStorage.removeItem('abbaa_redirect_after_login');
+      sessionStorage.removeItem('redirectAfterLogin');
+      router.replace(safeRedirect);
     }
   };
 
@@ -106,10 +113,19 @@ export default function PhoneLogin() {
 
   const signInWithGoogle = async () => {
     setLoading(true);
+    const requested = typeof router.query.redirect === 'string'
+      ? router.query.redirect
+      : (localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin'));
+    const callbackUrl = new URL('/auth/callback', window.location.origin);
+    if (typeof requested === 'string' && requested.startsWith('/') && !requested.startsWith('//')) {
+      callbackUrl.searchParams.set('next', requested);
+      localStorage.setItem('abbaa_redirect_after_login', requested);
+      sessionStorage.setItem('redirectAfterLogin', requested);
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/dashboard`,
+        redirectTo: callbackUrl.toString(),
         queryParams: {
           prompt: 'select_account',
           access_type: 'offline',

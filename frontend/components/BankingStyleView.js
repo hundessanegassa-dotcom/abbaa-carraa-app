@@ -143,7 +143,7 @@ export default function BankingStyleView({
       {/* Merkato VIP Section */}
       <div id="merkato-vip" className="px-3 py-1 scroll-mt-20">
         <div 
-          onClick={() => window.location.href = '/merkato-seat?type=daily'}
+          onClick={() => window.location.href = '/merkato-seat'}
           className="relative bg-white rounded-xl p-3 text-gray-800 shadow-md border-2 border-gray-300 overflow-hidden cursor-pointer transform transition active:scale-[0.98]"
         >
           <div className="relative z-10">

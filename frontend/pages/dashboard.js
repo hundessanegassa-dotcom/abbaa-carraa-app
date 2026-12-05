@@ -267,9 +267,11 @@ export default function Dashboard() {
       const activeEntriesMap = new Map();
       contributions?.forEach(c => {
         if (c.pools && c.pools.status === 'active') {
-          const entryFee = c.pools.entry_fee || c.pools.contribution_amount || 10;
-          const totalCollection = c.pools.target_amount * 1.2;
-          const totalSeats = Math.floor(totalCollection / entryFee);
+          const entryFee = Number(c.pools.entry_fee || c.pools.contribution_amount || 0);
+          const totalSeats = Number(c.pools.total_seats || 0);
+          const totalCollection = Number(c.pools.required_collection || 0) > 0
+            ? Number(c.pools.required_collection)
+            : totalSeats * entryFee;
           
           if (!activeEntriesMap.has(c.pool_id)) {
             activeEntriesMap.set(c.pool_id, { 
@@ -808,7 +810,7 @@ export default function Dashboard() {
                   <p className="text-gray-500 text-sm">No tickets found.</p>
                   <p className="text-xs text-gray-400 mt-1">After you upload a payment screenshot, your ticket will appear here.</p>
                   <div className="mt-3 flex flex-col gap-2">
-                    <Link href="/merkato-seat?type=daily" className="inline-block text-yellow-600 font-medium text-sm hover:underline">
+                    <Link href="/merkato-seat" className="inline-block text-yellow-600 font-medium text-sm hover:underline">
                       🏪 Join Merkato VIP →
                     </Link>
                     <Link href="/cities/addis-ababa" className="inline-block text-blue-600 font-medium text-sm hover:underline">
@@ -945,7 +947,7 @@ export default function Dashboard() {
               ) : (
                 <div className="space-y-3 max-h-80 overflow-y-auto">
                   {myEntries.map((entry, idx) => {
-                    const totalCollection = entry.pool.target_amount * 1.2;
+                    const totalCollection = Number(entry.pool.required_collection || 0) > 0 ? Number(entry.pool.required_collection) : Number(entry.pool.total_seats || 0) * Number(entry.pool.entry_fee || entry.pool.contribution_amount || 0);
                     const progress = (entry.totalAmount / totalCollection) * 100;
                     
                     return (

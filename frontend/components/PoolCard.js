@@ -53,9 +53,9 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
   const isCompleted = status === 'completed';
 
   // Calculate progress
-  const collectionTarget = Number(required_collection) > 0 ? Number(required_collection) : Number(target_amount || 0) * 1.2;
-  const progress = collectionTarget > 0 ? (Number(current_amount || 0) / collectionTarget) * 100 : 0;
-  const seatCount = Number(total_seats) > 0 ? Number(total_seats) : (entryFee > 0 ? Math.ceil(collectionTarget / entryFee) : 0);
+  const seatCount = Number(total_seats) > 0 ? Number(total_seats) : 0;
+  const collectionTarget = Number(required_collection) > 0 ? Number(required_collection) : (seatCount > 0 && entryFee > 0 ? seatCount * entryFee : 0);
+  const progress = collectionTarget > 0 ? Math.min((Number(current_amount || 0) / collectionTarget) * 100, 100) : 0;
 
   // Format currency - FULL NUMBERS (no K or M)
   const formatCurrency = (amount) => {

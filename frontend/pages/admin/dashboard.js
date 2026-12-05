@@ -169,8 +169,8 @@ export default function AdminDashboard() {
 
 
   const tierConfig = {
-    daily: { name: 'Daily Millionaire', contribution: 500, prize: 1000000, frequency: 'daily', winnerCount: 1, icon: '⭐', slogan: 'Make ONE participant a MILLIONAIRE Today!' },
-    weekly: { name: 'Weekly Mega Winner', contribution: 2500, prize: 10000000, frequency: 'weekly', winnerCount: 1, icon: '🏆', slogan: 'Make ONE participant a MILLIONAIRE This Week!' },
+    daily: { name: 'Daily Millionaire', contribution: 500, frequency: 'weekly', frequency: 'daily', winnerCount: 1, icon: '⭐', slogan: 'Make ONE participant a MILLIONAIRE Today!' },
+    weekly: { name: 'Weekly Mega Winner', contribution: 2500, frequency: 'weekly', frequency: 'weekly', winnerCount: 1, icon: '🏆', slogan: 'Make ONE participant a MILLIONAIRE This Week!' },
     monthly: { name: 'Monthly Legend', contribution: 5000, prize: 40000000, frequency: 'monthly', winnerCount: 1, icon: '👑', slogan: 'Make ONE participant a MILLIONAIRE This Month!' }
   };
 
@@ -511,7 +511,9 @@ export default function AdminDashboard() {
         { data: orgsData },
         { data: pools },
         { data: contributions },
-        { data: commissions }
+        { data: commissions },
+        { data: poolCommissionLedger },
+        { data: charityLedger }
       ] = await Promise.all([
         supabase.from('profiles').select('*', { count: 'exact', head: true }),
         supabase.from('agents').select('*').eq('is_approved', true),
@@ -519,14 +521,17 @@ export default function AdminDashboard() {
         supabase.from('organizations').select('*'),
         supabase.from('pools').select('*'),
         supabase.from('contributions').select('amount, status'),
-        supabase.from('commissions').select('commission_amount, status')
+        supabase.from('commissions').select('commission_amount, status'),
+        supabase.from('pool_commission_ledger').select('platform_commission_amount'),
+        supabase.from('charity_transactions').select('amount, status')
       ]);
       
       const total_volume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
       const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const platform_revenue = total_volume * 0.10;
-      const charity_total = total_volume * 0.02;
+      const platform_revenue = (poolCommissionLedger || []).reduce((sum, row) => sum + Number(row.platform_commission_amount || 0), 0);
+      const charity_total = (charityLedger || []).filter(row => row.status !== 'cancelled')
+        .reduce((sum, row) => sum + Number(row.amount || 0), 0);
       
       if (!isMounted.current) return;
       setStats(prev => ({
@@ -1729,6 +1734,28 @@ export default function AdminDashboard() {
     const config = tierConfig[newMerkatoPool.tier];
     setLoading(true);
     try {
+      const { data: existingActive, error: existingError } = await supabase
+        .from('merkato_vip_pools')
+        .select('id')
+        .eq('tier', newMerkatoPool.tier)
+        .eq('status', 'active')
+        .limit(1);
+      if (existingError) throw existingError;
+      if (existingActive?.length) {
+        throw new Error('An active pool already exists for this tier. Pause or complete it before creating another one.');
+      }
+
+      const rates = commissionPrograms.merkato_vip || { total: 20, creator: 0, platform: 20 };
+      const totalRate = Number(rates.total);
+      const creatorRate = 0;
+      const platformRate = totalRate;
+      if (!Number.isFinite(totalRate) || totalRate < 0 || totalRate > 100) {
+        throw new Error('Merkato VIP commission settings are invalid.');
+      }
+      const grossCommission = Math.round(config.prize * totalRate) / 100;
+      const requiredCollection = (config.prize + grossCommission) / 0.98;
+      const totalSeats = Math.ceil(requiredCollection / config.contribution);
+
       let drawDate = new Date();
       if (newMerkatoPool.tier === 'daily') {
         drawDate.setDate(drawDate.getDate() + 1);
@@ -1742,18 +1769,23 @@ export default function AdminDashboard() {
       const [hours, minutes] = newMerkatoPool.draw_time.split(':');
       drawDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
       
-      await supabase
+      const { error: insertError } = await supabase
         .from('merkato_vip_pools')
-        .insert({ 
-          tier: newMerkatoPool.tier, 
-          name: config.name, 
-          contribution_amount: config.contribution, 
-          prize_amount: config.prize, 
-          winner_count: config.winnerCount, 
-          draw_time: drawDate.toISOString(), 
-          draw_frequency: newMerkatoPool.tier, 
-          status: 'active' 
+        .insert({
+          tier: newMerkatoPool.tier,
+          name: config.name,
+          contribution_amount: config.contribution,
+          prize_amount: config.prize,
+          total_seats: totalSeats,
+          commission_total_rate: totalRate,
+          commission_creator_rate: creatorRate,
+          commission_platform_rate: platformRate,
+          winner_count: config.winnerCount,
+          draw_time: drawDate.toISOString(),
+          draw_frequency: newMerkatoPool.tier,
+          status: 'active'
         });
+      if (insertError) throw insertError;
       
       toast.success(`${config.name} pool created successfully!`);
       setShowMerkatoModal(false);
@@ -2174,7 +2206,7 @@ export default function AdminDashboard() {
                             <div className="grid grid-cols-3 gap-4 text-center text-sm">
                               <div><p className="text-xs opacity-75">Entry Fee</p><p className="font-bold">ETB {pool.contribution_amount?.toLocaleString()}</p></div>
                               <div><p className="text-xs opacity-75">Prize</p><p className="font-bold">ETB {pool.prize_amount?.toLocaleString()}</p></div>
-                              <div><p className="text-xs opacity-75">Total Seats</p><p className="font-bold">{Math.floor((pool.prize_amount * 1.2) / pool.contribution_amount).toLocaleString()}</p></div>
+                              <div><p className="text-xs opacity-75">Total Seats</p><p className="font-bold">{Number(pool.total_seats || 0).toLocaleString()}</p></div>
                             </div>
                             <div className="flex gap-2">
                               <button onClick={() => { setSelectedMerkatoData(pool); setMerkatoModalMode('edit'); }} className="bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded-lg text-sm transition">✏️ Edit</button>
@@ -3170,7 +3202,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1">Start Date</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.start_date} onChange={(e) => setNewPool({...newPool, start_date: e.target.value})} /></div><div><label className="block text-sm font-medium mb-1">End Date *</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.end_date} onChange={(e) => setNewPool({...newPool, end_date: e.target.value})} /></div></div>
               <div><label className="block text-sm font-medium mb-1">Pool Image</label><input type="file" accept="image/*" onChange={handlePoolImageUpload} disabled={uploading} className="w-full border rounded-lg p-2" />{uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}{newPool.image_url && <div className="mt-2"><img src={newPool.image_url} alt="Preview" className="w-32 h-32 object-cover rounded-lg" /></div>}</div>
               <div className="flex items-center gap-3"><input type="checkbox" id="is_featured" checked={newPool.is_featured} onChange={(e) => setNewPool({...newPool, is_featured: e.target.checked})} className="w-5 h-5" /><label htmlFor="is_featured" className="text-sm font-medium">⭐ Feature this pool on homepage</label></div>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">20% gross commission is added on top of the winner prize; 2% of that commission goes to charity. Eligible referral shares are allocated only after verified contributions.</p></div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">The pool commission is added on top of the winner prize using the saved rate. A separate 2% of verified participant contributions is allocated to charity. Agent referral earnings are calculated separately after the applicable pool reaches its target.</p></div>
               <div className="flex gap-3 pt-4"><button onClick={createAdminPool} disabled={loading || uploading} className="flex-1 bg-gradient-to-r from-red-600 to-rose-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition">{loading ? 'Creating...' : '✨ Create Featured Pool'}</button><button onClick={() => setShowPoolModal(false)} className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50">Cancel</button></div>
             </div>
           </div>
