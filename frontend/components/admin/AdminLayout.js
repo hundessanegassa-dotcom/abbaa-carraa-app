@@ -13,7 +13,7 @@ export default function AdminLayout({
   user,
   profile,
   activeTab = 'overview',
-  language = 'am',
+  language = 'en',
   toggleLanguage,
   show3D = true,
   onTabChange
