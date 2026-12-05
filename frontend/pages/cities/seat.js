@@ -14,6 +14,7 @@ export default function CitySeat() {
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState('');
   const [seatInventoryReady, setSeatInventoryReady] = useState(false);
+  const [cityConfig, setCityConfig] = useState(null);
   const [poolInfo, setPoolInfo] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [showSeatSelector, setShowSeatSelector] = useState(false);
@@ -33,27 +34,27 @@ export default function CitySeat() {
     daily: {
       name: "Daily",
       nameAm: "ዕለታዊ",
-      entryFee: 500,
-      prize: 1000000,
-      totalSeats: 2449,
+      entryFee: Number(cityConfig?.daily_entry) || 500,
+      prize: Number(cityConfig?.daily_prize) || 1000000,
+      totalSeats: Number(cityConfig?.daily_total_seats) || 2449,
       color: "from-blue-500 to-blue-700",
       icon: "⭐"
     },
     weekly: {
       name: "Weekly",
       nameAm: "ሳምንታዊ",
-      entryFee: 2500,
-      prize: 10000000,
-      totalSeats: 4898,
+      entryFee: Number(cityConfig?.weekly_entry) || 2500,
+      prize: Number(cityConfig?.weekly_prize) || 10000000,
+      totalSeats: Number(cityConfig?.weekly_total_seats) || 4898,
       color: "from-green-500 to-green-700",
       icon: "🏆"
     },
     monthly: {
       name: "Monthly",
       nameAm: "ወርሃዊ",
-      entryFee: 5000,
-      prize: 40000000,
-      totalSeats: 9796,
+      entryFee: Number(cityConfig?.monthly_entry) || 5000,
+      prize: Number(cityConfig?.monthly_prize) || 40000000,
+      totalSeats: Number(cityConfig?.monthly_total_seats) || 9796,
       color: "from-orange-500 to-orange-700",
       icon: "👑"
     }
