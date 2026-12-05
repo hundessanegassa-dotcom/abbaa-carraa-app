@@ -298,7 +298,7 @@ begin
     end if;
   end if;
 end;
-$;
+$$;
 
 -- Internal helper invoked only by the trusted participant-verification trigger.
 revoke all on function public.insert_agent_commission_for_verified_participant(uuid, uuid, numeric, text, text, uuid, uuid)
