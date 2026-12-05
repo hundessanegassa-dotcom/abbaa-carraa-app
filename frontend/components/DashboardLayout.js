@@ -218,21 +218,6 @@ export default function DashboardLayout({
         {children}
       </div>
 
-      {/* Footer - Charity Section */}
-      {!hideFooter && (
-        <footer className="bg-gradient-to-r from-red-600 to-pink-600 text-white py-4 sm:py-6 mt-8">
-          <div className="container mx-auto px-4 text-center">
-            <div className="flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-3">
-              <span className="text-xl sm:text-2xl">💚</span>
-              <p className="text-xs sm:text-sm md:text-base">
-                2% of every contribution supports Ethiopians fighting <strong>kidney disease</strong> and <strong>heart disease</strong>
-              </p>
-              <span className="text-xl sm:text-2xl">❤️</span>
-            </div>
-            <p className="text-[10px] sm:text-xs opacity-75 mt-2">Every contribution saves a life</p>
-          </div>
-        </footer>
-      )}
     </div>
   );
 }
