@@ -218,7 +218,9 @@ begin
 
   return new;
 end;
-$$;
+$;
+
+revoke all on function public.record_charity_from_verified_participant() from public, anon, authenticated;
 
 create or replace function public.insert_agent_commission_for_verified_participant(
   p_participant_id uuid,
