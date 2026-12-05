@@ -804,7 +804,7 @@ export default function Home() {
                       </button>
                       <Link href="/become-creator" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-50 transition flex items-center gap-3">
                         <span className="text-xl">🏪</span>
-                        <div><div className="font-medium">{t('Become Creator', 'Become Creator')}</div><div className="text-xs text-gray-500">{t('Earn 10% Commission', 'Earn 10% Commission')}</div></div>
+                        <div><div className="font-medium">{t('Become Creator', 'Become Creator')}</div><div className="text-xs text-gray-500">{t('Earn eligible commission under approved rates', 'Earn eligible commission under approved rates')}</div></div>
                       </Link>
                       <div className="border-t border-gray-200 my-1"></div>
                       <div className="px-4 py-2 text-xs text-gray-500">{t('Partner Program', 'Partner Program')}</div>
@@ -960,7 +960,7 @@ export default function Home() {
                     {t('Join Merkato VIP', 'Join Merkato VIP')}
                   </h3>
                   <p className="text-gray-600 text-sm leading-relaxed mb-6">
-                    {t("Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.", "Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.")}
+                    {t("Explore current Merkato VIP tiers, available prizes, seat limits, and draw schedules.", "Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.")}
                   </p>
                 </div>
                 <Link href="/merkato-seat?type=daily" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
@@ -1083,7 +1083,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Agents', 'Verified Agents')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Merkato VIP, City VIP & Regular Pools', 'Merkato VIP, City VIP & Regular Pools')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.', 'Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.')}
+                  {t('Share your referral link to promote eligible programs. Eligible referral commissions apply only to verified attributed contributions after the pool reaches its target. Current rates and splits are set by the Super Admin and shown in your approved agreement.', 'Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.')}
                 </p>
                 <button onClick={() => handleRoleSelection('agent')} className="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Agent', 'Register Agent')}
