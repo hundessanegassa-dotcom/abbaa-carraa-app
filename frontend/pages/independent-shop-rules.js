@@ -32,7 +32,7 @@ export default function IndependentShopRules() {
               <strong>Draft for review.</strong> This page reflects the agreed product policy. It must be reconciled with the implemented shop workflow and reviewed by qualified Ethiopian legal counsel before production publication.
             </div>
             <div className="mt-8 space-y-7">
-              {rules.map(([title, body]) => <section key={title}><h2 className="font-bold text-slate-900">{title}</h2><p className="mt-2 text-sm leading-7 text-slate-700">{body}</p></section>)}
+              {rules.map(([title, body]) => <section id={title.startsWith('10.') ? 'shop-owner-agreement' : undefined} key={title}><h2 className="font-bold text-slate-900">{title}</h2><p className="mt-2 text-sm leading-7 text-slate-700">{body}</p></section>)}
             </div>
             <div className="mt-8 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
               Also read the <Link className="font-semibold text-emerald-700 underline" href="/trust-safety">Trust & Safety page</Link>, <Link className="font-semibold text-emerald-700 underline" href="/platform-fees">Platform Fees & Commission Policy</Link>, and <Link className="font-semibold text-emerald-700 underline" href="/terms">Terms & Conditions</Link>.
