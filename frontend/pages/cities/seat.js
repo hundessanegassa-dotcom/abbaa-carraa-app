@@ -12,7 +12,8 @@ export default function CitySeat() {
   const { city, type } = router.query;
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedType, setSelectedType] = useState(type || 'daily');
+  const [selectedType, setSelectedType] = useState('');
+  const [seatInventoryReady, setSeatInventoryReady] = useState(false);
   const [poolInfo, setPoolInfo] = useState(null);
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [showSeatSelector, setShowSeatSelector] = useState(false);
@@ -65,16 +66,26 @@ export default function CitySeat() {
 
   useEffect(() => {
     localStorage.setItem('appLanguage', 'en');
-      setLanguage('en');
-    if (city) checkUser();
-  }, [city]);
+    setLanguage('en');
+    if (router.isReady && city) checkUser();
+  }, [router.isReady, city]);
 
   useEffect(() => {
-    if (selectedType) {
-      setPoolInfo(vipPools[selectedType]);
-      if (type !== selectedType && city) {
-        router.replace(`/cities/seat?city=${city}&type=${selectedType}`, undefined, { shallow: true });
-      }
+    if (!router.isReady) return;
+    const requestedType = typeof type === 'string' ? type.toLowerCase() : '';
+    setSelectedType(['daily', 'weekly', 'monthly'].includes(requestedType) ? requestedType : '');
+  }, [router.isReady, type]);
+
+  useEffect(() => {
+    setShowSeatSelector(false);
+    setSeatInventoryReady(false);
+    if (!selectedType || !vipPools[selectedType]) {
+      setPoolInfo(null);
+      return;
+    }
+    setPoolInfo({ ...vipPools[selectedType] });
+    if (type !== selectedType && city) {
+      router.replace('/cities/seat?city=' + encodeURIComponent(city) + '&type=' + selectedType, undefined, { shallow: true });
     }
   }, [selectedType, city]);
 
@@ -104,7 +115,7 @@ export default function CitySeat() {
             entryFee: Number(result.entry_fee) || current.entryFee,
             prize: Number(result.prize) || current.prize
           } : current);
-          setShowSeatSelector(true);
+          setSeatInventoryReady(true);
         }
       } catch (error) {
         console.error('City seat inventory load failed:', error);
@@ -118,23 +129,34 @@ export default function CitySeat() {
     const checkUser = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        const currentUrl = `/cities/seat?city=${city}&type=${selectedType}`;
-        localStorage.setItem('abbaa_redirect_after_login', currentUrl);
-        sessionStorage.setItem('redirectAfterLogin', currentUrl);
-        localStorage.setItem('pendingRole', 'individual');
-        sessionStorage.setItem('pendingRole', 'individual');
-        router.push(`/login?redirect=${encodeURIComponent(currentUrl)}`);
-        return;
-      }
-      setUser(user);
+      setUser(user || null);
       setLoading(false);
     } catch (error) {
-      const returnPath = city && selectedType
-        ? `/cities/seat?city=${encodeURIComponent(city)}&type=${encodeURIComponent(selectedType)}`
-        : '/cities';
-      router.push(`/login?redirect=${encodeURIComponent(returnPath)}`);
+      console.error('City VIP account check failed:', error);
+      setUser(null);
+      setLoading(false);
     }
+  };
+
+  const handleContinueToSeats = () => {
+    if (!selectedType || !poolInfo) {
+      toast.error('Please choose a City VIP tier first');
+      return;
+    }
+    if (!user) {
+      const returnUrl = '/cities/seat?city=' + encodeURIComponent(city) + '&type=' + encodeURIComponent(selectedType);
+      localStorage.setItem('abbaa_redirect_after_login', returnUrl);
+      sessionStorage.setItem('redirectAfterLogin', returnUrl);
+      localStorage.setItem('pendingRole', 'individual');
+      sessionStorage.setItem('pendingRole', 'individual');
+      router.push('/login?redirect=' + encodeURIComponent(returnUrl));
+      return;
+    }
+    if (!seatInventoryReady) {
+      toast.error("Please wait while this tier's seats are loading");
+      return;
+    }
+    setShowSeatSelector(true);
   };
 
   const handleSeatsSelected = async ({ seats }) => {
@@ -263,7 +285,37 @@ export default function CitySeat() {
     );
   }
 
-  if (!poolInfo || !city) return null;
+  if (!city) return null;
+
+  if (!selectedType || !poolInfo) {
+    return (
+      <>
+        <Head><title>{getCityDisplayName()} VIP - Choose Tier | Abbaa Carraa</title></Head>
+        <main className="min-h-screen bg-slate-50 px-4 py-10">
+          <div className="mx-auto max-w-5xl">
+            <div className="mb-8 text-center">
+              <div className="mb-3 text-5xl">🏙️</div>
+              <h1 className="text-3xl font-extrabold text-slate-900">{getCityDisplayName()} VIP</h1>
+              <p className="mt-2 text-slate-600">Choose your Daily, Weekly, or Monthly tier before selecting seats.</p>
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              {Object.entries(vipPools).map(([key, pool]) => (
+                <button key={key} type="button" onClick={() => setSelectedType(key)}
+                  className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-emerald-500 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <div className="text-4xl">{pool.icon}</div>
+                  <h2 className="mt-3 text-xl font-bold text-slate-900">{pool.name}</h2>
+                  <p className="mt-2 text-2xl font-extrabold text-emerald-700">ETB {pool.entryFee.toLocaleString()}</p>
+                  <p className="mt-1 text-sm text-slate-500">Prize: ETB {pool.prize.toLocaleString()}</p>
+                  <span className="mt-5 inline-flex rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white">Choose this tier</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-8 text-center"><Link href="/cities" className="text-blue-700 underline">Back to City VIP</Link></div>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   const totalAmount = reservedAmount || selectedSeats.length * poolInfo.entryFee;
 
@@ -312,6 +364,17 @@ export default function CitySeat() {
               <div className="text-xs text-gray-500">{language === 'am' ? 'ጠቅላላ መቀመጫዎች' : 'Total Seats'}</div>
               <div className="font-bold text-xl">{poolInfo.totalSeats.toLocaleString()}</div>
             </div>
+          </div>
+
+          <div className="mb-6 rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-5 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">Your selected tier</p>
+            <div className="mt-1 text-2xl font-extrabold text-slate-900">{poolInfo.name}</div>
+            <p className="mt-1 text-sm text-slate-700">Entry fee: ETB {Number(poolInfo.entryFee).toLocaleString()} · Prize: ETB {Number(poolInfo.prize).toLocaleString()}</p>
+            <button type="button" onClick={handleContinueToSeats} disabled={Boolean(user) && !seatInventoryReady}
+              className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60">
+              {!user ? 'Sign in to continue to seat selection' : seatInventoryReady ? 'Continue with ' + poolInfo.name + ' →' : "Loading this tier's seat inventory…"}
+            </button>
+            <p className="mt-2 text-xs text-slate-600">You will select seats only after confirming this tier. Your selected tier remains visible during seat selection and payment.</p>
           </div>
 
           {/* Unified Seat Selector */}
