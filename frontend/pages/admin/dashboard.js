@@ -2009,7 +2009,7 @@ export default function AdminDashboard() {
       <div className="border-b bg-white sticky top-0 z-10 overflow-x-auto">
         <div className="flex gap-1 min-w-max">
           <button onClick={() => setActiveTab('overview')} className={`px-4 py-3 font-semibold ${activeTab === 'overview' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>📊 Overview</button>
-          <button onClick={() => setActiveTab('my-pools')} className={`px-4 py-3 font-semibold ${activeTab === 'my-pools' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>🎯 My Pools (20%)</button>
+          <button onClick={() => setActiveTab('my-pools')} className={`px-4 py-3 font-semibold ${activeTab === 'my-pools' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>🎯 My Pools</button>
           <button onClick={() => setActiveTab('merkato')} className={`px-4 py-3 font-semibold ${activeTab === 'merkato' ? 'border-b-2 border-yellow-600 text-yellow-600' : 'text-gray-500'}`}>🏪 Merkato VIP</button>
           <button onClick={() => setActiveTab('city-vip')} className={`px-4 py-3 font-semibold ${activeTab === 'city-vip' ? 'border-b-2 border-gray-600 text-gray-600' : 'text-gray-500'}`}>🏙️ City VIP</button>
           <button onClick={() => setActiveTab('regular')} className={`px-4 py-3 font-semibold ${activeTab === 'regular' ? 'border-b-2 border-green-600 text-green-600' : 'text-gray-500'}`}>🎯 Regular Pools</button>
@@ -2037,7 +2037,6 @@ export default function AdminDashboard() {
               <div className="bg-white rounded-xl p-3 text-center shadow-sm"><p className="text-2xl font-bold text-green-600">{stats.total_pools}</p><p className="text-xs text-gray-500">Pools</p></div>
               <div className="bg-white rounded-xl p-3 text-center shadow-sm"><p className="text-2xl font-bold text-emerald-600">{stats.active_pools}</p><p className="text-xs text-gray-500">Active</p></div>
               <div className="bg-white rounded-xl p-3 text-center shadow-sm"><p className="text-2xl font-bold text-orange-600">{stats.pending_pools}</p><p className="text-xs text-gray-500">Pending</p></div>
-              <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-xl p-3 text-center text-white shadow-sm"><p className="text-2xl font-bold">{stats.lives_impacted}</p><p className="text-xs">Lives Saved</p></div>
             </div>
             
             <div className="grid md:grid-cols-3 gap-6">
@@ -2051,7 +2050,7 @@ export default function AdminDashboard() {
               </div>
               
               <div className="bg-white rounded-xl shadow-md p-6">
-                <h3 className="font-bold text-lg mb-4">👑 Admin's Personal Stats (20%)</h3>
+                <h3 className="font-bold text-lg mb-4">👑 Admin's Personal Stats</h3>
                 <div className="grid grid-cols-3 gap-4 text-center">
                   <div><p className="text-2xl font-bold text-red-600">{myStats.total_pools}</p><p className="text-xs text-gray-500">My Pools</p></div>
                   <div><p className="text-2xl font-bold text-green-600">{myStats.active_pools}</p><p className="text-xs text-gray-500">Active</p></div>
@@ -2095,7 +2094,7 @@ export default function AdminDashboard() {
         {activeTab === 'my-pools' && (
           <div className="bg-white rounded-xl shadow-md overflow-hidden">
             <div className="px-6 py-4 bg-gray-50 border-b flex justify-between items-center">
-              <h2 className="font-bold text-lg">💰 My Personal Pools (20% Commission)</h2>
+              <h2 className="font-bold text-lg">💰 My Personal Pools</h2>
               <button onClick={() => setRegularModalMode('create')} className="bg-red-600 text-white px-4 py-1 rounded-full text-sm">+ Create</button>
             </div>
             <div className="p-6">
@@ -2112,7 +2111,7 @@ export default function AdminDashboard() {
                         <th className="px-4 py-3 text-left">Prize</th>
                         <th className="px-4 py-3 text-left">Target</th>
                         <th className="px-4 py-3 text-left">Raised</th>
-                        <th className="px-4 py-3 text-left">Your 20%</th>
+                        <th className="px-4 py-3 text-left">Your Commission</th>
                         <th className="px-4 py-3 text-left">Status</th>
                         <th className="px-4 py-3 text-left">Action</th>
                       </tr>
@@ -3122,7 +3121,7 @@ export default function AdminDashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
-              <h2 className="text-xl font-bold">✨ Create Featured Pool (20% Commission)</h2>
+              <h2 className="text-xl font-bold">✨ Create Featured Pool</h2>
               <button onClick={() => setShowPoolModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
             </div>
             <div className="p-6 space-y-5">
