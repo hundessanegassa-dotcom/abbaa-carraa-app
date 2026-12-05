@@ -437,7 +437,7 @@ function buildProgramMenu(lang, type) {
   const urls = {
     regular: '/listings',
     city: '/cities',
-    merkato: '/merkato-seat?type=daily',
+    merkato: '/merkato-seat',
     partner: '/become-agent',
     creator: '/create-shop',
     dashboard: '/workspace',
