@@ -38,8 +38,8 @@ const TRANSLATIONS = {
     program_2: "🏊 *Join Regular Pools*\n\n🚗 Win Cars\n🏠 Win Houses\n🏭 Win Machinery\n💻 Win Electronics\n\n💵 Entry from 100 ETB\n🎁 Amazing prizes await!",
     program_3: "🏙️ *Join City VIP*\n\n📍 Win in your city!\n💰 Up to 10M ETB Cash\n📅 Daily • Weekly • Monthly\n🎟️ 5 Tiers",
     program_4: "🏪 *Join Merkato VIP*\n\n💰 Up to 10M ETB Cash\n📅 Daily • Weekly • Monthly\n🎟️ 5 Tiers: Silver • Gold • Platinum • Diamond • Royal",
-    program_5: "🏪 *Open Your Own Shop*\n\n💰 Earn 10% commission on every pool\n\n• Create your own prize pools\n• Set your own prizes and entry fees\n• Get paid when you reach the target\n• Withdraw your earnings anytime\n\nReady to start? 👇",
-    program_6: "🤝 *Join Partner Program*\n\n💰 Earn 10% Commission\n\n• Agents: Refer customers\n• Vendors: Create pools\n• Organizations: Member pools",
+    program_5: "🏪 *Open Your Own Shop*\n\n💰 Commission is set by the Super Admin and shown in your approved agreement\n\n• Create your own prize pools\n• Set your own prizes and entry fees\n• Get paid when you reach the target\n• Withdraw your earnings anytime\n\nReady to start? 👇",
+    program_6: "🤝 *Join Partner Program*\n\n💰 Commission follows the Super Admin-approved agreement\n\n• Agents: Refer customers\n• Vendors: Create pools\n• Organizations: Member pools",
     program_7: "📊 *Dashboard*\n\nView your activity, tickets, and stats.\n\n👇 Open your dashboard:",
     program_8: "📖 *How It Works*\n\n1️⃣ Choose a program\n2️⃣ Pick your tier\n3️⃣ Select seats\n4️⃣ Pay & win! 🎉",
     program_9: "🏆 *Recent Winners*",
@@ -77,7 +77,7 @@ const TRANSLATIONS = {
     creator_no_pools: "📭 *No pools created yet.*\n\nCreate your first pool to start earning! 🚀",
     
     // Become Creator
-    become_creator: "🏪 *Become a Pool Creator!*\n\n💰 Earn 10% commission on every pool\n\n• Create your own prize pools\n• Set your own prizes and entry fees\n• Get paid when you reach the target\n• Withdraw your earnings anytime\n\nReady to start? 👇",
+    become_creator: "🏪 *Become a Pool Creator!*\n\n💰 Commission is set by the Super Admin and shown in your approved agreement\n\n• Create your own prize pools\n• Set your own prizes and entry fees\n• Get paid when you reach the target\n• Withdraw your earnings anytime\n\nReady to start? 👇",
     
     // Button Labels
     become_creator_btn: "🏪 Open Your Own Shop",
@@ -91,7 +91,7 @@ const TRANSLATIONS = {
 
   am: {
     // Welcome & Language
-    welcome: "🌟 *እንኳን ወደ PrizeHub Ethiopia በደህና መጡ!*\n\n🏆 *የኢትዮጵያ ቀዳሚ የሽልማት መድረክ*\n_abbaa carraa ethiopia shop_\n\n🚗 መኪናዎች ያሸንፉ\n🏠 ቤቶች ያሸንፉ\n🏭 ማሽነሪዎች ያሸንፉ\n💻 ኤሌክትሮኒክስ ያሸንፉ\n💰 እስከ 10 ሚሊዮን ብር ያሸንፉ\n\n💚 *2% ለጤና* የኩላሊት እና የልብ ህመምተኞችን ይደግፋል\n\n🎯 *ለማሸነፍ ዝግጁ? እንጀምር!*\n\n🏪 *የራስዎን መደብር ይክፈቱ* - ፑሎች ይፍጠሩ እና ኮሚሽን ያግኙ!",
+    welcome: "🌟 *እንኳን ወደ PrizeHub Ethiopia በደህና መጡ!*\n\n🏆 *የኢትዮጵያ ቀዳሚ የሽልማት መድረክ*\n_abbaa carraa ethiopia shop_\n\n🚗 መኪናዎች ያሸንፉ\n🏠 ቤቶች ያሸንፉ\n🏭 ማሽነሪዎች ያሸንፉ\n💻 ኤሌክትሮኒክስ ያሸንፉ\n💰 እስከ 10 ሚሊዮን ብር ያሸንፉ\n\n🎯 *ለማሸነፍ ዝግጁ? እንጀምር!*\n\n🏪 *የራስዎን መደብር ይክፈቱ* - ፑሎች ይፍጠሩ እና ኮሚሽን ያግኙ!",
     language_select: "🌐 *ቋንቋዎን ይምረጡ*\n\nእባክዎ የሚመርጡትን ቋንቋ ይምረጡ:",
     language_set: "✅ ቋንቋ ወደ አማርኛ ተቀይሯል! 🎉",
     
@@ -110,8 +110,8 @@ const TRANSLATIONS = {
     program_2: "🏊 *ወደ መደበኛ የእጣ መደቦች ይቀላቀሉ*\n\n🚗 መኪናዎች ያሸንፉ\n🏠 ቤቶች ያሸንፉ\n🏭 ማሽነሪዎች ያሸንፉ\n💻 ኤሌክትሮኒክስ ያሸንፉ\n\n💵 ከ100 ብር ጀምሮ\n🎁 አስደናቂ ሽልማቶች ይጠብቁዎታል!",
     program_3: "🏙️ *ወደ ከተማ ቪአይፒ ይቀላቀሉ*\n\n📍 በከተማዎ ያሸንፉ!\n💰 እስከ 10 ሚሊዮን ብር ጥሬ ገንዘብ\n📅 ዕለታዊ • ሳምንታዊ • ወርሃዊ\n🎟️ 5 ደረጃዎች",
     program_4: "🏪 *ወደ መርካቶ ቪአይፒ ይቀላቀሉ*\n\n💰 እስከ 10 ሚሊዮን ብር ጥሬ ገንዘብ\n📅 ዕለታዊ • ሳምንታዊ • ወርሃዊ\n🎟️ 5 ደረጃዎች",
-    program_5: "🏪 *የራስዎን መደብር ይክፈቱ*\n\n💰 በእያንዳንዱ ፑል ላይ 10% ኮሚሽን ያግኙ\n\n• የራስዎን የእጣ መደቦች ይፍጠሩ\n• የራስዎን ሽልማቶች እና መግቢያ ያዘጋጁ\n• ዒላማውን ከደረሱ በኋላ ክፍያዎን ያግኙ\n• ገንዘብዎን በማንኛውም ጊዜ ያውጡ\n\nለመጀመር ዝግጁ? 👇",
-    program_6: "🤝 *ወደ አጋር ፕሮግራም ይቀላቀሉ*\n\n💰 10% ኮሚሽን ያግኙ\n\n• ወኪሎች: ደንበኞችን ያመልክቱ\n• ነጋዴዎች: የእጣ መደቦች ይፍጠሩ\n• ድርጅቶች: ለአባላት የእጣ መደቦች ይፍጠሩ",
+    program_5: "🏪 *የራስዎን መደብር ይክፈቱ*\n\n💰 ኮሚሽን በሱፐር አድሚን በጸደቀው ስምምነት መሠረት ይወሰናል\n\n• የራስዎን የእጣ መደቦች ይፍጠሩ\n• የራስዎን ሽልማቶች እና መግቢያ ያዘጋጁ\n• ዒላማውን ከደረሱ በኋላ ክፍያዎን ያግኙ\n• ገንዘብዎን በማንኛውም ጊዜ ያውጡ\n\nለመጀመር ዝግጁ? 👇",
+    program_6: "🤝 *ወደ አጋር ፕሮግራም ይቀላቀሉ*\n\n💰 ኮሚሽን በሱፐር አድሚን በጸደቀው ስምምነት መሠረት ይወሰናል\n\n• ወኪሎች: ደንበኞችን ያመልክቱ\n• ነጋዴዎች: የእጣ መደቦች ይፍጠሩ\n• ድርጅቶች: ለአባላት የእጣ መደቦች ይፍጠሩ",
     program_7: "📊 *ዳሽቦርድ*\n\nእንቅስቃሴዎን፣ ቲኬቶችዎን እና ስታቲስቲክስዎን ይመልከቱ።\n\n👇 ዳሽቦርድዎን ይክፈቱ:",
     program_8: "📖 *እንዴት እንሳተፋለን?*\n\n1️⃣ ፕሮግራም ይምረጡ\n2️⃣ ደረጃዎን ይምረጡ\n3️⃣ መቀመጫ ይምረጡ\n4️⃣ ይክፈሉ እና ያሸንፉ! 🎉",
     program_9: "🏆 *የቅርብ ጊዜ አሸናፊዎች*",
@@ -149,7 +149,7 @@ const TRANSLATIONS = {
     creator_no_pools: "📭 *እስካሁን ምንም የእጣ መደቦች አልፈጠሩም.*\n\nመጀመሪያ የእጣ መደብዎን ይፍጠሩ እና ማግኘት ይጀምሩ! 🚀",
     
     // Become Creator
-    become_creator: "🏪 *የራስዎን መደብር ይክፈቱ!*\n\n💰 በእያንዳንዱ ፑል ላይ 10% ኮሚሽን ያግኙ\n\n• የራስዎን የእጣ መደቦች ይፍጠሩ\n• የራስዎን ሽልማቶች እና መግቢያ ያዘጋጁ\n• ዒላማውን ከደረሱ በኋላ ክፍያዎን ያግኙ\n• ገንዘብዎን በማንኛውም ጊዜ ያውጡ\n\nለመጀመር ዝግጁ? 👇",
+    become_creator: "🏪 *የራስዎን መደብር ይክፈቱ!*\n\n💰 ኮሚሽን በሱፐር አድሚን በጸደቀው ስምምነት መሠረት ይወሰናል\n\n• የራስዎን የእጣ መደቦች ይፍጠሩ\n• የራስዎን ሽልማቶች እና መግቢያ ያዘጋጁ\n• ዒላማውን ከደረሱ በኋላ ክፍያዎን ያግኙ\n• ገንዘብዎን በማንኛውም ጊዜ ያውጡ\n\nለመጀመር ዝግጁ? 👇",
     
     // Button Labels
     become_creator_btn: "🏪 የራስዎን መደብር ይክፈቱ",
@@ -163,7 +163,7 @@ const TRANSLATIONS = {
 
   om: {
     // Welcome & Language
-    welcome: "🌟 *Gara Abbaa Carraatti Baga Nagaan Dhufte!*\n\n🏆 *Itoophiyaatti Dirree Badhaasaa Olaanaa*\n\n🚗 Konkoolataa Mo'adhaa\n🏠 Mana Mo'adhaa\n🏭 Mashiniinoota Mo'adhaa\n💻 Elektirooniksoota Adda Addaa Mo'adhaa\n💰 Maallaqa Hanga Miliyoona 10ti Mo'adhaa\n\n💚 *%2 Fayyaaf* Dhibamtoota Kalee fi Onnee Gargaaruuf oola\n\n🎯 *Mo'achuuf Qophiidhaa? Eegalaa!*\n\n🏪 *Daldala Keessan Banadhaa* - Carraawwan Uumaa fi 10% Komishinii Argadhaa!",
+    welcome: "🌟 *Gara Abbaa Carraatti Baga Nagaan Dhufte!*\n\n🏆 *Itoophiyaatti Dirree Badhaasaa Olaanaa*\n\n🚗 Konkoolataa Mo'adhaa\n🏠 Mana Mo'adhaa\n🏭 Mashiniinoota Mo'adhaa\n💻 Elektirooniksoota Adda Addaa Mo'adhaa\n💰 Maallaqa Hanga Miliyoona 10ti Mo'adhaa\n\n🎯 *Mo'achuuf Qophiidhaa? Eegalaa!*\n\n🏪 *Daldala Keessan Banadhaa* - Carraawwan Uumaa fi Komishiniin waliigaltee Super Adminiin raggaasifame irratti hundaa'a!",
     language_select: "🌐 *Afaan Filadhu*\n\nMaaloo afaan filachuu barbaaddan filadhaa:",
     language_set: "✅ Afaan Afaan Oromootti jijjiirame! 🎉",
     
@@ -175,15 +175,15 @@ const TRANSLATIONS = {
     
     // Main Menu - UPDATED ORDER
     main_menu: "👋 *Baga Nagaan Deebitan {name}!*\n\n🎯 *Filannoo Armaan Gadii Keessaa Filadhaa:*",
-    programs: "🎯 *Sagaantawwaan Abbaa Carraa*\n\n*Karaa Mo'achuu Keessan Filadhaa:*\n\n1️⃣ 🚀 *Appii Abbaa Carraa Bani*\nImala Keessan Amma Eegalaa!\n\n2️⃣ 🏊 *Carraawwan Idilee*\n🚗 Konkoolataa • 🏠 Mana • 🏭 Mashiniinoota • 💻 Elektirooniksoota\n💵 100 ETB Irraa Eegalaa\n\n3️⃣ 🏙️ *VIP Magaalaa*\n💰 Maallaqa Hanga Miliyoona 10ti\n📅 Guyyaa • Torban • Ji'aa\n🎟️ Sadarkaa 5\n\n4️⃣ 🏪 *Merkato VIP*\n💰 Maallaqa Hanga Miliyoona 10ti\n📅 Guyyaa • Torban • Ji'aa\n🎟️ Sadarkaa 5\n\n5️⃣ 🏪 *Daldala Keessan Banadhaa*\n💰 10% Komishinii Argadhaa\n👥 Carraawwan Uumaa • Badhaasa mataa keetii kaa'i\n\n6️⃣ 🤝 *Sagantaa Michuu*\n💰 10% Komishinii Argadhaa\n👥 Maamiltoota Qoodadhaa • Carraawwan Uumaa\n\n7️⃣ 📊 *Daashboorardii*\nHojii fi Tikkeetoota keessan ilaalaa\n\n8️⃣ 📖 *Akkam Hojiirra Oola?*\nAkkam hirmaachuu akka dandeessan hubadhaa\n\n9️⃣ 🏆 *Mo'attoota*\nMo'attoota dhiyoo ilaalaa\n\n🔟 📞 *Qunnamtii*\nNu qunnamuu",
+    programs: "🎯 *Sagaantawwaan Abbaa Carraa*\n\n*Karaa Mo'achuu Keessan Filadhaa:*\n\n1️⃣ 🚀 *Appii Abbaa Carraa Bani*\nImala Keessan Amma Eegalaa!\n\n2️⃣ 🏊 *Carraawwan Idilee*\n🚗 Konkoolataa • 🏠 Mana • 🏭 Mashiniinoota • 💻 Elektirooniksoota\n💵 100 ETB Irraa Eegalaa\n\n3️⃣ 🏙️ *VIP Magaalaa*\n💰 Maallaqa Hanga Miliyoona 10ti\n📅 Guyyaa • Torban • Ji'aa\n🎟️ Sadarkaa 5\n\n4️⃣ 🏪 *Merkato VIP*\n💰 Maallaqa Hanga Miliyoona 10ti\n📅 Guyyaa • Torban • Ji'aa\n🎟️ Sadarkaa 5\n\n5️⃣ 🏪 *Daldala Keessan Banadhaa*\n💰 Komishiniin waliigaltee Super Adminiin raggaasifame irratti hundaa'a\n👥 Carraawwan Uumaa • Badhaasa mataa keetii kaa'i\n\n6️⃣ 🤝 *Sagantaa Michuu*\n💰 Komishiniin waliigaltee Super Adminiin raggaasifame irratti hundaa'a\n👥 Maamiltoota Qoodadhaa • Carraawwan Uumaa\n\n7️⃣ 📊 *Daashboorardii*\nHojii fi Tikkeetoota keessan ilaalaa\n\n8️⃣ 📖 *Akkam Hojiirra Oola?*\nAkkam hirmaachuu akka dandeessan hubadhaa\n\n9️⃣ 🏆 *Mo'attoota*\nMo'attoota dhiyoo ilaalaa\n\n🔟 📞 *Qunnamtii*\nNu qunnamuu",
     
     // Program Details
     program_1: "🚀 *Appii Abbaa Carraa Bani*\n\nImala mo'achuu keessan amma eegalaa!\n\n👇 Appii banuuf jalatti cuqaasaa:",
     program_2: "🏊 *Carraawwan Idilee itti hirmaadhaa*\n\n🚗 Konkoolataa mo'adhaa\n🏠 Mana mo'adhaa\n🏭 Mashiniinoota mo'adhaa\n💻 Elektirooniksoota mo'adhaa\n\n💵 100 ETB irraa eegalaa\n🎁 Badhaasa ajaa'ibsiisaa eegachaa jira!",
     program_3: "🏙️ *VIP Magaalaa itti hirmaadhaa*\n\n📍 Magaalaa keessan keessatti mo'adhaa!\n💰 Maallaqa Hanga Miliyoona 10ti\n📅 Guyyaa • Torban • Ji'aa\n🎟️ Sadarkaa 5",
     program_4: "🏪 *Merkato VIP itti hirmaadhaa*\n\n💰 Maallaqa Hanga Miliyoona 10ti\n📅 Guyyaa • Torban • Ji'aa\n🎟️ Sadarkaa 5",
-    program_5: "🏪 *Daldala Keessan Banadhaa*\n\n💰 Carraa tokkoon tokkoon 10% Komishinii Argadhaa\n\n• Carraawwan Badhaasaa Keessan Uumaa\n• Badhaasa fi kaffaltii seensaa mataa keetii kaa'i\n• Yeroo galma irra geesse kaffaltii argadhu\n• Galii Keessan Yeroo Barbaaddan Baafadha\n\nJalqabuuf Qophiidha? 👇",
-    program_6: "🤝 *Sagantaa Michuu Itti Hirmaadhaa*\n\n💰 10% Komishinii Argadhaa\n\n• Bakka Bu'oota: Maamiltoota Qoodadhaa\n• Dhiyeestoota: Carraawwan Idilee Uumaa\n• Dhaabbattoonni: Miseensotaaf Carraa Idilee Uumaa",
+    program_5: "🏪 *Daldala Keessan Banadhaa*\n\n💰 Carraa tokkoon tokkoon Komishiniin waliigaltee Super Adminiin raggaasifame irratti hundaa'a\n\n• Carraawwan Badhaasaa Keessan Uumaa\n• Badhaasa fi kaffaltii seensaa mataa keetii kaa'i\n• Yeroo galma irra geesse kaffaltii argadhu\n• Galii Keessan Yeroo Barbaaddan Baafadha\n\nJalqabuuf Qophiidha? 👇",
+    program_6: "🤝 *Sagantaa Michuu Itti Hirmaadhaa*\n\n💰 Komishiniin waliigaltee Super Adminiin raggaasifame irratti hundaa'a\n\n• Bakka Bu'oota: Maamiltoota Qoodadhaa\n• Dhiyeestoota: Carraawwan Idilee Uumaa\n• Dhaabbattoonni: Miseensotaaf Carraa Idilee Uumaa",
     program_7: "📊 *Daashboorardii*\n\nHojii, Tikkeetoota fi istaatistikaa keessan ilaalaa.\n\n👇 Daashboorardiin keessan banadhaa:",
     program_8: "📖 *Akkam Hojiirra Oola?*\n\n1️⃣ Sagantaalee jiraan Filadhaa\n2️⃣ Sadarkaa Keessan Filadhaa\n3️⃣ Teessoo Filadhaa\n4️⃣ Kaffalaati Mo'adhaa! 🎉",
     program_9: "🏆 *Mo'attoota Dhiyoo*",
@@ -221,7 +221,7 @@ const TRANSLATIONS = {
     creator_no_pools: "📭 *Carraa Tokko Hin Uumne.*\n\nCarraa Keessan Jalqabaa Uumaati Galii Argachuu Eegalaa! 🚀",
     
     // Become Creator
-    become_creator: "🏪 *Daldala Keessan Banadhaa!*\n\n💰 Carraa tokkoon tokkoon 10% Komishinii Argadhaa\n\n• Carraawwan Badhaasaa Keessan Uumaa\n• Badhaasa fi kaffaltii seensaa mataa keetii kaa'i\n• Yeroo galma irra geesse kaffaltii argadhu\n• Galii Keessan Yeroo Barbaaddan Baafadha\n\nJalqabuuf Qophiidha? 👇",
+    become_creator: "🏪 *Daldala Keessan Banadhaa!*\n\n💰 Carraa tokkoon tokkoon Komishiniin waliigaltee Super Adminiin raggaasifame irratti hundaa'a\n\n• Carraawwan Badhaasaa Keessan Uumaa\n• Badhaasa fi kaffaltii seensaa mataa keetii kaa'i\n• Yeroo galma irra geesse kaffaltii argadhu\n• Galii Keessan Yeroo Barbaaddan Baafadha\n\nJalqabuuf Qophiidha? 👇",
     
     // Button Labels
     become_creator_btn: "🏪 Daldala Keessan Banadhaa",
@@ -437,7 +437,7 @@ function buildProgramMenu(lang, type) {
   const urls = {
     regular: '/listings',
     city: '/cities',
-    merkato: '/merkato-seat?type=daily',
+    merkato: '/merkato-seat',
     partner: '/become-agent',
     creator: '/create-shop',
     dashboard: '/workspace',
@@ -478,7 +478,6 @@ function buildCreatorMenu(lang) {
       [{ text: '📝 ' + (t.create_pool || 'Create Pool'), callback_data: 'creator_create_pool' }],
       [{ text: '📋 ' + (t.my_pools || 'My Pools'), callback_data: 'creator_my_pools' }],
       [{ text: '💰 ' + (t.earnings || 'Earnings'), callback_data: 'creator_earnings' }],
-      [{ text: '💳 ' + (t.withdraw || 'Withdraw'), callback_data: 'creator_withdraw' }],
       [{ text: '📊 ' + (t.stats || 'Stats'), callback_data: 'creator_stats' }],
       [{ text: t.back, callback_data: 'menu' }]
     ]
@@ -517,62 +516,25 @@ async function handleCreatorMenu(ctx) {
 
 async function handleCreatorStats(ctx) {
   const userId = ctx.from.id;
-  const lang = await getUserLanguage(userId);
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  
   try {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('telegram_id', userId)
-      .single();
-    
-    if (!profile) {
-      await ctx.reply('⚠️ Profile not found.');
-      return;
-    }
-    
-    const { data: creator } = await supabase
-      .from('pool_creators')
-      .select('*')
-      .eq('user_id', profile.id)
-      .single();
-    
-    if (!creator) {
-      await ctx.reply('⚠️ Creator profile not found.');
-      return;
-    }
-    
-    const { data: pools } = await supabase
-      .from('pools')
-      .select('*')
-      .eq('creator_id', creator.id);
-    
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles').select('id').eq('telegram_id', userId).single();
+    if (profileError || !profile) throw new Error('Profile not found.');
+    const { data: creator, error: creatorError } = await supabase
+      .from('pool_creators').select('*').eq('user_id', profile.id).single();
+    if (creatorError || !creator) throw new Error('Creator profile not found.');
+    const { data: pools, error: poolsError } = await supabase
+      .from('pools').select('id, current_participants').eq('creator_id', creator.id);
+    if (poolsError) throw poolsError;
     const totalPools = pools?.length || 0;
-    const totalParticipants = pools?.reduce((sum, p) => sum + (p.current_participants || 0), 0) || 0;
-    const totalCollected = pools?.reduce((sum, p) => sum + (p.total_collected || 0), 0) || 0;
-    const earnings = totalCollected * 0.10;
-    const pendingFees = earnings - (creator.total_platform_fee_paid || 0);
-    
-    const stats = t.creator_stats
-      .replace('{shop}', creator.business_name || (lang === 'am' ? 'የእኔ መደብር' : 'My Shop'))
-      .replace('{pools}', totalPools)
-      .replace('{earnings}', earnings.toLocaleString())
-      .replace('{fees}', pendingFees.toLocaleString())
-      .replace('{participants}', totalParticipants)
-      .replace('{rating}', creator.rating || 0);
-    
-    await ctx.reply(stats, {
-      parse_mode: 'Markdown'
-    });
-    
-    await ctx.reply('👇 *Choose an option:*', {
-      parse_mode: 'Markdown',
-      reply_markup: buildCreatorMenu(lang)
-    });
+    const totalParticipants = pools?.reduce((sum, pool) => sum + Number(pool.current_participants || 0), 0) || 0;
+    await ctx.reply(
+      `Creator: ${creator.business_name || 'My Shop'}\nPools: ${totalPools}\nParticipants: ${totalParticipants}\nRating: ${creator.rating || 0}\n\nCommission balances and payout eligibility are shown in the app workspace from verified ledger records.`,
+      { reply_markup: { inline_keyboard: [[{ text: 'Open Workspace', web_app: { url: `${APP_URL}/workspace` } }], [{ text: 'Back', callback_data: 'creator_menu' }]] } }
+    );
   } catch (error) {
     console.error('Error getting creator stats:', error);
-    await ctx.reply('⚠️ Failed to load stats.');
+    await ctx.reply('Unable to load creator statistics. Please open your app workspace.');
   }
 }
 
@@ -658,93 +620,19 @@ async function handleCreatorPools(ctx) {
 }
 
 async function handleCreatorEarnings(ctx) {
-  const userId = ctx.from.id;
-  const lang = await getUserLanguage(userId);
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  
-  try {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('telegram_id', userId)
-      .single();
-    
-    if (!profile) {
-      await ctx.reply('⚠️ Profile not found.');
-      return;
-    }
-    
-    const { data: creator } = await supabase
-      .from('pool_creators')
-      .select('*')
-      .eq('user_id', profile.id)
-      .single();
-    
-    if (!creator) {
-      await ctx.reply('⚠️ Creator profile not found.');
-      return;
-    }
-    
-    const { data: pools } = await supabase
-      .from('pools')
-      .select('total_collected')
-      .eq('creator_id', creator.id);
-    
-    const totalCollected = pools?.reduce((sum, p) => sum + (p.total_collected || 0), 0) || 0;
-    const totalEarnings = totalCollected * 0.10;
-    const paidFees = creator.total_platform_fee_paid || 0;
-    const pendingFees = totalEarnings - paidFees;
-    const available = totalEarnings - paidFees;
-    
-    const earnings = t.creator_earnings
-      .replace('{total}', totalEarnings.toLocaleString())
-      .replace('{pending}', pendingFees.toLocaleString())
-      .replace('{available}', available.toLocaleString());
-    
-    await ctx.reply(earnings, {
-      parse_mode: 'Markdown'
-    });
-    
-    await ctx.reply('👇 *Choose an option:*', {
-      parse_mode: 'Markdown',
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '💳 ' + (t.withdraw || 'Withdraw'), callback_data: 'creator_withdraw' }],
-          [{ text: '📊 ' + (t.stats || 'Stats'), callback_data: 'creator_stats' }],
-          [{ text: t.back, callback_data: 'creator_menu' }]
-        ]
-      }
-    });
-  } catch (error) {
-    console.error('Error getting earnings:', error);
-    await ctx.reply('⚠️ Failed to load earnings.');
-  }
-}
-
-async function handleCreatorWithdraw(ctx) {
-  const userId = ctx.from.id;
-  const lang = await getUserLanguage(userId);
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-  
-  userSessions[userId] = {
-    ...userSessions[userId],
-    step: 'withdraw_amount',
-    data: {}
-  };
-  
-  await ctx.reply('💳 *Withdraw Funds*\n\n' +
-    'Please enter the amount you want to withdraw (ETB):\n\n' +
-    'Minimum: 100 ETB\n' +
-    'Maximum: Your available balance',
-    {
-      parse_mode: 'Markdown'
-    }
+  await ctx.reply(
+    'Commission totals, approved shares, and payout eligibility must be read from the verified commission ledger. Open your app workspace to view the current balance.',
+    { reply_markup: { inline_keyboard: [[{ text: 'Open Workspace', web_app: { url: `${APP_URL}/workspace` } }], [{ text: 'Back', callback_data: 'creator_menu' }]] } }
   );
 }
 
-// ============================================
-// BOT COMMAND HANDLERS
-// ============================================
+async function handleCreatorWithdraw(ctx) {
+  await ctx.reply(
+    'To protect payout accuracy, withdrawal requests are handled in your app workspace using the verified commission ledger. The Telegram withdrawal shortcut is disabled.',
+    { reply_markup: { inline_keyboard: [[{ text: 'Open Workspace', web_app: { url: `${APP_URL}/workspace` } }], [{ text: 'Back', callback_data: 'creator_menu' }]] } }
+  );
+}
+
 export async function setupBotCommands() {
   if (!bot) return;
   try {
@@ -905,97 +793,15 @@ export async function handleBotMessages() {
     
     const session = userSessions[userId];
     
-    // Handle withdrawal flow
+    // Legacy withdrawal sessions are safely redirected to the ledger-backed app workflow.
     if (session && session.step === 'withdraw_amount') {
-      const amount = parseFloat(text);
-      
-      if (isNaN(amount) || amount < 100) {
-        await ctx.reply('⚠️ Please enter a valid amount (minimum 100 ETB):');
-        return;
-      }
-      
-      try {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('telegram_id', userId)
-          .single();
-        
-        if (!profile) {
-          await ctx.reply('⚠️ Profile not found.');
-          return;
-        }
-        
-        const { data: creator } = await supabase
-          .from('pool_creators')
-          .select('*')
-          .eq('user_id', profile.id)
-          .single();
-        
-        if (!creator) {
-          await ctx.reply('⚠️ Creator profile not found.');
-          return;
-        }
-        
-        const { data: pools } = await supabase
-          .from('pools')
-          .select('total_collected')
-          .eq('creator_id', creator.id);
-        
-        const totalCollected = pools?.reduce((sum, p) => sum + (p.total_collected || 0), 0) || 0;
-        const totalEarnings = totalCollected * 0.10;
-        const paidFees = creator.total_platform_fee_paid || 0;
-        const available = totalEarnings - paidFees;
-        
-        if (amount > available) {
-          await ctx.reply(`⚠️ Insufficient balance. Available: ETB ${available.toLocaleString()}`);
-          return;
-        }
-        
-        const { error } = await supabase
-          .from('creator_payouts')
-          .insert({
-            creator_id: creator.id,
-            amount: amount,
-            payout_type: 'commission',
-            bank_name: creator.bank_name || 'TeleBirr',
-            bank_account_number: creator.bank_account_number || creator.telebirr_number,
-            bank_account_name: creator.bank_account_name || creator.business_name,
-            telebirr_number: creator.telebirr_number,
-            status: 'pending'
-          });
-        
-        if (error) {
-          console.error('Withdrawal error:', error);
-          await ctx.reply('⚠️ Failed to submit withdrawal request. Please try again.');
-          return;
-        }
-        
-        const lang = await getUserLanguage(userId);
-        const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-        
-        await ctx.reply(t.creator_withdraw
-          .replace('{amount}', amount.toLocaleString())
-          .replace('{method}', creator.telebirr_number ? 'TeleBirr' : 'Bank Transfer')
-          .replace('{account}', creator.telebirr_number || creator.bank_account_number || 'N/A'), {
-            parse_mode: 'Markdown'
-          }
-        );
-        
-        delete userSessions[userId];
-        
-        await ctx.reply('👇 *Choose an option:*', {
-          parse_mode: 'Markdown',
-          reply_markup: buildCreatorMenu(lang)
-        });
-        return;
-      } catch (error) {
-        console.error('Withdrawal error:', error);
-        await ctx.reply('⚠️ Failed to process withdrawal.');
-        return;
-      }
+      delete userSessions[userId];
+      await ctx.reply('Payout requests are available in your app workspace, where the verified commission ledger determines the eligible balance.', {
+        reply_markup: { inline_keyboard: [[{ text: 'Open Workspace', web_app: { url: `${APP_URL}/workspace` } }]] }
+      });
+      return;
     }
-    
+
     // Handle regular text flow
     if (!session) {
       const lang = await getUserLanguage(userId);

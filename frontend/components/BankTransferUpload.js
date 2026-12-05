@@ -374,7 +374,7 @@ export default function BankTransferUpload({
             <div className="mt-3 p-2 bg-gray-100 rounded text-xs">
               <p className="font-semibold text-gray-800">📝 Instructions:</p>
               <ol className="list-decimal list-inside mt-1 space-y-1 text-gray-700">
-                <li>Use CBE Birr app or visit any CBE branch</li>
+                <li>Use CBE mobile banking or visit a CBE branch to transfer to the listed bank account</li>
                 <li>Transfer to: <span className="font-bold">1000601091686</span></li>
                 <li>Account name: <span className="font-bold">Negassa Hundessa</span></li>
                 <li>Amount: <span className="font-bold">ETB {amount?.toLocaleString()}</span></li>

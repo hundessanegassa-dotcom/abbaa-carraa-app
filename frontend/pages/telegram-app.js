@@ -146,7 +146,7 @@ export default function TelegramApp() {
   const [loading, setLoading] = useState(true);
   const [pools, setPools] = useState([]);
   const [featuredPools, setFeaturedPools] = useState([]);
-  const [language, setLanguage] = useState('am');
+  const language = 'en';
   const [showAddCity, setShowAddCity] = useState(false);
   const [newCityName, setNewCityName] = useState('');
   const [newCityNameEn, setNewCityNameEn] = useState('');
@@ -154,13 +154,9 @@ export default function TelegramApp() {
   const [cities, setCities] = useState(allCityVipPrograms);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Load language preference
+  // Keep the Telegram mini-app English-only.
   useEffect(() => {
-    const savedLang = localStorage.getItem('appLanguage');
-    if (savedLang === 'am' || savedLang === 'en') {
-      setLanguage(savedLang);
-    }
-    // Load custom cities from localStorage
+    localStorage.setItem('appLanguage', 'en');
     loadCustomCities();
   }, []);
 
@@ -250,12 +246,6 @@ export default function TelegramApp() {
     }
   };
 
-  const toggleLanguage = () => {
-    const newLang = language === 'am' ? 'en' : 'am';
-    setLanguage(newLang);
-    localStorage.setItem('appLanguage', newLang);
-  };
-
   const handleAddCity = () => {
     if (!newCityName.trim()) {
       toast.error(language === 'am' ? 'እባክዎ የከተማ ስም ያስገቡ' : 'Please enter city name');
@@ -315,12 +305,6 @@ export default function TelegramApp() {
                 <span className="font-bold text-lg text-gray-800">Abbaa Carraa</span>
               </div>
               <div className="flex items-center gap-2">
-                <button 
-                  onClick={toggleLanguage}
-                  className="bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-full text-xs font-medium transition"
-                >
-                  {language === 'am' ? '🇬🇧 EN' : '🇪🇹 አማ'}
-                </button>
                 <Link href="/dashboard" className="w-8 h-8 rounded-full bg-gradient-to-r from-green-500 to-teal-500 flex items-center justify-center text-white font-bold text-sm">
                   {user?.full_name?.[0]?.toUpperCase() || tgUser?.first_name?.[0]?.toUpperCase() || 'U'}
                 </Link>

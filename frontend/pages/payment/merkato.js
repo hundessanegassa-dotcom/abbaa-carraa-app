@@ -138,7 +138,7 @@ export default function MerkatoPayment() {
               amount={totalAmount}
               seatNumbers={seatNumbersArray}
               onSuccess={handlePaymentSuccess}
-              onClose={() => router.push('/merkato-seat?type=daily')}
+              onClose={() => router.push('/merkato-seat')}
             />
           )}
 
