@@ -74,15 +74,7 @@ export default function CreatorApplication() {
   });
 
   // Calculations
-  const [calculation, setCalculation] = useState({
-    total_collection: 0,
-    platform_fee: 0,
-    charity: 0,
-    tax: 0,
-    total_deductions: 0,
-    remaining: 0,
-    creator_earnings: 0
-  });
+  const [calculation, setCalculation] = useState({ total_collection: 0 });
 
   // Load user
   useEffect(() => {
@@ -158,30 +150,12 @@ export default function CreatorApplication() {
     }
   };
 
-  // Calculate everything when form changes
+  // Show the proposed collection total only. Commission is set by the Super Admin
+  // for the approved pool and is added on top of the advertised winner prize.
   useEffect(() => {
-    calculateFinancials();
-  }, [formData.prize_amount, formData.entry_fee, formData.total_seats]);
-
-  const calculateFinancials = () => {
-    const totalCollection = formData.total_seats * formData.entry_fee;
-    const platformFee = totalCollection * 0.02;
-    const charity = totalCollection * 0.02;
-    const tax = 0;
-    const totalDeductions = platformFee + charity;
-    const remaining = totalCollection - totalDeductions;
-    const creatorEarnings = remaining - formData.prize_amount;
-
-    setCalculation({
-      total_collection: totalCollection,
-      platform_fee: platformFee,
-      charity: charity,
-      tax: tax,
-      total_deductions: totalDeductions,
-      remaining: remaining,
-      creator_earnings: creatorEarnings
-    });
-  };
+    const totalCollection = Number(formData.total_seats || 0) * Number(formData.entry_fee || 0);
+    setCalculation({ total_collection: totalCollection });
+  }, [formData.entry_fee, formData.total_seats]);
 
   const handleInputChange = (e) => {
     const { name, value, type, checked, files } = e.target;
@@ -254,14 +228,6 @@ export default function CreatorApplication() {
 
       if (!formData.business_license) {
         toast.error(language === 'am' ? 'እባክዎ የንግድ ፈቃድዎን ያስገቡ' : 'Please upload your business license');
-        setSubmitting(false);
-        return;
-      }
-
-      if (calculation.creator_earnings < 0) {
-        toast.error(language === 'am' 
-          ? 'የእርስዎ ገቢ አሉታዊ ነው. እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ' 
-          : 'Your earnings are negative. Please increase seats or entry fee');
         setSubmitting(false);
         return;
       }
@@ -601,45 +567,21 @@ export default function CreatorApplication() {
                 </div>
               </div>
 
-              {/* ===== FINANCIAL CALCULATION ===== */}
-              <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl p-6 border border-gray-200">
-                <h4 className="font-bold text-gray-700 mb-4">
-                  {t('📊 የፋይናንስ ሂሳብ', '📊 Financial Calculation')}
+              {/* ===== FINANCIAL INFORMATION ===== */}
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-6">
+                <h4 className="font-bold text-blue-900 mb-2">
+                  {t('📊 የፋይናንስ መረጃ', '📊 Financial Information')}
                 </h4>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ጠቅላላ ስብስብ', 'Total Collection')}</p>
-                    <p className="font-bold text-lg text-green-600">
-                      ETB {calculation.total_collection.toLocaleString()}
-                    </p>
-                    <p className="text-xs text-gray-400">
-                      {formData.total_seats} × {formData.entry_fee} ETB
-                    </p>
-                  </div>
-                  <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('የመድረክ ክፍያ (2%)', 'Platform Fee (2%)')}</p>
-                    <p className="font-bold text-lg text-orange-600">
-                      ETB {calculation.platform_fee.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="bg-white rounded-lg p-3 shadow-sm">
-                    <p className="text-gray-500">{t('ለበጎ አድራጎት (2%)', 'Charity (2%)')}</p>
-                    <p className="font-bold text-lg text-red-600">
-                      ETB {calculation.charity.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="bg-white rounded-lg p-3 shadow-sm col-span-2">
-                    <p className="text-gray-500">{t('የእርስዎ ገቢ', 'Your Earnings')}</p>
-                    <p className={`font-bold text-lg ${calculation.creator_earnings >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      ETB {calculation.creator_earnings.toLocaleString()}
-                    </p>
-                    {calculation.creator_earnings < 0 && (
-                      <p className="text-xs text-red-500 mt-1">
-                        ⚠️ {t('እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ', 'Please increase seats or entry fee')}
-                      </p>
-                    )}
-                  </div>
-                </div>
+                <p className="text-sm text-blue-900">
+                  {t('ጠቅላላ ስብስብ', 'Proposed total collection')}: <strong>ETB {calculation.total_collection.toLocaleString()}</strong>
+                  ({formData.total_seats} × {formData.entry_fee} ETB)
+                </p>
+                <p className="mt-2 text-sm text-blue-800">
+                  The Super Admin sets the total commission for each approved program. Commission is added on top of the advertised winner prize, not deducted from it. The final rate and any creator/platform split will be shown in the approved pool terms before participants pay.
+                </p>
+                <p className="mt-2 text-sm text-blue-800">
+                  This estimate follows the Super Admin-approved commission terms. Any other applicable charges must be disclosed separately before payment.
+                </p>
               </div>
 
               {/* ===== PAYMENT DETAILS ===== */}
@@ -776,8 +718,8 @@ export default function CreatorApplication() {
                     </label>
                     <p className="text-xs text-gray-500">
                       {t(
-                        '2% የመድረክ ክፍያ እና 2% የበጎ አድራጎት ክፍያ ብቻ ይቀነሳል፤ ተጨማሪ 2% ግብር አይቀነስም',
-                        '2% platform fee and 2% charity contribution only; no additional 2% tax is deducted'
+                        'የኮሚሽን መጠን በሱፐር አድሚን ይወሰናል፤ በአሸናፊው ሽልማት ላይ ይጨመራል',
+                        'Commission is set by the Super Admin and added on top of the advertised winner prize. No charity deduction or separate platform tax is calculated here.'
                       )}
                     </p>
                   </div>
@@ -787,7 +729,7 @@ export default function CreatorApplication() {
               {/* ===== SUBMIT ===== */}
               <button
                 type="submit"
-                disabled={submitting || calculation.creator_earnings < 0}
+                disabled={submitting}
                 className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white py-4 rounded-xl font-bold text-lg transition transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? (
@@ -800,11 +742,7 @@ export default function CreatorApplication() {
                 )}
               </button>
 
-              {calculation.creator_earnings < 0 && (
-                <p className="text-center text-sm text-red-600">
-                  ⚠️ {t('የእርስዎ ገቢ አሉታዊ ነው. እባክዎ መቀመጫዎችን ወይም ክፍያን ይጨምሩ', 'Your earnings are negative. Please increase seats or entry fee')}
-                </p>
-              )}
+
             </form>
           </div>
         </DashboardLayout>

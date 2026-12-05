@@ -128,7 +128,7 @@ export default function BankingStyleView({
         <div className="mt-3 text-center">
           <div className="inline-flex items-center gap-1 bg-emerald-50 rounded-full px-2 py-1 text-[9px] text-emerald-700 shadow-sm border border-emerald-200">
             <span>💚</span>
-            <span className="font-bold">{'2% supports kidney & heart patients'}</span>
+            <span className="font-bold">{'Accepted payments: Telebirr and bank transfer'}</span>
           </div>
         </div>
 

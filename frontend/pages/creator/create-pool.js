@@ -160,7 +160,6 @@ export default function CreatePool() {
                 start_date: formData.start_date || new Date().toISOString(),
                 end_date: formData.end_date,
                 draw_date: formData.draw_date,
-                platform_fee_percentage: 2,
                 total_collected: 0,
                 current_participants: 0,
                 custom_bank_name: formData.custom_bank_name,
@@ -229,7 +228,7 @@ export default function CreatePool() {
 
                 <DashboardLayout
                     title={'🚀 Create New Prize Pool'}
-                    subtitle={'Create your own pool and earn 10% commission'}
+                    subtitle={'Create your pool; commission follows the Super Admin-approved rate'}
                     icon="🚀"
                     bgGradient="from-green-600 to-teal-500"
                     user={user}
@@ -250,7 +249,7 @@ export default function CreatePool() {
                                         <ul className="text-sm text-green-700 space-y-1 mt-1">
                                             <li>✅ {'Create your pool - set prize, entry fee, and seats'}</li>
                                             <li>✅ {'People join - participants buy seats'}</li>
-                                            <li>✅ {'10% commission - earn from total collection'}</li>
+                                            <li>✅ {'Commission follows the Super Admin-approved rate and agreement'}</li>
                                             <li>✅ {'Draw the winner - select the winner of your pool'}</li>
                                         </ul>
                                     </div>
@@ -323,7 +322,7 @@ export default function CreatePool() {
                                             step="10"
                                         />
                                         <p className="text-xs text-gray-400 mt-1">
-                                            {`Approximately ${formData.target_amount && formData.entry_fee ? Math.floor(parseFloat(formData.target_amount) * 1.2 / parseFloat(formData.entry_fee)) : '?'} seats`}
+                                            {`Approximately ${formData.target_amount && formData.entry_fee ? Math.ceil(parseFloat(formData.target_amount) / parseFloat(formData.entry_fee)) : '?'} seats`}
                                         </p>
                                     </div>
                                 </div>
@@ -433,13 +432,13 @@ export default function CreatePool() {
                                                     name="custom_bank_name"
                                                     value={formData.custom_bank_name}
                                                     onChange={handleInputChange}
-                                                    placeholder="e.g. Commercial Bank of Ethiopia (CBE) / CBE Birr"
+                                                    placeholder="e.g. Commercial Bank of Ethiopia"
                                                     className="w-full border rounded-lg px-4 py-2 focus:ring-2 focus:ring-green-500"
                                                 />
                                             </div>
                                             <div>
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                                    {'Bank Account / CBE Birr Number'}
+                                                    {'Bank Account Number'}
                                                 </label>
                                                 <input
                                                     type="text"
@@ -482,7 +481,7 @@ export default function CreatePool() {
                                                 {'I accept the terms'}
                                             </label>
                                             <p className="text-xs text-gray-500">
-                                                {'I agree to pay a 2% platform fee on total collection'}
+                                                {'I understand the applicable commission is set by the Super Admin and added on top of the advertised winner prize'}
                                             </p>
                                         </div>
                                     </div>

@@ -39,7 +39,7 @@ export default function AdminDashboard() {
     total_users: 0, total_agents: 0, total_vendors: 0, total_organizations: 0,
     total_pools: 0, active_pools: 0, completed_pools: 0, pending_pools: 0,
     total_volume: 0, total_commission_paid: 0, pending_commission: 0,
-    charity_total: 0, lives_impacted: 0, platform_revenue: 0,
+    platform_revenue: 0,
     pending_creator_applications: 0
   });
   
@@ -95,7 +95,6 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [allPools, setAllPools] = useState([]);
   const [featuredPools, setFeaturedPools] = useState([]);
-  const [charityTransactions, setCharityTransactions] = useState([]);
   const [disputes, setDisputes] = useState([]);
   const [recentActivity, setRecentActivity] = useState([]);
   
@@ -487,7 +486,6 @@ export default function AdminDashboard() {
         loadFeaturedPools(),
         loadWithdrawalRequests(),
         loadBankTransfers(),
-        loadCharityData(),
         loadDisputes(),
         loadRecentActivity(),
         loadMerkatoData(),
@@ -525,8 +523,7 @@ export default function AdminDashboard() {
       const total_volume = contributions?.filter(c => c.status === 'completed').reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
       const total_commission_paid = commissions?.filter(c => c.status === 'paid').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
       const pending_commission = commissions?.filter(c => c.status === 'pending').reduce((sum, c) => sum + c.commission_amount, 0) || 0;
-      const platform_revenue = total_volume * 0.10;
-      const charity_total = total_volume * 0.02;
+      const platform_revenue = total_commission_paid;
       
       if (!isMounted.current) return;
       setStats(prev => ({
@@ -542,8 +539,6 @@ export default function AdminDashboard() {
         total_volume,
         total_commission_paid,
         pending_commission,
-        charity_total,
-        lives_impacted: Math.floor(charity_total / 100),
         platform_revenue
       }));
     } catch (error) { 
@@ -1381,27 +1376,6 @@ export default function AdminDashboard() {
     }
   }
 
-  async function loadCharityData() {
-    try {
-      const { data, error } = await supabase
-        .from('charity_transactions')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(20);
-      
-      if (error) {
-        console.error('Charity data error:', error);
-        if (isMounted.current) setCharityTransactions([]);
-        return;
-      }
-      
-      if (isMounted.current) setCharityTransactions(data || []);
-    } catch (error) { 
-      console.error('Error loading charity data:', error);
-      if (isMounted.current) setCharityTransactions([]);
-    }
-  }
-
   // ============================================
   // ACTION FUNCTIONS
   // ============================================
@@ -2009,7 +1983,7 @@ export default function AdminDashboard() {
       <div className="border-b bg-white sticky top-0 z-10 overflow-x-auto">
         <div className="flex gap-1 min-w-max">
           <button onClick={() => setActiveTab('overview')} className={`px-4 py-3 font-semibold ${activeTab === 'overview' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>📊 Overview</button>
-          <button onClick={() => setActiveTab('my-pools')} className={`px-4 py-3 font-semibold ${activeTab === 'my-pools' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>🎯 My Pools (20%)</button>
+          <button onClick={() => setActiveTab('my-pools')} className={`px-4 py-3 font-semibold ${activeTab === 'my-pools' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>🎯 My Pools</button>
           <button onClick={() => setActiveTab('merkato')} className={`px-4 py-3 font-semibold ${activeTab === 'merkato' ? 'border-b-2 border-yellow-600 text-yellow-600' : 'text-gray-500'}`}>🏪 Merkato VIP</button>
           <button onClick={() => setActiveTab('city-vip')} className={`px-4 py-3 font-semibold ${activeTab === 'city-vip' ? 'border-b-2 border-gray-600 text-gray-600' : 'text-gray-500'}`}>🏙️ City VIP</button>
           <button onClick={() => setActiveTab('regular')} className={`px-4 py-3 font-semibold ${activeTab === 'regular' ? 'border-b-2 border-green-600 text-green-600' : 'text-gray-500'}`}>🎯 Regular Pools</button>
@@ -2037,7 +2011,6 @@ export default function AdminDashboard() {
               <div className="bg-white rounded-xl p-3 text-center shadow-sm"><p className="text-2xl font-bold text-green-600">{stats.total_pools}</p><p className="text-xs text-gray-500">Pools</p></div>
               <div className="bg-white rounded-xl p-3 text-center shadow-sm"><p className="text-2xl font-bold text-emerald-600">{stats.active_pools}</p><p className="text-xs text-gray-500">Active</p></div>
               <div className="bg-white rounded-xl p-3 text-center shadow-sm"><p className="text-2xl font-bold text-orange-600">{stats.pending_pools}</p><p className="text-xs text-gray-500">Pending</p></div>
-              <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-xl p-3 text-center text-white shadow-sm"><p className="text-2xl font-bold">{stats.lives_impacted}</p><p className="text-xs">Lives Saved</p></div>
             </div>
             
             <div className="grid md:grid-cols-3 gap-6">
@@ -2045,14 +2018,13 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-lg mb-4">💰 Financial Summary</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Total Volume:</span><span className="font-bold">ETB {stats.total_volume.toLocaleString()}</span></div>
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Platform Revenue (10%):</span><span className="font-bold text-blue-600">ETB {stats.platform_revenue.toLocaleString()}</span></div>
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Commission Paid:</span><span className="font-bold text-yellow-600">ETB {stats.total_commission_paid.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">Charity Fund (2%):</span><span className="font-bold text-pink-600">ETB {Math.floor(stats.charity_total).toLocaleString()}</span></div>
+                  <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Commission Ledger Paid:</span><span className="font-bold text-blue-600">ETB {stats.platform_revenue.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">Pending Commission:</span><span className="font-bold text-yellow-600">ETB {stats.pending_commission.toLocaleString()}</span></div>
                 </div>
               </div>
               
               <div className="bg-white rounded-xl shadow-md p-6">
-                <h3 className="font-bold text-lg mb-4">👑 Admin's Personal Stats (20%)</h3>
+                <h3 className="font-bold text-lg mb-4">👑 Admin's Personal Stats</h3>
                 <div className="grid grid-cols-3 gap-4 text-center">
                   <div><p className="text-2xl font-bold text-red-600">{myStats.total_pools}</p><p className="text-xs text-gray-500">My Pools</p></div>
                   <div><p className="text-2xl font-bold text-green-600">{myStats.active_pools}</p><p className="text-xs text-gray-500">Active</p></div>
@@ -2096,7 +2068,7 @@ export default function AdminDashboard() {
         {activeTab === 'my-pools' && (
           <div className="bg-white rounded-xl shadow-md overflow-hidden">
             <div className="px-6 py-4 bg-gray-50 border-b flex justify-between items-center">
-              <h2 className="font-bold text-lg">💰 My Personal Pools (20% Commission)</h2>
+              <h2 className="font-bold text-lg">💰 My Personal Pools</h2>
               <button onClick={() => setRegularModalMode('create')} className="bg-red-600 text-white px-4 py-1 rounded-full text-sm">+ Create</button>
             </div>
             <div className="p-6">
@@ -2113,7 +2085,7 @@ export default function AdminDashboard() {
                         <th className="px-4 py-3 text-left">Prize</th>
                         <th className="px-4 py-3 text-left">Target</th>
                         <th className="px-4 py-3 text-left">Raised</th>
-                        <th className="px-4 py-3 text-left">Your 20%</th>
+                        <th className="px-4 py-3 text-left">Your Commission</th>
                         <th className="px-4 py-3 text-left">Status</th>
                         <th className="px-4 py-3 text-left">Action</th>
                       </tr>
@@ -2124,7 +2096,7 @@ export default function AdminDashboard() {
                           <td className="px-4 py-3 font-medium">{pool.prize_name}</td>
                           <td className="px-4 py-3">ETB {pool.target_amount?.toLocaleString()}</td>
                           <td className="px-4 py-3">ETB {pool.current_amount?.toLocaleString()}</td>
-                          <td className="px-4 py-3 font-bold text-green-600">ETB {((pool.target_amount || 0) * 0.20).toLocaleString()}</td>
+                          <td className="px-4 py-3 font-bold text-green-600">ETB {Number(pool.gross_commission_amount || ((pool.target_amount || 0) * Number(pool.admin_commission_rate ?? commissionPrograms.regular.total) / 100)).toLocaleString()}</td>
                           <td className="px-4 py-3"><span className={`px-2 py-1 rounded-full text-xs ${pool.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>{pool.status}</span></td>
                           <td className="px-4 py-3"><Link href={`/pools/${pool.id}`} className="text-red-600 text-sm hover:underline">View</Link></td>
                         </tr>
@@ -2737,7 +2709,7 @@ export default function AdminDashboard() {
                 <div key={w.id} className="flex justify-between items-center border-b py-3">
                   <div>
                     <p className="font-medium">{w.agents?.full_name || 'Agent'}</p>
-                    <p className="text-sm">ETB {w.amount?.toLocaleString()} - {w.payment_method === 'telebirr' ? 'Telebirr' : 'Bank Transfer'}</p>
+                    <p className="text-sm">ETB {w.amount?.toLocaleString()} · Payout destination: {w.bank_account || 'Not provided'}</p>
                     <p className="text-xs text-gray-500">Account: {w.account_number || w.account_phone}</p>
                     <p className="text-xs text-gray-400">Requested: {new Date(w.requested_at).toLocaleString()}</p>
                   </div>
@@ -3123,7 +3095,7 @@ export default function AdminDashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
-              <h2 className="text-xl font-bold">✨ Create Featured Pool (20% Commission)</h2>
+              <h2 className="text-xl font-bold">✨ Create Featured Pool</h2>
               <button onClick={() => setShowPoolModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
             </div>
             <div className="p-6 space-y-5">
@@ -3170,7 +3142,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1">Start Date</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.start_date} onChange={(e) => setNewPool({...newPool, start_date: e.target.value})} /></div><div><label className="block text-sm font-medium mb-1">End Date *</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.end_date} onChange={(e) => setNewPool({...newPool, end_date: e.target.value})} /></div></div>
               <div><label className="block text-sm font-medium mb-1">Pool Image</label><input type="file" accept="image/*" onChange={handlePoolImageUpload} disabled={uploading} className="w-full border rounded-lg p-2" />{uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}{newPool.image_url && <div className="mt-2"><img src={newPool.image_url} alt="Preview" className="w-32 h-32 object-cover rounded-lg" /></div>}</div>
               <div className="flex items-center gap-3"><input type="checkbox" id="is_featured" checked={newPool.is_featured} onChange={(e) => setNewPool({...newPool, is_featured: e.target.checked})} className="w-5 h-5" /><label htmlFor="is_featured" className="text-sm font-medium">⭐ Feature this pool on homepage</label></div>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">20% gross commission is added on top of the winner prize; 2% of that commission goes to charity. Eligible referral shares are allocated only after verified contributions.</p></div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">The Super Admin sets the total commission for each program. Commission is added on top of the advertised winner prize, not deducted from it. Any eligible creator or referral share is calculated from the approved rate and recorded after verified contributions.</p></div>
               <div className="flex gap-3 pt-4"><button onClick={createAdminPool} disabled={loading || uploading} className="flex-1 bg-gradient-to-r from-red-600 to-rose-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition">{loading ? 'Creating...' : '✨ Create Featured Pool'}</button><button onClick={() => setShowPoolModal(false)} className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50">Cancel</button></div>
             </div>
           </div>

@@ -59,7 +59,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🤝 Agent Agreement',
           sections: [
-            { title: '1. Agent Commission Structure', content: 'You earn a 50% share of the net commission attributable to verified contributions made through your validated referral links. Gross pool commission is 20% of the advertised winner prize and is added on top; 2% of that gross commission is allocated to charity before the remaining commission is split. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
+            { title: '1. Agent Commission Structure', content: 'You earn a 50% share of the net commission attributable to verified contributions made through your validated referral links. The total pool commission is set by the Super Admin and is added on top of the advertised winner prize. Any creator or agent share follows the current approved agreement and ledger. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
             { title: '2. Pool Creation Rules', content: 'You must accurately describe prizes. No misleading claims. All pools must have a valid end date and real prize.' },
             { title: '3. Prize Delivery and Cash Guarantee', content: 'PrizeHub is responsible for ensuring the winner receives the exact advertised product or its published cash-equivalent value on the fulfillment date shown on the pool before participation begins. You must keep prize descriptions and referral promotions accurate and must not promise a different amount or date.' },
             { title: '4. Agent Verification', content: 'You must provide valid Digital ID for verification. Your application is subject to admin approval.' },
@@ -70,7 +70,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🏪 Vendor Agreement',
           sections: [
-            { title: '1. Vendor Commission Structure', content: 'You earn 10% commission on product sales to pool winners. Commission is added on top of product price.' },
+            { title: '1. Vendor Commission Structure', content: 'Your commission rate and calculation follow the current Super Admin-approved vendor agreement and are disclosed before the relevant sale.' },
             { title: '2. Product Listing Rules', content: 'Products must be accurately described with real images. No counterfeit or prohibited items.' },
             { title: '3. Inventory Management', content: 'You must maintain accurate stock levels. Products out of stock will be automatically disabled.' },
             { title: '4. Delivery Obligation', content: 'You must deliver product to winner within 14 days of purchase. Provide tracking information.' },
@@ -82,7 +82,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🏢 Organization Agreement',
           sections: [
-            { title: '1. Organization Commission Structure', content: 'You earn 10% commission on private pools created for your members. Commission added on top of target.' },
+            { title: '1. Organization Commission Structure', content: 'Your commission eligibility and calculation follow the current Super Admin-approved organization agreement.' },
             { title: '2. Private Pool Rules', content: 'Pools marked as private are restricted to approved organization members only.' },
             { title: '3. Member Verification', content: 'You are responsible for verifying that all members joining your private pools are legitimate organization members.' },
             { title: '4. Prize Fulfillment Date', content: 'The winner must receive the published prize or its published cash-equivalent value on the fulfillment date shown before participation begins. You must not advertise a different date or reduce the advertised value.' },
@@ -250,7 +250,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
             <p>© 2026 Abbaa Carraa PLC. All rights reserved.</p>
             <p className="mt-1">This agreement is governed by the laws of the Federal Democratic Republic of Ethiopia.</p>
             <p>Any disputes shall be resolved through binding arbitration in Addis Ababa, Ethiopia.</p>
-            <p className="mt-2">💚 2% of every contribution supports kidney and heart disease patients in Ethiopia.</p>
+            <p className="mt-2"></p>
           </div>
         </div>
 

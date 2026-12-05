@@ -282,7 +282,7 @@ export default function Navbar() {
     <>
       <div className="bg-gradient-to-r from-green-600 to-teal-600 text-white text-center py-1.5 sm:py-2 text-[10px] sm:text-sm">
         <div className="container mx-auto px-2 sm:px-4">
-          <span>💚 2% of every contribution supports kidney & heart disease treatment</span>
+          <span>Transparent fees • Verified payments • Participant support</span>
         </div>
       </div>
 

@@ -105,8 +105,8 @@ export default function AdminShopFees() {
           <section className="mt-6 rounded-2xl border bg-white p-6">
             <h2 className="text-lg font-bold">Platform fee rule</h2>
             <p className="mt-3 text-slate-700">
-              Independent shops pay <strong>5% of accumulated verified collections</strong> once collections reach
-              <strong> ETB 100,000</strong>. Customer-facing commission is optional and separate.
+              Independent shops pay a one-time <strong>5% fee on the collection target approved by the Super Admin</strong>.
+              The full fee becomes payable when verified collections reach that locked fee amount. Customer-facing commission is separate.
             </p>
             <p className="mt-2 text-sm text-slate-600">
               When the fee becomes due, new seat sales pause until the shop submits a bank-transfer or Telebirr screenshot and an admin verifies it.
@@ -121,7 +121,7 @@ export default function AdminShopFees() {
                   <tr className="border-b text-left">
                     <th className="p-2">Shop</th>
                     <th className="p-2">Verified collection</th>
-                    <th className="p-2">Threshold</th>
+                    <th className="p-2">Fee trigger (verified collection)</th>
                     <th className="p-2">Fee rate</th>
                     <th className="p-2">Fee amount</th>
                     <th className="p-2">Status</th>
@@ -136,7 +136,7 @@ export default function AdminShopFees() {
                         {row.shop?.shop_username && <div className="text-xs text-slate-500">@{row.shop.shop_username}</div>}
                       </td>
                       <td className="p-2 tabular-nums">ETB {Number(row.collection_amount || 0).toLocaleString()}</td>
-                      <td className="p-2 tabular-nums">ETB {Number(row.fee_threshold || 100000).toLocaleString()}</td>
+                      <td className="p-2 tabular-nums">ETB {Number(row.fee_threshold || 0).toLocaleString()}</td>
                       <td className="p-2 tabular-nums">{Number(row.fee_rate || 5)}%</td>
                       <td className="p-2 font-semibold tabular-nums">ETB {Number(row.fee_amount || 0).toLocaleString()}</td>
                       <td className="p-2">

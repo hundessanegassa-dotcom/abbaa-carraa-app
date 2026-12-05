@@ -23,7 +23,7 @@ const Testimonials = dynamic(() => import('../components/Testimonials'), { ssr: 
 const NewsletterSubscribe = dynamic(() => import('../components/NewsletterSubscribe'), { ssr: false, loading: () => null });
 const AdvertisingBanner = dynamic(() => import('../components/AdvertisingBanner'), { ssr: false, loading: () => null });
 const CashEquivalentBanner = dynamic(() => import('../components/CashEquivalentBanner'), { ssr: false, loading: () => null });
-const CharityBanner = dynamic(() => import('../components/CharityBanner'), { ssr: false, loading: () => null });
+
 
 export async function getServerSideProps() {
   return { props: {} };
@@ -607,7 +607,7 @@ export default function Home() {
                 <span className="text-2xl md:text-3xl mb-0.5 md:mb-1">🏊</span>
                 <span className="text-[9px] md:text-xs font-bold text-gray-700 text-center leading-tight">{t('Regular Pools', 'Regular Pools')}</span>
               </Link>
-              <Link href="/merkato-seat?type=daily" className="flex flex-col items-center bg-white rounded-xl md:rounded-2xl shadow-sm p-2.5 md:p-4 border-2 border-green-500 hover:shadow-md transition">
+              <Link href="/merkato-seat" className="flex flex-col items-center bg-white rounded-xl md:rounded-2xl shadow-sm p-2.5 md:p-4 border-2 border-green-500 hover:shadow-md transition">
                 <span className="text-2xl md:text-3xl mb-0.5 md:mb-1">🏪</span>
                 <span className="text-[9px] md:text-xs font-bold text-gray-700 text-center leading-tight">{t('Merkato VIP', 'Merkato VIP')}</span>
               </Link>
@@ -715,19 +715,8 @@ export default function Home() {
                 </Link>
               </div>
               <p className="text-[8px] md:text-[10px] text-gray-400 mt-2">
-                {t('✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support', '✓ No upfront fees ✓ Earn 10% on every successful pool ✓ 24/7 support')}
+                {t('✓ Clear program rules ✓ Transparent fees ✓ Participant support', '✓ Clear program rules ✓ Transparent fees ✓ Participant support')}
               </p>
-            </div>
-          </div>
-
-          {/* Charity Banner */}
-          <div className="mx-3 md:mx-4 p-3 md:p-4 bg-gradient-to-r from-red-50 to-pink-50 rounded-xl md:rounded-2xl border border-red-100 mb-3 md:mb-4">
-            <div className="flex items-center gap-2 md:gap-3">
-              <span className="text-2xl md:text-3xl">💚</span>
-              <div>
-                <p className="font-bold text-sm md:text-base text-red-800">{t('2% for Health', '2% for Health')}</p>
-                <p className="text-[10px] md:text-xs text-red-700">{t('Supporting kidney & heart disease patients', 'Supporting kidney & heart disease patients')}</p>
-              </div>
             </div>
           </div>
 
@@ -774,7 +763,7 @@ export default function Home() {
     <>
       <Head>
         <title>PrizeHub Ethiopia - Win Amazing Prizes | Merkato VIP | City VIP | Regular Pools</title>
-        <meta name="description" content="Win amazing prizes. Join Merkato VIP, City VIP across 94 Ethiopian cities, or Regular Pools. 2% supports kidney & heart disease patients." />
+        <meta name="description" content="Explore Regular Pools, City VIP, Merkato VIP, and Independent Shops across Ethiopia." />
       </Head>
 
       <div className="home-page min-h-screen bg-slate-50 w-full">
@@ -815,7 +804,7 @@ export default function Home() {
                       </button>
                       <Link href="/become-creator" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-50 transition flex items-center gap-3">
                         <span className="text-xl">🏪</span>
-                        <div><div className="font-medium">{t('Become Creator', 'Become Creator')}</div><div className="text-xs text-gray-500">{t('Earn 10% Commission', 'Earn 10% Commission')}</div></div>
+                        <div><div className="font-medium">{t('Become Creator', 'Become Creator')}</div><div className="text-xs text-gray-500">{t('Earn eligible commission under approved rates', 'Earn eligible commission under approved rates')}</div></div>
                       </Link>
                       <div className="border-t border-gray-200 my-1"></div>
                       <div className="px-4 py-2 text-xs text-gray-500">{t('Partner Program', 'Partner Program')}</div>
@@ -882,7 +871,7 @@ export default function Home() {
         </nav>
 
         <GlobalAnnouncement />
-        <CharityBanner />
+
 
         {/* Hero Banner */}
         <div className="home-hero-image w-full bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-900">
@@ -903,7 +892,7 @@ export default function Home() {
             </p>
             <div className="mt-6 inline-flex items-center gap-2 bg-green-50 border border-green-200 px-5 py-2.5 rounded-full shadow-sm">
               <span className="text-green-600 text-xl">💚</span>
-              <span className="text-green-800 text-xs sm:text-sm font-semibold">{t('2% supports kidney & heart disease treatment across Ethiopia', '2% supports kidney & heart disease treatment across Ethiopia')}</span>
+              <span className="text-green-800 text-xs sm:text-sm font-semibold">{t('All applicable fees are shown before payment', 'All applicable fees are shown before payment')}</span>
             </div>
             <div className="flex flex-wrap justify-center gap-3 mt-10">
               <button onClick={() => scrollToSection('program-groups')} className="bg-gradient-to-r from-green-600 to-teal-600 text-white px-8 py-3.5 rounded-2xl font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition duration-200 transform inline-flex items-center gap-2 text-sm sm:text-base">
@@ -971,7 +960,7 @@ export default function Home() {
                     {t('Join Merkato VIP', 'Join Merkato VIP')}
                   </h3>
                   <p className="text-gray-600 text-sm leading-relaxed mb-6">
-                    {t("Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.", "Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.")}
+                    {t("Explore current Merkato VIP tiers, available prizes, seat limits, and draw schedules.", "Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.")}
                   </p>
                 </div>
                 <Link href="/merkato-seat?type=daily" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
@@ -1094,7 +1083,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Agents', 'Verified Agents')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Merkato VIP, City VIP & Regular Pools', 'Merkato VIP, City VIP & Regular Pools')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.', 'Share your unique referral link to promote eligible programs. Earn 10% of verified contributions from participants attributed to your link after the pool reaches its target. The total commission remains 20%; the platform receives the other 10% on referred contributions.')}
+                  {t('Share your referral link to promote eligible programs. Eligible referral commissions apply only to verified attributed contributions after the pool reaches its target. Current rates and splits are set by the Super Admin and shown in your approved agreement.', 'Share your unique referral link to promote eligible programs. Referral commission, eligibility and payout timing follow the current Super Admin-approved rate and your signed partner agreement.')}
                 </p>
                 <button onClick={() => handleRoleSelection('agent')} className="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Agent', 'Register Agent')}
@@ -1107,7 +1096,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Vendors', 'Verified Vendors')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Regular Pools property asset creation', 'Regular Pools property asset creation')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('List houses, cars, machinery, or heavy assets under official platform bank accounts/Telebirr. When pool reaches target, you earn half of platform-generated commission.', 'List houses, cars, machinery, or heavy assets under official platform bank accounts/Telebirr. When pool reaches target, you earn half of platform-generated commission.')}
+                  {t('List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.', 'List houses, cars, machinery, or heavy assets under official platform bank accounts/Telebirr. When pool reaches target, you earn half of platform-generated commission.')}
                 </p>
                 <button onClick={() => handleRoleSelection('vendor')} className="w-full bg-purple-500 hover:bg-purple-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Vendor', 'Register Vendor')}

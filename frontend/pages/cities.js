@@ -308,7 +308,7 @@ export default function CitiesPage() {
             </div>
             <div className="mt-8 inline-flex items-center gap-2 bg-white/10 backdrop-blur px-6 py-3 rounded-full">
               <span>💚</span>
-              <span className="text-sm">2% of every contribution supports kidney & heart disease patients</span>
+              <span className="text-sm">Review each approved listing for its current fees and rules</span>
             </div>
           </div>
         </div>

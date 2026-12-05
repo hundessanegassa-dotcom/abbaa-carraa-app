@@ -79,7 +79,7 @@ export default async function handler(req, res) {
       p_cash_equivalent_value: Number(body.cashEquivalentValue),
       p_prize_fulfillment_date: String(body.prizeFulfillmentDate || ''),
       p_merkato_area: String(body.merkatoArea || ''),
-      p_agreement_version: '2026-11-30-draft-1',
+      p_agreement_version: '2026-12-05-v1',
       p_user_agent: String(req.headers['user-agent'] || '').slice(0, 500)
     });
     if (error) return res.status(400).json({ error: error.message || 'Shop creation failed' });

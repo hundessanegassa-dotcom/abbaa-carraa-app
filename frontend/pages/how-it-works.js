@@ -9,24 +9,24 @@ export default function HowItWorks() {
 
   const steps = [
     { number: 1, title: 'Choose a Prize Pool', icon: '🎁', description: 'Browse through our active prize pools and choose one you want to join. Each pool has a fixed prize value and entry fee.' },
-    { number: 2, title: 'Make a Contribution', icon: '💰', description: 'Pay the entry fee via Telebirr, CBE Birr, or bank transfer. Each contribution gives you one ticket number.' },
+    { number: 2, title: 'Make a Contribution', icon: '💰', description: 'Pay using Telebirr or bank transfer. For bank transfers, upload a screenshot and wait for administrator verification.' },
     { number: 3, title: 'Get Your Ticket', icon: '🎫', description: 'You\'ll receive a unique ticket number. More contributions = more tickets = higher chance to win!' },
-    { number: 4, title: 'Watch the Live Draw', icon: '🎲', description: 'When the pool reaches 100%, we run a live, transparent random draw to select the winner.' },
-    { number: 5, title: 'Win & Celebrate!', icon: '🏆', description: 'Winner is notified immediately via SMS and email. Prize is delivered within 14 days!' }
+    { number: 4, title: 'Watch the Live Draw', icon: '🎲', description: 'The draw takes place according to the date and winner-selection method published on the approved listing.' },
+    { number: 5, title: 'Win & Celebrate!', icon: '🏆', description: 'Follow the published result and prize-fulfillment instructions for the selected listing.' }
   ];
 
   const roles = [
     { icon: '👤', title: 'Individual', description: 'Join pools and win prizes', link: '/register?role=individual' },
-    { icon: '🤝', title: 'Agent', description: 'Create pools, earn 10% commission', link: '/become-agent' },
+    { icon: '🤝', title: 'Agent', description: 'Create pools under approved terms', link: '/become-agent' },
     { icon: '🏪', title: 'Vendor', description: 'List products, earn commission', link: '/become-vendor' },
-    { icon: '🏢', title: 'Organization', description: 'Private pools for members, earn 10%', link: '/become-organization' }
+    { icon: '🏢', title: 'Organization', description: 'Create member pools under approved terms', link: '/become-organization' }
   ];
 
   const benefits = [
-    { icon: '💚', title: '2% for Health', description: 'Every contribution helps kidney and heart disease patients in Ethiopia' },
-    { icon: '🔒', title: 'Fair & Transparent', description: 'Blockchain-verified random draws' },
+    { icon: '💳', title: 'Clear Payments', description: 'Accepted methods and verification steps are shown before payment' },
+    { icon: '🔒', title: 'Auditable Draws', description: 'Approved listings disclose the draw method and schedule' },
     { icon: '💰', title: 'Cash Equivalent', description: 'Winner gets cash equal to prize value' },
-    { icon: '🤝', title: 'Earn Commission', description: 'Create pools and earn 10% commission' }
+    { icon: '🤝', title: 'Approved Commissions', description: 'Current rates and eligibility are defined by Super Admin-approved agreements' }
   ];
 
   return (

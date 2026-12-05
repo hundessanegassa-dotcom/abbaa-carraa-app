@@ -13,7 +13,7 @@ export default function AdminLayout({
   user,
   profile,
   activeTab = 'overview',
-  language = 'am',
+  language = 'en',
   toggleLanguage,
   show3D = true,
   onTabChange
@@ -239,6 +239,7 @@ export default function AdminLayout({
     { id: 'creator-applications', label: '👑 Creator Applications', icon: '👑', href: '/admin/creator-applications', badge: pendingCreatorApps },
     { id: 'applications', label: '📝 Applications', icon: '📝', href: '/admin/applications' },
     { id: 'draw', label: '🎲 Draw Management', icon: '🎲', href: '/admin/draw-winner' },
+    { id: 'shop-approvals', label: '🏪 Shop Approvals', icon: '🏪', href: '/admin/shop-approvals' },
     { id: 'shop-fees', label: '🏪 Shop Platform Fees', icon: '🏪', href: '/admin/shop-fees' },
     { id: 'shop-payments', label: '💳 Shop Payments', icon: '💳', href: '/admin/shop-payments' },
     { id: 'analytics', label: '📈 Analytics', icon: '📈', href: '/admin/analytics' },
@@ -289,14 +290,7 @@ export default function AdminLayout({
               </button>
 
               {/* Language Toggle */}
-              {toggleLanguage && (
-                <button
-                  onClick={toggleLanguage}
-                  className="bg-gray-700/50 hover:bg-gray-700 text-white px-2 py-1.5 rounded-lg text-xs font-medium transition"
-                >
-                  {language === 'am' ? '🇬🇧 EN' : '🇪🇹 አማ'}
-                </button>
-              )}
+            <span className="hidden sm:inline-flex items-center rounded-lg bg-gray-700/50 px-2 py-1 text-xs font-semibold text-white">EN</span>
 
               {/* Notifications */}
               <div className="relative">

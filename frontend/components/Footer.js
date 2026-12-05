@@ -1,94 +1,86 @@
-// components/Footer.js - CLEAN VERSION WITH NO PARTNER PROGRAM
 import Link from 'next/link';
+
+const linkClass = 'text-sm text-slate-300 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400';
+
+function FooterLink({ href, children }) {
+  return <li><Link href={href} className={linkClass}>{children}</Link></li>;
+}
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-gray-900 text-white">
-      <div className="container mx-auto px-4 py-12">
-        
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
-          
+    <footer className="border-t border-slate-800 bg-slate-950 text-white">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-1">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-teal-500 rounded-xl flex items-center justify-center shadow-lg">
-                <span className="text-white text-xl">🎁</span>
-              </div>
-              <div>
-                <h3 className="text-xl font-bold bg-gradient-to-r from-green-400 to-teal-400 bg-clip-text text-transparent">PrizeHub Ethiopia</h3>
-                <p className="text-xs text-gray-500">abbaa carraa ethiopia shop</p>
-              </div>
-            </div>
-            <p className="text-gray-400 text-sm leading-relaxed">A community-driven prize and contribution platform</p>
-            <div className="mt-4 bg-gradient-to-r from-red-900/40 to-pink-900/40 rounded-xl p-3 border border-red-800/30">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">💚</span>
-                <div><p className="text-sm font-semibold text-red-300">2% for Health</p><p className="text-xs text-gray-400">Supporting kidney & heart disease</p></div>
-              </div>
-            </div>
+            <Link href="/" className="inline-flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-2xl shadow-lg">🎁</span>
+              <span>
+                <span className="block text-lg font-bold tracking-tight">PrizeHub Ethiopia</span>
+                <span className="block text-xs text-slate-400">Abbaa Carraa Ethiopia</span>
+              </span>
+            </Link>
+            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">
+              A nationwide platform for prize pools, community participation, and independent shops.
+            </p>
           </div>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2"><span>🔗</span> Quick Links</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🏠</span> Home</Link></li>
-              <li><Link href="/listings" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🎁</span> Browse Prizes</Link></li>
-              <li><Link href="/winners" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🏆</span> Winners</Link></li>
-              <li><Link href="/about" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>ℹ️</span> About</Link></li>
-              <li><Link href="/faq" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>❓</span> FAQ</Link></li>
+          <nav aria-label="Explore">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Explore</h2>
+            <ul className="space-y-3">
+              <FooterLink href="/listings">Regular Pools</FooterLink>
+              <FooterLink href="/cities">City VIP</FooterLink>
+              <FooterLink href="/merkato-vip">Merkato VIP</FooterLink>
+              <FooterLink href="/create-shop">Independent Shops</FooterLink>
+              <FooterLink href="/winners">Winner History</FooterLink>
             </ul>
-          </div>
+          </nav>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2"><span>👥</span> For Users</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/register" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>📝</span> Create Account</Link></li>
-              <li><Link href="/login" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🔑</span> Login</Link></li>
-              <li><Link href="/how-it-works" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🎯</span> How to Win</Link></li>
-              <li><Link href="/become-agent" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🤝</span> Become Agent</Link></li>
-              <li><Link href="/become-vendor" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🏪</span> Become Vendor</Link></li>
+          <nav aria-label="Trust and safety">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Trust & Safety</h2>
+            <ul className="space-y-3">
+              <FooterLink href="/trust-safety">Trust & Safety</FooterLink>
+              <FooterLink href="/contact?subject=Report%20a%20Problem#message-form">Report a Problem</FooterLink>
+              <FooterLink href="/trust-safety#cash-equivalent">Cash Equivalent Information</FooterLink>
+              <FooterLink href="/independent-shop-rules">Independent Shop Rules</FooterLink>
+              <FooterLink href="/platform-fees">Platform Fees & Commission</FooterLink>
             </ul>
-          </div>
+          </nav>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2"><span>⚖️</span> Legal & Support</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/terms" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>📜</span> Terms and Conditions</Link></li>
-              <li><Link href="/privacy" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>🔒</span> Privacy Policy</Link></li>
-              <li><Link href="/about#guarantee" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>💰</span> Cash Guarantee</Link></li>
-              <li><Link href="/about#charity" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>❤️</span> Charity</Link></li>
-              <li><Link href="/contact" className="text-gray-400 hover:text-green-400 transition flex items-center gap-2"><span>📍</span> Contact</Link></li>
+          <nav aria-label="Legal and support">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Legal & Support</h2>
+            <ul className="space-y-3">
+              <FooterLink href="/terms">Terms & Conditions</FooterLink>
+              <FooterLink href="/privacy">Privacy Policy</FooterLink>
+              <FooterLink href="/independent-shop-rules#shop-owner-agreement">Shop Owner Agreement</FooterLink>
+              <FooterLink href="/faq">Frequently Asked Questions</FooterLink>
+              <FooterLink href="/contact">Contact Support</FooterLink>
+              <FooterLink href="/about">About Abbaa Carraa</FooterLink>
             </ul>
-          </div>
+          </nav>
 
           <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2"><span>📞</span> Contact</h3>
-            <div className="space-y-2 text-sm text-gray-400">
-              <p className="flex items-center gap-2"><span>📞</span> 0930330323</p>
-              <p className="flex items-center gap-2"><span>📞</span> 0913277922</p>
-              <p className="flex items-center gap-2 break-all"><span>✉️</span> hundessanegassa@gmail.com</p>
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Contact & Payments</h2>
+            <div className="space-y-2 text-sm text-slate-300">
+              <p>Phone: <a className={linkClass} href="tel:+251930330323">0930330323</a></p>
+              <p>Phone: <a className={linkClass} href="tel:+251913277922">0913277922</a></p>
+              <p className="break-all">Email: <a className={linkClass} href="mailto:hundessanegassa@gmail.com">hundessanegassa@gmail.com</a></p>
             </div>
-            <div className="mt-4 pt-3 border-t border-gray-800">
-              <h4 className="text-sm font-semibold text-green-400 mb-2 flex items-center gap-1">🏦 Bank Transfer</h4>
-              <div className="bg-gray-800/50 rounded-lg p-3">
-                <p className="text-gray-300 text-sm">Account: <span className="text-green-400">PrizeHub Ethiopia</span></p>
-                <p className="text-xs text-gray-500 mt-1">⏱️ Verification in 24h</p>
-              </div>
+            <div className="mt-5 border-t border-slate-800 pt-4">
+              <h3 className="text-sm font-semibold text-white">Accepted Payments</h3>
+              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                <li className="flex items-center gap-2"><span aria-hidden="true">📱</span> Telebirr</li>
+                <li className="flex items-center gap-2"><span aria-hidden="true">🏦</span> Bank Transfer</li>
+              </ul>
+              <p className="mt-3 text-xs leading-5 text-slate-500">For bank transfers, upload a payment screenshot for administrator verification. Payment is not confirmed until it is verified.</p>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-gray-800 mt-8 pt-6">
-          <div className="flex flex-wrap justify-center gap-4 text-sm text-gray-400">
-            <span>📱 Telebirr</span><span className="text-gray-600">•</span><span>🏦 CBE Birr</span><span className="text-gray-600">•</span><span>💳 Bank Transfer</span><span className="text-gray-600">•</span><span>🏧 Cash at Agent</span>
-          </div>
-        </div>
-
-        <div className="border-t border-gray-800 mt-6 pt-6 text-center">
-          <p className="text-gray-500 text-sm">© {currentYear} PrizeHub Ethiopia. All rights reserved.</p>
-          <p className="text-gray-600 text-xs mt-1">🇪🇹 Empowering Ethiopians to win amazing prizes</p>
-          <p className="text-green-600 text-xs mt-1">💚 2% of all contributions support kidney & heart disease patients</p>
+        <div className="mt-10 flex flex-col gap-3 border-t border-slate-800 pt-6 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+          <p className="text-xs text-slate-500">© {currentYear} PrizeHub Ethiopia. All rights reserved.</p>
+          <p className="text-xs text-slate-500">Serving participants and businesses across Ethiopia.</p>
         </div>
       </div>
     </footer>

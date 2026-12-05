@@ -15,14 +15,9 @@ export default function OrganizationDashboard() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   
-  const [stats, setStats] = useState({ totalPools: 0, totalParticipants: 0, totalCollected: 0, totalPaid: 0, commissionEarned: 0 });
+  const [stats, setStats] = useState({ totalPools: 0, totalParticipants: 0, totalCollected: 0, totalPaid: 0 });
   const [pools, setPools] = useState([]);
   const [pendingPayouts, setPendingPayouts] = useState([]);
-  const [participants, setParticipants] = useState([]);
-  const [showPayoutModal, setShowPayoutModal] = useState(false);
-  const [selectedPool, setSelectedPool] = useState(null);
-  const [winnerId, setWinnerId] = useState('');
-  const [payoutAmount, setPayoutAmount] = useState('');
   const [members, setMembers] = useState([]);
   const [pendingMembers, setPendingMembers] = useState([]);
   const [recentActivity, setRecentActivity] = useState([]);
@@ -91,9 +86,6 @@ export default function OrganizationDashboard() {
       const totalParticipants = myPools?.reduce((sum, p) => sum + (p.participants_count || 0), 0) || 0;
       const totalCollected = myPools?.reduce((sum, p) => sum + (p.current_amount || 0), 0) || 0;
       
-      // Commission earned: 10% of total collected from organization pools
-      const commissionEarned = totalCollected * 0.10;
-      
       // Find pools that need payout (completed but no winner)
       const payouts = myPools?.filter(p => p.status === 'completed' && !p.winner_id) || [];
       setPendingPayouts(payouts);
@@ -111,8 +103,7 @@ export default function OrganizationDashboard() {
         totalPools,
         totalParticipants,
         totalCollected,
-        totalPaid,
-        commissionEarned
+        totalPaid
       });
 
     } catch (error) {
@@ -163,28 +154,6 @@ export default function OrganizationDashboard() {
       setRecentActivity(activities);
     } catch (error) {
       console.error('Error loading activity:', error);
-    }
-  }
-
-  async function loadPoolParticipants(poolId) {
-    try {
-      const { data, error } = await supabase
-        .from('pool_entries')
-        .select(`
-          id,
-          user_id,
-          ticket_count,
-          entry_amount,
-          created_at,
-          user:profiles!user_id(full_name, email, phone)
-        `)
-        .eq('pool_id', poolId);
-
-      if (error) throw error;
-      setParticipants(data || []);
-    } catch (error) {
-      console.error('Error loading participants:', error);
-      toast.error('Failed to load participants');
     }
   }
 
@@ -271,68 +240,6 @@ export default function OrganizationDashboard() {
     setSubmitting(false);
   };
 
-  const openPayoutModal = async (pool) => {
-    setSelectedPool(pool);
-    await loadPoolParticipants(pool.id);
-    setPayoutAmount(pool.target_amount?.toString() || '');
-    setWinnerId('');
-    setShowPayoutModal(true);
-  };
-
-  const processPayout = async () => {
-    if (!winnerId) {
-      toast.error('Please select a winner');
-      return;
-    }
-
-    setSubmitting(true);
-    
-    const { error: poolError } = await supabase
-      .from('pools')
-      .update({
-        winner_id: winnerId,
-        status: 'paid',
-        paid_at: new Date().toISOString(),
-        payout_amount: parseFloat(payoutAmount)
-      })
-      .eq('id', selectedPool.id);
-
-    if (poolError) {
-      toast.error('Failed to process payout: ' + poolError.message);
-      setSubmitting(false);
-      return;
-    }
-
-    const { error: payoutError } = await supabase
-      .from('payouts')
-      .insert({
-        pool_id: selectedPool.id,
-        organization_id: user.id,
-        winner_id: winnerId,
-        amount: parseFloat(payoutAmount),
-        status: 'completed',
-        processed_at: new Date().toISOString()
-      });
-
-    if (payoutError) {
-      console.error('Payout record error:', payoutError);
-    }
-
-    await supabase
-      .from('profiles')
-      .update({
-        total_wins: supabase.raw('total_wins + 1'),
-        total_won: supabase.raw(`total_won + ${parseFloat(payoutAmount)}`)
-      })
-      .eq('id', winnerId);
-
-    toast.success(`Payout of ${parseFloat(payoutAmount).toLocaleString()} ETB processed!`);
-    setShowPayoutModal(false);
-    await loadOrganizationData(user.id);
-    await loadRecentActivity(user.id);
-    setSubmitting(false);
-  };
-
   const handleInviteMember = async () => {
     if (!inviteEmail) {
       toast.error('Please enter an email address');
@@ -352,7 +259,7 @@ export default function OrganizationDashboard() {
   return (
     <DashboardLayout 
       title="Organization Dashboard" 
-      subtitle="Create private pools for members, manage participation, and earn 10% commission"
+      subtitle="Create private pools for members and manage participation"
       icon="🏢"
       bgGradient="from-blue-600 to-cyan-600"
       user={user}
@@ -360,23 +267,17 @@ export default function OrganizationDashboard() {
     >
       <BackButton fallbackHref="/" />
 
-      {/* Role Description Card - Enhanced with correct 10% commission */}
+      {/* Organization role and commission policy */}
       <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border-l-4 border-blue-500 rounded-xl p-5 mb-8">
         <h3 className="font-bold text-blue-800 text-lg mb-2">✨ Your Role: Organization Organizer</h3>
         <p className="text-blue-700 text-sm leading-relaxed">
           As an Organization Organizer, you can <strong className="font-bold">create private prize pools</strong> exclusively for your organization members. 
-          When your pool reaches its target and a winner is selected, you earn <strong className="font-bold">10% commission</strong> on the target amount.
+          Any commission is governed by the Super Admin-approved rate and your organization agreement. The applicable rate is disclosed in the approved pool terms before members pay.
         </p>
         <div className="mt-3 bg-white/50 rounded-lg p-3 text-sm">
-          <p className="font-semibold text-blue-800">💰 Commission Structure (Organization Pools):</p>
-          <p className="text-blue-700 text-xs mt-1">
-            • Winner gets: <strong>100% of target</strong><br/>
-            • You earn: <strong>10% commission</strong> (added on top)<br/>
-            • Platform fee: <strong>2%</strong> (added on top)<br/>
-            • Total collected from members: <strong>Target + 12%</strong>
-          </p>
-          <p className="text-xs text-blue-600 mt-2">
-            Example: Create a 1,000,000 ETB private pool → Winner gets 1,000,000 → Your organization earns 100,000 → Platform fee is 20,000 → Total collected 1,120,000 ETB
+          <p className="font-semibold text-blue-800">💰 Commission and prize policy</p>
+          <p className="mt-1 text-xs text-blue-700">
+            The Super Admin configures the total commission rate for each program. Any approved creator share is recorded separately from the platform share. Commission is added on top of the advertised winner prize; it is not deducted from the winner's prize. The approved rate and amounts are shown before participants pay.
           </p>
         </div>
         {orgDetails && (
@@ -393,7 +294,7 @@ export default function OrganizationDashboard() {
         <Link href="/create-pool?type=private" className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-4 rounded-xl text-center hover:shadow-lg transition">
           <div className="text-2xl mb-1">➕</div>
           <p className="font-semibold text-sm">Create Private Pool</p>
-          <p className="text-xs opacity-80">Earn 10% commission</p>
+          <p className="text-xs opacity-80">Commission follows approved pool terms</p>
         </Link>
         <button onClick={() => setShowInviteModal(true)} className="bg-green-600 text-white p-4 rounded-xl text-center hover:shadow-lg transition">
           <div className="text-2xl mb-1">📧</div>
@@ -431,9 +332,9 @@ export default function OrganizationDashboard() {
         </div>
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 text-center hover:shadow-md transition">
           <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">💸</div>
-          <p className="text-sm text-gray-500 font-medium">Commission Earned</p>
-          <p className="text-xl font-bold text-purple-600 mt-1">{Math.floor(stats.commissionEarned).toLocaleString()} ETB</p>
-          <p className="text-xs text-gray-400">10% of collections</p>
+          <p className="text-sm text-gray-500 font-medium">Commission Policy</p>
+          <p className="mt-2 text-sm font-semibold text-purple-700">Super Admin configured</p>
+          <p className="text-xs text-gray-400">Final amount follows the approved pool ledger</p>
         </div>
         <div className="bg-gradient-to-br from-blue-500 to-cyan-500 p-5 rounded-2xl shadow-sm text-center text-white">
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">🎯</div>
@@ -512,13 +413,7 @@ export default function OrganizationDashboard() {
                             </button>
                           )}
                           {pool.status === 'completed' && !pool.winner_id && (
-                            <button 
-                              onClick={() => openPayoutModal(pool)} 
-                              className="text-gray-500 hover:text-green-600 hover:bg-green-50 p-2 rounded-lg transition" 
-                              title="Process Payout"
-                            >
-                              💸
-                            </button>
+                            <span className="text-xs text-amber-700">Awaiting Platform Admin draw</span>
                           )}
                           <button 
                             onClick={() => handleDeletePool(pool.id)} 
@@ -619,12 +514,7 @@ export default function OrganizationDashboard() {
                     <span className="text-gray-500">Participants: {pool.participants_count || 0}</span>
                     <span className="font-bold text-orange-600">{pool.target_amount?.toLocaleString()} ETB</span>
                   </div>
-                  <button 
-                    onClick={() => openPayoutModal(pool)} 
-                    className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white py-2 rounded-lg font-semibold text-xs transition"
-                  >
-                    Process Payout
-                  </button>
+                  <p className="text-xs text-amber-700">Awaiting Super Admin winner draw and payout verification</p>
                 </div>
               ))}
               {pendingPayouts.length === 0 && (
@@ -636,36 +526,14 @@ export default function OrganizationDashboard() {
             </div>
           </div>
 
-          {/* Commission Breakdown - NEW */}
+          {/* Commission policy */}
           <div className="bg-gradient-to-br from-green-50 to-teal-50 p-6 rounded-2xl shadow-sm border border-green-100">
             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <span>💰</span> Commission Breakdown (10%)
+              <span>💰</span> Commission Policy
             </h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Your Commission Rate:</span>
-                <span className="font-bold text-green-600">10%</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Platform Fee:</span>
-                <span className="font-bold text-blue-600">2%</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Winner Gets:</span>
-                <span className="font-bold text-purple-600">100% of Target</span>
-              </div>
-              <div className="border-t border-green-200 mt-2 pt-2">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Example (1M ETB pool):</span>
-                  <span className="font-bold">1,120,000 ETB total</span>
-                </div>
-                <div className="flex justify-between text-xs text-gray-500 mt-1">
-                  <span>Winner: 1,000,000</span>
-                  <span>You: 100,000</span>
-                  <span>Platform: 20,000</span>
-                </div>
-              </div>
-            </div>
+            <p className="text-sm text-gray-700">
+              The Super Admin sets the total commission rate for each approved program. The applicable rate and any organization share are recorded in the approved pool terms and ledger. Commission is added on top of the advertised winner prize, never deducted from it.
+            </p>
           </div>
 
           {/* Recent Activity - NEW */}
@@ -744,77 +612,6 @@ export default function OrganizationDashboard() {
         </div>
       )}
 
-      {/* Payout Modal */}
-      {showPayoutModal && selectedPool && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
-              <h3 className="text-xl font-bold">💸 Process Payout</h3>
-              <button onClick={() => setShowPayoutModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
-            </div>
-            
-            <div className="p-6 space-y-5">
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <p className="font-semibold text-blue-800">{selectedPool.prize_name}</p>
-                <p className="text-sm text-blue-600">Payout Amount: <strong>{parseFloat(payoutAmount).toLocaleString()} ETB</strong></p>
-                <p className="text-xs text-blue-500 mt-1">Participants: {selectedPool.participants_count || 0}</p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Select Winner</label>
-                <select 
-                  className="w-full border rounded-lg p-3"
-                  value={winnerId}
-                  onChange={(e) => setWinnerId(e.target.value)}
-                >
-                  <option value="">-- Select a winner --</option>
-                  {participants.map(p => (
-                    <option key={p.user_id} value={p.user_id}>
-                      {p.user?.full_name || 'Anonymous'} - {p.ticket_count} tickets ({p.entry_amount} ETB)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">Payout Amount (ETB)</label>
-                <input
-                  type="number"
-                  className="w-full border rounded-lg p-3"
-                  value={payoutAmount}
-                  onChange={(e) => setPayoutAmount(e.target.value)}
-                />
-              </div>
-
-              <div className="bg-yellow-50 p-3 rounded-lg text-sm">
-                <p className="font-semibold text-yellow-800">⚠️ Important:</p>
-                <p className="text-yellow-700 text-xs">Once you process this payout, the winner will be notified and the pool will be marked as paid. This action cannot be undone.</p>
-              </div>
-
-              <div className="bg-green-50 p-3 rounded-lg text-sm">
-                <p className="font-semibold text-green-800">💰 Your 10% Commission:</p>
-                <p className="text-green-700 text-xs">On this {parseFloat(payoutAmount).toLocaleString()} ETB pool, your organization earns <strong>{Math.floor(parseFloat(payoutAmount) * 0.10).toLocaleString()} ETB</strong> commission.</p>
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  onClick={processPayout}
-                  disabled={submitting || !winnerId}
-                  className="flex-1 bg-gradient-to-r from-green-600 to-green-700 text-white py-3 rounded-lg font-semibold hover:from-green-700 hover:to-green-800 disabled:from-gray-400 disabled:to-gray-400 transition"
-                >
-                  {submitting ? 'Processing...' : '✅ Confirm Payout'}
-                </button>
-                <button
-                  onClick={() => setShowPayoutModal(false)}
-                  className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </DashboardLayout>
   );
 }

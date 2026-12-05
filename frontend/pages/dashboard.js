@@ -584,7 +584,7 @@ export default function Dashboard() {
           <p className="text-green-700 text-sm leading-relaxed">
             As an individual participant, you can browse and join various pools created by Admins, Agents, or Organizations.
             You can participate in <strong>Regular Pools</strong>, <strong>City VIP Programs</strong>, and <strong>Merkato VIP</strong>.
-            <strong className="block mt-2">💚 2% of every contribution supports kidney & heart disease patients.</strong>
+
           </p>
         </div>
         
@@ -1010,21 +1010,6 @@ export default function Dashboard() {
                   ))}
                 </div>
               )}
-            </div>
-
-            {/* Charity Section */}
-            <div className="bg-gradient-to-r from-pink-50 to-rose-50 p-5 rounded-2xl border border-pink-100">
-              <h3 className="font-semibold text-pink-800 mb-2 flex items-center gap-2">
-                <span>💚</span> 2% for Health
-              </h3>
-              <p className="text-xs text-pink-700">
-                2% of every contribution goes to support kidney and heart disease patients in Ethiopia.
-                Your participation helps save lives!
-              </p>
-              <div className="mt-3 bg-white rounded-lg p-2 text-center">
-                <p className="text-xs text-gray-500">Total contributed to charity from your activity:</p>
-                <p className="font-bold text-pink-600">ETB {Math.floor(stats.totalSpent * 0.02).toLocaleString()}</p>
-              </div>
             </div>
 
             {/* Quick Tips */}

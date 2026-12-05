@@ -30,7 +30,7 @@ alter table public.shops
   add column if not exists image_url text,
   add column if not exists ticket_price numeric not null default 0,
   add column if not exists platform_fee_rate numeric not null default 5,
-  add column if not exists platform_fee_threshold numeric not null default 100000,
+  add column if not exists platform_fee_threshold numeric not null default 0,
   add column if not exists platform_fee_status text not null default 'not_due',
   add column if not exists platform_fee_due numeric not null default 0,
   add column if not exists platform_fee_paid numeric not null default 0,
@@ -44,7 +44,7 @@ set name = coalesce(nullif(name, ''), shop_name),
     image_url = coalesce(nullif(image_url, ''), shop_image_url),
     ticket_price = coalesce(nullif(ticket_price, 0), contribution_amount, 0),
     platform_fee_rate = coalesce(platform_fee_rate, 5),
-    platform_fee_threshold = coalesce(nullif(platform_fee_threshold, 0), 100000),
+    platform_fee_threshold = coalesce(platform_fee_threshold, 0),
     platform_fee_status = coalesce(platform_fee_status, 'not_due'),
     platform_fee_due = coalesce(platform_fee_due, 0),
     platform_fee_paid = coalesce(platform_fee_paid, 0),
@@ -145,7 +145,7 @@ create table if not exists public.shop_fee_ledger (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid not null references public.shops(id) on delete cascade,
   fee_amount numeric not null check (fee_amount >= 0),
-  fee_rate numeric not null default 2,
+  fee_rate numeric not null default 5,
   fee_threshold numeric not null,
   collection_amount numeric not null,
   status text not null default 'due' check (status in ('due','pending','paid','rejected')),
@@ -258,10 +258,11 @@ begin
     raise exception 'Select an active admin-configured Merkato offer';
   end if;
 
-  -- Independent shops pay 5% of verified collections after the ETB 100,000 threshold.
-  -- Their optional customer commission remains entirely separate.
-  v_target := 100000;
-  v_fee := 0;
+  -- Lock a one-time platform fee at 5% of the approved collection target.
+  -- The full fee becomes payable when verified collections reach this fee amount.
+  -- Customer commission is a separate shop-owner setting.
+  v_target := round(p_contribution_amount * p_total_seats * 0.05, 2);
+  v_fee := v_target;
 
   insert into public.shops(
     owner_id, name, shop_name, shop_username, description,
@@ -678,7 +679,7 @@ begin
 end;
 $function$;
 
--- Add a due-fee ledger row when verified collections cross the fixed ETB 100,000 threshold.
+-- Charge the locked 5%-of-approved-target fee once, when verified collections reach the fee amount.
 create or replace function public.record_shop_collection_and_platform_fee()
 returns trigger
 language plpgsql
@@ -687,47 +688,48 @@ set search_path = pg_catalog, public
 as $function$
 declare
   v_shop public.shops%rowtype;
-  v_fee_cycle numeric;
-  v_fee_due numeric;
+  v_verified_total numeric;
+  v_locked_fee numeric;
+  v_trigger_amount numeric;
 begin
-  if new.payment_status is distinct from 'verified' then
-    return new;
-  end if;
-  if tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified' then
-    return new;
-  end if;
+  if new.payment_status is distinct from 'verified' then return new; end if;
+  if tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified' then return new; end if;
 
   select * into v_shop from public.shops where id = new.shop_id for update;
   if not found then raise exception 'Shop not found for verified ticket'; end if;
 
-  v_fee_cycle := coalesce(v_shop.fee_cycle_collected,0) + coalesce(new.contribution_amount,0);
-  v_fee_due := case when v_fee_cycle >= coalesce(v_shop.platform_fee_threshold,0)
-    then round(v_fee_cycle * coalesce(v_shop.platform_fee_rate,5) / 100, 2)
-    else coalesce(v_shop.platform_fee_due,0) end;
+  v_verified_total := coalesce(v_shop.total_collected, 0) + coalesce(new.contribution_amount, 0);
+  v_locked_fee := coalesce(v_shop.platform_fee_amount, v_shop.platform_fee_due, 0);
+  v_trigger_amount := coalesce(v_shop.platform_fee_threshold, v_locked_fee);
 
   update public.shops
-  set total_collected = coalesce(total_collected,0) + coalesce(new.contribution_amount,0),
-      fee_cycle_collected = v_fee_cycle,
-      platform_fee_due = v_fee_due,
-      platform_fee_amount = case when v_fee_cycle >= platform_fee_threshold then v_fee_due else platform_fee_amount end,
-      platform_fee_status = case when v_fee_cycle >= platform_fee_threshold then 'due' else platform_fee_status end,
-      offers_paused = case when v_fee_cycle >= platform_fee_threshold then true else offers_paused end,
+  set total_collected = v_verified_total,
+      fee_cycle_collected = v_verified_total,
       updated_at = now()
   where id = new.shop_id;
 
-  if v_fee_cycle >= coalesce(v_shop.platform_fee_threshold,0) then
-    insert into public.shop_fee_ledger(shop_id, fee_amount, fee_rate, fee_threshold, collection_amount, status)
-    select new.shop_id, v_fee_due, coalesce(v_shop.platform_fee_rate,5),
-           coalesce(v_shop.platform_fee_threshold,0), v_fee_cycle, 'due'
-    where not exists (
-      select 1 from public.shop_fee_ledger
-      where shop_id = new.shop_id and status in ('due','pending')
+  -- A fee is charged only once for the approved shop offer. Further verified
+  -- tickets still update collection totals but never create a second fee.
+  if v_shop.platform_fee_status in ('paid', 'due', 'pending') then
+    return new;
+  end if;
+
+  if v_locked_fee > 0 and v_trigger_amount > 0 and v_verified_total >= v_trigger_amount then
+    update public.shops
+    set platform_fee_due = v_locked_fee,
+        platform_fee_amount = v_locked_fee,
+        platform_fee_status = 'due',
+        offers_paused = true,
+        updated_at = now()
+    where id = new.shop_id;
+
+    insert into public.shop_fee_ledger(
+      shop_id, fee_amount, fee_rate, fee_threshold, collection_amount, status
+    )
+    values (
+      new.shop_id, v_locked_fee, 5, v_trigger_amount, v_verified_total, 'due'
     )
     on conflict do nothing;
-
-    update public.shop_fee_ledger
-    set fee_amount = v_fee_due, collection_amount = v_fee_cycle, updated_at = now()
-    where shop_id = new.shop_id and status = 'due';
   end if;
 
   return new;

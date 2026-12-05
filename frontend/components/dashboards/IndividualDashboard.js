@@ -134,8 +134,6 @@ export default function IndividualDashboard() {
   const totalContributions = contributions.reduce((sum, c) => sum + (c.amount || 0), 0);
   const totalWins = recentWins.length;
   const activeCount = activeEntries.length;
-  const charityAmount = totalContributions * 0.02;
-  const livesImpacted = Math.floor(charityAmount / 100);
 
   const badgeConfig = {
     first_contribution: { name: 'First Step', icon: '🌟', color: 'bg-blue-100 text-blue-700' },
@@ -143,7 +141,6 @@ export default function IndividualDashboard() {
     top_contributor: { name: 'Top Contributor', icon: '👑', color: 'bg-purple-100 text-purple-700' },
     early_bird: { name: 'Early Bird', icon: '🐦', color: 'bg-green-100 text-green-700' },
     loyal_member: { name: 'Loyal Member', icon: '💎', color: 'bg-indigo-100 text-indigo-700' },
-    charity_champion: { name: 'Charity Champion', icon: '💚', color: 'bg-red-100 text-red-700' }
   };
 
   return (
@@ -156,7 +153,7 @@ export default function IndividualDashboard() {
       profile={profile}
     >
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-2xl shadow-md p-4 hover:shadow-lg transition">
           <div className="flex items-center justify-between">
             <div><p className="text-gray-500 text-sm">Total Contributions</p><p className="text-2xl font-bold text-green-600">ETB {totalContributions.toLocaleString()}</p></div>
@@ -175,13 +172,6 @@ export default function IndividualDashboard() {
             <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">🎯</div>
           </div>
         </div>
-        <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl shadow-md p-4 text-white">
-          <div className="flex items-center justify-between">
-            <div><p className="text-sm opacity-90">Charity Impact</p><p className="text-2xl font-bold">💚 {livesImpacted} lives</p></div>
-            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">❤️</div>
-          </div>
-          <p className="text-xs opacity-80 mt-1">2% of your contributions</p>
-        </div>
       </div>
 
       {/* Welcome Explanation Card */}
@@ -192,11 +182,11 @@ export default function IndividualDashboard() {
             <h3 className="font-bold text-blue-800 text-base">About Your Dashboard</h3>
             <p className="text-sm text-blue-700 mt-1">
               As an <strong>Individual Participant</strong>, you can join prize pools and win amazing prizes!
-              Every contribution you make helps charity.
+              Review each listing's rules, payment instructions, and fees before you join.
             </p>
             <div className="grid grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Browse active pools</div>
-              <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Contribute as low as 100 ETB</div>
+              <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Review available contribution amounts</div>
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Track your entries</div>
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Earn badges & points</div>
             </div>
@@ -271,16 +261,9 @@ export default function IndividualDashboard() {
 
       {/* Referral Program */}
       <div className="bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl p-6 text-white mb-8">
-        <div className="flex justify-between items-center flex-wrap gap-4"><div><h3 className="text-xl font-bold">🤝 Referral Program</h3><p className="text-sm opacity-90">Invite friends, earn 5% bonus on their contributions</p></div><button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/register?ref=${user?.id}`); alert('Referral link copied!'); }} className="bg-white text-purple-600 px-4 py-2 rounded-full text-sm font-semibold">Copy Link</button></div>
+        <div className="flex justify-between items-center flex-wrap gap-4"><div><h3 className="text-xl font-bold">🤝 Referral Program</h3><p className="text-sm opacity-90">Invite friends and track eligible referral rewards under current approved terms</p></div><button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/register?ref=${user?.id}`); alert('Referral link copied!'); }} className="bg-white text-purple-600 px-4 py-2 rounded-full text-sm font-semibold">Copy Link</button></div>
       </div>
 
-      {/* Charity Section */}
-      <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-6 text-white">
-        <div className="flex items-center gap-3 mb-3"><span className="text-3xl">💚</span><h3 className="text-xl font-bold">Making a Difference</h3></div>
-        <p className="text-sm opacity-95 mb-3">2% of every contribution supports Ethiopians fighting <strong>kidney disease</strong> and <strong>heart disease</strong>.</p>
-        {charityAmount > 0 && (<div className="bg-white/20 rounded-xl p-3 mb-3"><p className="text-xs opacity-90">Your contribution to health:</p><p className="text-xl font-bold">ETB {charityAmount.toLocaleString()}</p><p className="text-xs opacity-75">Lives touched: {livesImpacted}</p></div>)}
-        <div className="flex items-center gap-2 text-sm border-t border-white/20 pt-3 mt-2"><span>💚</span><span className="text-xs">Every contribution saves a life</span></div>
-      </div>
     </DashboardLayout>
   );
 }

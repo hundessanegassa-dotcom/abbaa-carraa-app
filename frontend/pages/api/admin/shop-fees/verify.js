@@ -1,9 +1,9 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
 async function requireAdmin(admin, userId) {
   const { data: adminRecord, error } = await admin.from('admins')
-    .select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
+    .select('role').eq('user_id', userId).eq('is_active', true).maybeSingle();
   if (error) throw error;
-  return Boolean(adminRecord);
+  return adminRecord?.role === 'super_admin';
 }
 
 export default async function handler(req, res) {
@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
-    if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Platform Admin access required' });
+    if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Super Admin access required' });
     const feeId = String(req.body?.feeId || '');
     const approved = req.body?.approved;
     if (!/^[0-9a-f-]{36}$/i.test(feeId) || typeof approved !== 'boolean') {

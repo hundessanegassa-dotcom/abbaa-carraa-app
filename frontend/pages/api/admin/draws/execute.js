@@ -3,12 +3,12 @@ import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/p
 async function isAdmin(admin, userId) {
   const { data: record, error } = await admin
     .from('admins')
-    .select('user_id')
+    .select('role')
     .eq('user_id', userId)
     .eq('is_active', true)
     .maybeSingle();
   if (error) throw error;
-  return !!record;
+  return record?.role === 'super_admin';
 }
 
 export default async function handler(req, res) {
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
-    if (!(await isAdmin(admin, user.id))) return res.status(403).json({ error: 'Platform Admin access required' });
+    if (!(await isAdmin(admin, user.id))) return res.status(403).json({ error: 'Super Admin access required' });
     if (req.method === 'GET') return res.status(200).json({ isAdmin: true });
 
     const { programType, poolId, cityId, poolType, periodStart } = req.body || {};
