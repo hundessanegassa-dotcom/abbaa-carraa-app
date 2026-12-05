@@ -35,7 +35,7 @@ export default function CitySeat() {
       nameAm: "ዕለታዊ",
       entryFee: 500,
       prize: 1000000,
-      totalSeats: 2400,
+      totalSeats: 2449,
       color: "from-blue-500 to-blue-700",
       icon: "⭐"
     },
@@ -44,7 +44,7 @@ export default function CitySeat() {
       nameAm: "ሳምንታዊ",
       entryFee: 2500,
       prize: 10000000,
-      totalSeats: 4800,
+      totalSeats: 4898,
       color: "from-green-500 to-green-700",
       icon: "🏆"
     },
@@ -53,7 +53,7 @@ export default function CitySeat() {
       nameAm: "ወርሃዊ",
       entryFee: 5000,
       prize: 40000000,
-      totalSeats: 9600,
+      totalSeats: 9796,
       color: "from-orange-500 to-orange-700",
       icon: "👑"
     }
