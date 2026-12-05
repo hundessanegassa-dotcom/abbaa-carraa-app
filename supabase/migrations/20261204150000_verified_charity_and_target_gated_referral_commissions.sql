@@ -262,7 +262,8 @@ begin
 
   if v_agent_id is null or v_agent_user_id is null then return; end if;
 
-  v_charity := round(p_amount * 0.02, 2);
+  v_charity := case when p_program_type in ('regular','city_vip','merkato_vip')
+    then round(p_amount * 0.02, 2) else 0 end;
   v_commission := round((p_amount - v_charity) * 0.10, 2);
   if v_commission <= 0 then return; end if;
 
@@ -434,11 +435,6 @@ for each row execute function public.record_charity_from_verified_participant();
 drop trigger if exists record_merkato_charity_transaction on public.merkato_vip_participants;
 create trigger record_merkato_charity_transaction
 after insert or update of payment_status on public.merkato_vip_participants
-for each row execute function public.record_charity_from_verified_participant();
-
-drop trigger if exists record_shop_charity_transaction on public.shop_tickets;
-create trigger record_shop_charity_transaction
-after insert or update of payment_status on public.shop_tickets
 for each row execute function public.record_charity_from_verified_participant();
 
 commit;
