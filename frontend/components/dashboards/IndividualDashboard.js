@@ -261,7 +261,7 @@ export default function IndividualDashboard() {
 
       {/* Referral Program */}
       <div className="bg-gradient-to-r from-purple-500 to-indigo-500 rounded-2xl p-6 text-white mb-8">
-        <div className="flex justify-between items-center flex-wrap gap-4"><div><h3 className="text-xl font-bold">🤝 Referral Program</h3><p className="text-sm opacity-90">Invite friends, earn 5% bonus on their contributions</p></div><button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/register?ref=${user?.id}`); alert('Referral link copied!'); }} className="bg-white text-purple-600 px-4 py-2 rounded-full text-sm font-semibold">Copy Link</button></div>
+        <div className="flex justify-between items-center flex-wrap gap-4"><div><h3 className="text-xl font-bold">🤝 Referral Program</h3><p className="text-sm opacity-90">Invite friends and track eligible referral rewards under current approved terms</p></div><button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/register?ref=${user?.id}`); alert('Referral link copied!'); }} className="bg-white text-purple-600 px-4 py-2 rounded-full text-sm font-semibold">Copy Link</button></div>
       </div>
 
     </DashboardLayout>
