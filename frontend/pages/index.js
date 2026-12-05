@@ -607,7 +607,7 @@ export default function Home() {
                 <span className="text-2xl md:text-3xl mb-0.5 md:mb-1">🏊</span>
                 <span className="text-[9px] md:text-xs font-bold text-gray-700 text-center leading-tight">{t('Regular Pools', 'Regular Pools')}</span>
               </Link>
-              <Link href="/merkato-seat?type=daily" className="flex flex-col items-center bg-white rounded-xl md:rounded-2xl shadow-sm p-2.5 md:p-4 border-2 border-green-500 hover:shadow-md transition">
+              <Link href="/merkato-seat" className="flex flex-col items-center bg-white rounded-xl md:rounded-2xl shadow-sm p-2.5 md:p-4 border-2 border-green-500 hover:shadow-md transition">
                 <span className="text-2xl md:text-3xl mb-0.5 md:mb-1">🏪</span>
                 <span className="text-[9px] md:text-xs font-bold text-gray-700 text-center leading-tight">{t('Merkato VIP', 'Merkato VIP')}</span>
               </Link>
