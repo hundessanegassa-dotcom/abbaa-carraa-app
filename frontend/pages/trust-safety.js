@@ -36,7 +36,7 @@ export default function TrustSafety() {
                 <p>The currently approved payment methods are Telebirr and bank transfer. For bank transfers, the participant submits a payment screenshot for administrator verification. A submitted screenshot is not itself confirmation that payment has been verified. Participants should retain their ticket and payment records.</p>
                 <p>Other payment methods must not be displayed as accepted unless the platform has formally enabled and tested them.</p>
               </Section>
-              <Section title="4. Winner selection and prize fulfillment">
+              <Section id="cash-equivalent" title="4. Winner selection and prize fulfillment">
                 <p>Each pool or shop listing must disclose its winner-selection method and scheduled draw. Draws must be performed through the authorized workflow, with the result and relevant audit record retained. Public results may identify the winning ticket or seat and fulfillment status, but must not expose private participant or payment information.</p>
                 <p>Where a cash equivalent is offered, its amount and fulfillment date must be displayed before payment. The operator responsible for the prize must meet the published obligation.</p>
               </Section>
