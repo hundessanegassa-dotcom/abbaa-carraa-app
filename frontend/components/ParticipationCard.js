@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 export default function ParticipationCard({ contribution, pool, user, selectedSeats = [], onClose }) {
   const cardRef = useRef(null);
   const [downloading, setDownloading] = useState(false);
-  const [language, setLanguage] = useState('en');
+  const [language] = useState('en');
 
   const translations = {
     en: {
@@ -156,29 +156,6 @@ export default function ParticipationCard({ contribution, pool, user, selectedSe
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn">
       <div className="max-w-md w-full bg-white rounded-3xl overflow-hidden shadow-2xl transform transition-all duration-300 scale-100 animate-slideUp">
-        
-        {/* Language Selector */}
-        <div className="flex justify-end gap-1 p-2 bg-gray-50 border-b">
-          <button
-            onClick={() => setLanguage('en')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${language === 'en' ? 'bg-green-600 text-white' : 'text-gray-500 hover:bg-gray-200'}`}
-          >
-            🇬🇧 English
-          </button>
-          <button
-            onClick={() => setLanguage('am')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${language === 'am' ? 'bg-green-600 text-white' : 'text-gray-500 hover:bg-gray-200'}`}
-          >
-            🇪🇹 አማርኛ
-          </button>
-          <button
-            onClick={() => setLanguage('om')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${language === 'om' ? 'bg-green-600 text-white' : 'text-gray-500 hover:bg-gray-200'}`}
-          >
-            🇪🇹 Oromoo
-          </button>
-        </div>
-
         {/* Header with Gradient */}
         <div className={`bg-gradient-to-r ${gradient} text-white p-6 text-center relative overflow-hidden`}>
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mt-16 -mr-16"></div>
