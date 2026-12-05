@@ -16,6 +16,18 @@ alter table public.shops
   add column if not exists approved_at timestamptz,
   add column if not exists rejection_reason text;
 
+alter table public.shops
+  drop constraint if exists shops_status_check;
+alter table public.shops
+  add constraint shops_status_check
+  check (status = any (array['active','inactive','suspended','pending_approval','rejected']::text[]));
+
+alter table public.shops
+  drop constraint if exists shops_platform_fee_status_check;
+alter table public.shops
+  add constraint shops_platform_fee_status_check
+  check (platform_fee_status = any (array['not_due','due','pending','paid','rejected']::text[]));
+
 create table if not exists public.shop_approval_events (
   id uuid primary key default gen_random_uuid(),
   shop_id uuid not null references public.shops(id) on delete restrict,
