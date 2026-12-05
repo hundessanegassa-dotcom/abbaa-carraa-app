@@ -24,12 +24,12 @@ export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, s
           userType = profile?.user_type || 'individual';
         }
 
-        const now = new Date().toISOString();
+        // Fetch active records first; evaluate expiry in JavaScript to avoid
+        // timestamp/filter parsing differences between browser and PostgREST.
         const { data, error } = await supabase
           .from('announcements')
           .select('id, title, message, type, link_url, link_text, target_audience, is_active, expires_at, created_at')
           .eq('is_active', true)
-          .or(`expires_at.is.null,expires_at.gt.${now}`)
           .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -41,7 +41,12 @@ export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, s
           organization: ['all', 'organization', 'organizations']
         };
         const allowed = audienceAliases[userType] || ['all', userType];
-        const visible = (data || []).filter(item => !item.target_audience || allowed.includes(item.target_audience));
+        const nowMs = Date.now();
+        const visible = (data || []).filter(item => {
+          const notExpired = !item.expires_at || new Date(item.expires_at).getTime() > nowMs;
+          const audienceMatches = !item.target_audience || allowed.includes(String(item.target_audience).toLowerCase());
+          return item.is_active === true && notExpired && audienceMatches;
+        });
         if (active) {
           setAnnouncements(visible);
           setCurrentIndex(0);
