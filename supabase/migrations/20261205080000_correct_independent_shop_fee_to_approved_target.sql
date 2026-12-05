@@ -33,6 +33,53 @@ alter table public.shop_approval_events enable row level security;
 revoke all on public.shop_approval_events from public, anon, authenticated;
 grant select, insert on public.shop_approval_events to service_role;
 
+alter table public.legal_acceptances
+  add column if not exists shop_id uuid references public.shops(id) on delete set null;
+
+create index if not exists legal_acceptances_shop_rules_lookup_idx
+  on public.legal_acceptances(user_id, shop_id, agreement_type, version)
+  where accepted is true;
+
+-- Participants must accept the current rules before a seat can be reserved
+-- or a payment screenshot can be submitted. This is enforced in the database,
+-- not only by a browser checkbox.
+create or replace function public.enforce_independent_shop_rules_acceptance()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+begin
+  if new.status in ('reserved','pending_payment') and not exists (
+    select 1 from public.legal_acceptances la
+    where la.user_id = new.user_id
+      and la.shop_id = new.shop_id
+      and la.agreement_type = 'independent_shop_rules'
+      and la.version = '2026-12-05-v1'
+      and la.accepted is true
+  ) then
+    raise exception 'Read and accept the current Independent Shop Rules before reserving seats or submitting payment';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function public.enforce_independent_shop_rules_acceptance() from public, anon, authenticated;
+
+drop trigger if exists shop_tickets_rules_acceptance_insert on public.shop_tickets;
+create trigger shop_tickets_rules_acceptance_insert
+before insert on public.shop_tickets
+for each row
+when (new.status in ('reserved','pending_payment'))
+execute function public.enforce_independent_shop_rules_acceptance();
+
+drop trigger if exists shop_tickets_rules_acceptance_update on public.shop_tickets;
+create trigger shop_tickets_rules_acceptance_update
+before update of status on public.shop_tickets
+for each row
+when (new.status in ('reserved','pending_payment'))
+execute function public.enforce_independent_shop_rules_acceptance();
+
 create or replace function public.create_shop_with_agreement(
   p_user_id uuid,
   p_shop_name text,
