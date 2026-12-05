@@ -580,7 +580,7 @@ export default function CreatorApplication() {
                   The Super Admin sets the total commission for each approved program. Commission is added on top of the advertised winner prize, not deducted from it. The final rate and any creator/platform split will be shown in the approved pool terms before participants pay.
                 </p>
                 <p className="mt-2 text-sm text-blue-800">
-                  No charity deduction or separate platform tax is calculated in this application estimate.
+                  This estimate follows the Super Admin-approved commission terms. Any other applicable charges must be disclosed separately before payment.
                 </p>
               </div>
 
