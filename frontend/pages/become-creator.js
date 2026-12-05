@@ -296,9 +296,6 @@ export default function BecomeCreator() {
         <footer className="bg-gray-900 text-gray-400 py-8">
           <div className="container mx-auto px-4 text-center text-sm">
             <p>© 2026 Abbaa Carraa. {t('ሁሉም መብቶች የተጠበቁ ናቸው', 'All rights reserved.')}</p>
-            <p className="mt-1">
-              {t('💚 2% ለበጎ አድራጎት', '💚 2% Charity contribution')}
-            </p>
           </div>
         </footer>
       </>
