@@ -52,7 +52,7 @@ export default function AdminAnnouncements() {
         .eq('is_active', true)
         .maybeSingle();
 
-      if (profile?.role !== 'admin' && !adminRecord) {
+      if (!adminRecord) {
         toast.error('Admin access required');
         router.push('/dashboard');
         return;
