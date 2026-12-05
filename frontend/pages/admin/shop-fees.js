@@ -105,8 +105,8 @@ export default function AdminShopFees() {
           <section className="mt-6 rounded-2xl border bg-white p-6">
             <h2 className="text-lg font-bold">Platform fee rule</h2>
             <p className="mt-3 text-slate-700">
-              Independent shops pay <strong>5% of accumulated verified collections</strong> once collections reach
-              <strong> ETB 100,000</strong>. Customer-facing commission is optional and separate.
+              Independent shops pay a one-time <strong>5% fee on the collection target approved by the Super Admin</strong>.
+              The full fee becomes payable when verified collections reach that locked fee amount. Customer-facing commission is separate.
             </p>
             <p className="mt-2 text-sm text-slate-600">
               When the fee becomes due, new seat sales pause until the shop submits a bank-transfer or Telebirr screenshot and an admin verifies it.
