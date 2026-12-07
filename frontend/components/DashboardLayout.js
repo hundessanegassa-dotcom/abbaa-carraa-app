@@ -54,8 +54,9 @@ export default function DashboardLayout({
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/');
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    router.replace('/login');
   };
 
   const toggle3D = () => {
@@ -126,7 +127,7 @@ export default function DashboardLayout({
                       <span>🤝</span> Agent
                     </Link>
                   )}
-                  <Link href="/workspace" className="text-sm text-green-300 hover:text-white transition hidden sm:inline">Switch workspace</Link>
+                  <Link href="/workspace?choose=1" className="text-sm text-green-300 hover:text-white transition inline-flex">Switch workspace</Link>
                   <Link href="/winner/fulfillment" className="text-sm text-green-300 hover:text-white transition hidden sm:inline">Prize fulfillment</Link>
                   <Link href="/profile" className="text-sm text-gray-300 hover:text-white transition flex items-center gap-2">
                     <div className="w-7 h-7 rounded-full bg-gradient-to-r from-green-500 to-teal-500 flex items-center justify-center text-white text-xs font-bold">
@@ -164,10 +165,11 @@ export default function DashboardLayout({
             </div>
             
             {/* Quick Action Buttons */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {user && (
                 <>
-                  <Link href="/referrals" className="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-1">
+                  <Link href="/workspace?choose=1" className="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center gap-1">⇄ Switch workspace</Link>
+                  <Link href="/referrals" className="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg text-xs sm:text-sm transition flex items-center gap-1">
                     🤝 Invite
                   </Link>
                   <Link href="/activity" className="bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg text-sm transition hidden sm:flex items-center gap-1">
@@ -187,21 +189,22 @@ export default function DashboardLayout({
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-b shadow-lg p-4 space-y-2">
+        <div className="md:hidden relative z-[60] bg-white border-b shadow-lg p-4 space-y-2 max-h-[70vh] overflow-y-auto">
           <div className="pb-2 border-b border-gray-200 mb-2">
             <p className="text-sm text-gray-600">Welcome, <span className="font-semibold">{userName}</span></p>
           </div>
-          <Link href="/dashboard" className="block py-2 text-gray-700 hover:text-green-600 transition">📊 Dashboard</Link>
-          <Link href="/listings" className="block py-2 text-gray-700 hover:text-green-600 transition">🎁 Browse Prizes</Link>
-          <Link href="/profile" className="block py-2 text-gray-700 hover:text-green-600 transition">👤 Profile</Link>
-          <Link href="/merkato-seat" className="block py-2 text-gray-700 hover:text-yellow-600 transition">🏪 Merkato VIP</Link>
-          <Link href="/cities/addis-ababa" className="block py-2 text-gray-700 hover:text-blue-600 transition">🏙️ City VIP</Link>
-          <Link href="/notifications" className="block py-2 text-gray-700 hover:text-purple-600 transition">🔔 Notifications</Link>
-          <Link href="/settings" className="block py-2 text-gray-700 hover:text-gray-900 transition">⚙️ Settings</Link>
+          <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-green-600 transition">📊 Dashboard</Link>
+          <Link href="/listings" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-green-600 transition">🎁 Browse Prizes</Link>
+          <Link href="/profile" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-green-600 transition">👤 Profile</Link>
+          <Link href="/merkato-seat" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-yellow-600 transition">🏪 Merkato VIP</Link>
+          <Link href="/cities" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-blue-600 transition">🏙️ City VIP</Link>
+          <Link href="/notifications" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-purple-600 transition">🔔 Notifications</Link>
+          <Link href="/settings" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-gray-900 transition">⚙️ Settings</Link>
+          <Link href="/workspace?choose=1" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-emerald-700 hover:text-emerald-800 transition">⇄ Switch workspace</Link>
           {isAgent && (
-            <Link href="/agent/dashboard" className="block py-2 text-yellow-600 hover:text-yellow-700 transition">🤝 Agent Dashboard</Link>
+            <Link href="/agent/dashboard" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-yellow-600 hover:text-yellow-700 transition">🤝 Agent Dashboard</Link>
           )}
-          <button onClick={handleLogout} className="block w-full text-left py-2 text-red-600 hover:text-red-700 transition">🚪 Logout</button>
+          <button onClick={async () => { setMobileMenuOpen(false); await handleLogout(); }} className="block w-full text-left py-2 text-red-600 hover:text-red-700 transition">🚪 Logout</button>
         </div>
       )}
 
