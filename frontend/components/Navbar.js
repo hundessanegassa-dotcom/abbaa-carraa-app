@@ -19,6 +19,7 @@ export default function Navbar() {
   const [userRole, setUserRole] = useState(null);
   const [userType, setUserType] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hasAgentApplication, setHasAgentApplication] = useState(false);
   const [hasVendorApplication, setHasVendorApplication] = useState(false);
@@ -356,8 +357,8 @@ export default function Navbar() {
               )}
               
               {user ? (
-                <div className="relative group">
-                  <button className="flex items-center gap-1 sm:gap-2 bg-gray-100 px-2 sm:px-3 py-1.5 sm:py-2 rounded-full hover:bg-gray-200 transition">
+                <div className="relative">
+                  <button type="button" aria-expanded={userMenuOpen} onClick={() => setUserMenuOpen(open => !open)} className="flex items-center gap-1 sm:gap-2 bg-gray-100 px-2 sm:px-3 py-1.5 sm:py-2 rounded-full hover:bg-gray-200 transition">
                     <div className="w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-green-500 to-teal-500 rounded-full flex items-center justify-center text-white text-xs sm:text-sm font-bold">
                       {user.email?.[0]?.toUpperCase() || 'U'}
                     </div>
@@ -369,7 +370,7 @@ export default function Navbar() {
                     </svg>
                   </button>
                   
-                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                  <div onClick={() => setUserMenuOpen(false)} className={"absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border transition-all duration-200 z-[70] " + (userMenuOpen ? "opacity-100 visible pointer-events-auto" : "opacity-0 invisible pointer-events-none")}>
                     <div className="p-2">
                       <div className="px-3 py-2 border-b mb-1">
                         <p className="text-sm font-semibold text-gray-800 capitalize">
@@ -396,6 +397,9 @@ export default function Navbar() {
                       
                       <Link href={getDashboardLink()} className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-green-50 rounded-lg transition">
                         <span>📊</span> Dashboard
+                      </Link>
+                      <Link href="/workspace?choose=1" className="flex items-center gap-2 px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50 rounded-lg transition">
+                        <span>⇄</span> Switch workspace
                       </Link>
                       
                       {/* Creator Shop Link */}
@@ -472,7 +476,7 @@ export default function Navbar() {
 
           {/* Mobile Navigation Menu */}
           {mobileMenuOpen && (
-            <div className="md:hidden pb-3 space-y-1 animate-fadeIn">
+            <div className="md:hidden relative z-[60] pb-3 space-y-1 animate-fadeIn max-h-[75vh] overflow-y-auto">
               <Link href="/" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🏠 Home </Link>
               <Link href="/listings" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🎁 Browse Prizes </Link>
               
@@ -519,7 +523,9 @@ export default function Navbar() {
                   ))}
                   
                   <Link href="/profile" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 👤 Profile </Link>
+                  <Link href="/notifications" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🔔 Notifications </Link>
                   <Link href="/settings" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> ⚙️ Settings </Link>
+                  <Link href="/workspace?choose=1" className="block py-2 px-3 text-sm text-emerald-700 hover:bg-emerald-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> ⇄ Switch workspace </Link>
                   
                   <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="block w-full text-left py-2 px-3 text-sm text-red-600 hover:bg-red-50 rounded-lg mt-1">
                     🚪 Logout
