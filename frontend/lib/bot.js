@@ -240,27 +240,19 @@ const TRANSLATIONS = {
 const userSessions = {};
 
 async function getUserLanguage(userId) {
-  if (!supabase || !isSupabaseConfigured()) return 'en';
-  
-  try {
-    const { data } = await supabase
-      .from('profiles')
-      .select('language')
-      .eq('telegram_id', userId)
-      .single();
-    return data?.language || 'en';
-  } catch {
-    return 'en';
-  }
+  // The Telegram experience is English-only. Ignore legacy profile language
+  // values so existing accounts cannot re-enable translated menus or replies.
+  return 'en';
 }
 
 async function updateUserLanguage(userId, lang) {
+  // Keep legacy callback compatibility while enforcing English for all users.
   if (!supabase || !isSupabaseConfigured()) return false;
   
   try {
     await supabase
       .from('profiles')
-      .update({ language: lang })
+      .update({ language: 'en' })
       .eq('telegram_id', userId);
     return true;
   } catch {
