@@ -12,16 +12,16 @@ const Section = ({ title, children }) => (
 export default function Terms() {
   return (
     <>
-      <Head><title>Terms & Conditions | Abbaa Carraa Ethiopia</title><meta name="description" content="Draft terms for Abbaa Carraa Ethiopia programs and independent shops." /></Head>
+      <Head><title>Terms & Conditions | Abbaa Carraa Ethiopia</title><meta name="description" content="Terms and conditions for Abbaa Carraa Ethiopia programs and independent shops." /></Head>
       <main className="min-h-screen bg-slate-50 py-10">
         <div className="mx-auto max-w-4xl px-4">
           <div className="mb-4"><BackButton /></div>
           <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-10">
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Platform terms</p>
             <h1 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">Terms & Conditions</h1>
-            <p className="mt-2 text-sm text-slate-500">Draft for legal and operational review · Proposed version 2.0</p>
+            <p className="mt-2 text-sm text-slate-500">Final platform terms · Version 2.0</p>
             <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-              <strong>Not yet approved for production.</strong> These draft terms must be reconciled with the live application, reviewed by qualified Ethiopian legal counsel, and approved by the Super Admin before publication.
+              <strong>Published platform terms.</strong> These terms apply together with the program-specific rules and payment details shown before a participant joins. Nothing in these terms limits a right or protection that cannot lawfully be limited under applicable Ethiopian law.
             </div>
             <div className="mt-8 space-y-8">
               <Section title="1. Scope and acceptance">
@@ -60,8 +60,8 @@ export default function Terms() {
               <Section title="9. Changes to these terms">
                 <p>Material changes should normally be announced at least seven days before taking effect. Urgent security, fraud-prevention, or legally required changes may take effect sooner with a documented reason. Where renewed acceptance is required, the platform must record the version accepted and the acceptance time.</p>
               </Section>
-              <Section title="10. Support and legal review">
-                <p>For assistance, visit <Link className="font-semibold text-emerald-700 underline" href="/contact">Contact Support</Link>. These draft terms are not legal advice and must be reviewed by qualified Ethiopian counsel before publication or reliance.</p>
+              <Section title="10. Support and applicable law">
+                <p>For assistance, visit <Link className="font-semibold text-emerald-700 underline" href="/contact">Contact Support</Link>. These are the platform operator’s published terms and remain subject to applicable Ethiopian law and any mandatory statutory rights.</p>
               </Section>
             </div>
           </article>
