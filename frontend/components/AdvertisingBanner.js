@@ -51,14 +51,15 @@ export default function AdvertisingBanner() {
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
         <div className="grid min-h-[250px] md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <div className="relative min-h-[220px] overflow-hidden bg-slate-100 md:min-h-[300px]">
-            <img
-              src={slide.image}
-              alt={slide.promo + ' illustration'}
-              loading={currentIndex === 0 ? 'eager' : 'lazy'}
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover"
-              width="960"
-              height="720"
+            <div
+              role="img"
+              aria-label={slide.promo + ' photographic advertisement'}
+              className="absolute inset-0 h-full w-full bg-no-repeat"
+              style={{
+                backgroundImage: "url('/images/ads/prizehub-10-ads.webp')",
+                backgroundSize: '500% 200%',
+                backgroundPosition: `${(currentIndex % 5) * 25}% ${Math.floor(currentIndex / 5) * 100}%`
+              }}
             />
             <span className="absolute bottom-4 left-4 rounded-full border border-white/70 bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">{slide.promo}</span>
           </div>
