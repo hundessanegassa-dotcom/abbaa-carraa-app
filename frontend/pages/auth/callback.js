@@ -195,11 +195,15 @@ export default function AuthCallback() {
       
       const postAgreementRedirect = sessionStorage.getItem('postAgreementRedirect');
       sessionStorage.removeItem('postAgreementRedirect');
+      const preferredUrl = pendingRole === 'individual' ? await getPreferredWorkspaceUrl(session) : null;
+      const safePostAgreementRedirect = postAgreementRedirect && postAgreementRedirect.startsWith('/') && !postAgreementRedirect.startsWith('//');
+      const adminShouldWin = preferredUrl === '/admin/dashboard' && !isPoolOrVipRedirect(postAgreementRedirect);
       clearStoredData();
-      if (postAgreementRedirect && postAgreementRedirect.startsWith('/') && !postAgreementRedirect.startsWith('//')) {
+      if (adminShouldWin) {
+        router.replace('/admin/dashboard');
+      } else if (safePostAgreementRedirect) {
         router.replace(postAgreementRedirect);
       } else if (pendingRole === 'individual') {
-        const preferredUrl = await getPreferredWorkspaceUrl(session);
         router.replace(preferredUrl || '/workspace');
       } else {
         router.replace(`/become-${pendingRole}`);
@@ -300,13 +304,19 @@ export default function AuthCallback() {
         }
 
         if (existingProfile?.agreement_accepted === true) {
+          const preferredUrl = await getPreferredWorkspaceUrl(session);
+          const adminShouldWin = preferredUrl === '/admin/dashboard' && !isPoolVip;
+          if (adminShouldWin) {
+            clearStoredData();
+            window.location.replace('/admin/dashboard');
+            return;
+          }
           if (redirectUrl) {
             clearStoredData();
             window.location.replace(redirectUrl);
             return;
           }
           clearStoredData();
-          const preferredUrl = await getPreferredWorkspaceUrl(session);
           window.location.replace(preferredUrl || '/workspace');
           return;
         }
