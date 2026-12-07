@@ -39,7 +39,7 @@ create policy admin_logs_admin_all on public.admin_logs for all to authenticated
 
 create policy agent_applications_owner_select on public.agent_applications for select to authenticated using (user_id = auth.uid());
 
-create policy agent_applications_owner_insert on public.agent_applications for insert to authenticated with check (user_id = auth.uid());
+create policy agent_applications_owner_insert on public.agent_applications for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and reviewed_by is null and reviewed_at is null and rejection_reason is null);
 
 create policy agent_applications_admin_all on public.agent_applications for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -49,7 +49,7 @@ create policy bank_accounts_admin_all on public.bank_accounts for all to authent
 
 create policy bank_transfers_owner_select on public.bank_transfers for select to authenticated using (user_id = auth.uid());
 
-create policy bank_transfers_owner_insert on public.bank_transfers for insert to authenticated with check (user_id = auth.uid());
+create policy bank_transfers_owner_insert on public.bank_transfers for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') in ('pending', 'pending_verification') and verified_at is null and verified_by is null and ticket_number is null);
 
 create policy bank_transfers_admin_all on public.bank_transfers for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -85,7 +85,7 @@ create policy city_vip_commission_snapshots_deny_client_access on public.city_vi
 
 create policy commission_requests_owner_select on public.commission_requests for select to authenticated using (user_id = auth.uid() or exists (select 1 from public.agents a where a.id = commission_requests.agent_id and a.user_id = auth.uid()));
 
-create policy commission_requests_owner_insert on public.commission_requests for insert to authenticated with check (user_id = auth.uid() and (agent_id is null or exists (select 1 from public.agents a where a.id = commission_requests.agent_id and a.user_id = auth.uid())));
+create policy commission_requests_owner_insert on public.commission_requests for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and processed_at is null and (agent_id is null or exists (select 1 from public.agents a where a.id = commission_requests.agent_id and a.user_id = auth.uid())));
 
 create policy commission_requests_admin_all on public.commission_requests for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -119,7 +119,7 @@ create policy influencer_performance_deny_client_access on public.influencer_per
 
 create policy legal_acceptances_owner_select on public.legal_acceptances for select to authenticated using (user_id = auth.uid());
 
-create policy legal_acceptances_owner_insert on public.legal_acceptances for insert to authenticated with check (user_id = auth.uid());
+
 
 create policy legal_acceptances_admin_all on public.legal_acceptances for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -147,7 +147,7 @@ create policy orders_admin_all on public.orders for all to authenticated using (
 
 create policy organization_applications_owner_select on public.organization_applications for select to authenticated using (user_id = auth.uid());
 
-create policy organization_applications_owner_insert on public.organization_applications for insert to authenticated with check (user_id = auth.uid());
+create policy organization_applications_owner_insert on public.organization_applications for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and reviewed_by is null and reviewed_at is null and rejection_reason is null);
 
 create policy organization_applications_admin_all on public.organization_applications for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -157,7 +157,7 @@ create policy organization_members_admin_all on public.organization_members for 
 
 create policy payout_requests_owner_select on public.payout_requests for select to authenticated using (user_id = auth.uid());
 
-create policy payout_requests_owner_insert on public.payout_requests for insert to authenticated with check (user_id = auth.uid());
+create policy payout_requests_owner_insert on public.payout_requests for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and processed_at is null);
 
 create policy payout_requests_admin_all on public.payout_requests for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -173,13 +173,13 @@ create policy pool_activity_logs_admin_all on public.pool_activity_logs for all 
 
 create policy pool_approval_queue_creator_read on public.pool_approval_queue for select to authenticated using (exists (select 1 from public.pool_creators pc where pc.id = pool_approval_queue.creator_id and pc.user_id = auth.uid()));
 
-create policy pool_approval_queue_creator_insert on public.pool_approval_queue for insert to authenticated with check (exists (select 1 from public.pool_creators pc where pc.id = pool_approval_queue.creator_id and pc.user_id = auth.uid()));
+create policy pool_approval_queue_creator_insert on public.pool_approval_queue for insert to authenticated with check (coalesce(status, 'pending') = 'pending' and reviewed_at is null and reviewed_by is null and exists (select 1 from public.pool_creators pc where pc.id = pool_approval_queue.creator_id and pc.user_id = auth.uid()));
 
 create policy pool_approval_queue_admin_all on public.pool_approval_queue for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
 create policy pool_creators_owner_read on public.pool_creators for select to authenticated using (user_id = auth.uid());
 
-create policy pool_creators_owner_insert on public.pool_creators for insert to authenticated with check (user_id = auth.uid());
+create policy pool_creators_owner_insert on public.pool_creators for insert to authenticated with check (user_id = auth.uid() and coalesce(verification_status, 'pending') in ('pending', 'unverified') and verified_at is null and payment_details_verified is not true and coalesce(total_collected,0) = 0 and coalesce(total_earnings,0) = 0 and coalesce(total_platform_fee_paid,0) = 0);
 
 create policy pool_creators_admin_all on public.pool_creators for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -229,9 +229,9 @@ create policy system_logs_admin_all on public.system_logs for all to authenticat
 
 create policy tax_entities_owner_select on public.tax_entities for select to authenticated using (user_id = auth.uid());
 
-create policy tax_entities_owner_insert on public.tax_entities for insert to authenticated with check (user_id = auth.uid());
+create policy tax_entities_owner_insert on public.tax_entities for insert to authenticated with check (user_id = auth.uid() and coalesce(verified,false) is false);
 
-create policy tax_entities_owner_update on public.tax_entities for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 
 create policy tax_entities_admin_all on public.tax_entities for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -261,7 +261,7 @@ create policy user_settings_admin_all on public.user_settings for all to authent
 
 create policy vendor_applications_owner_select on public.vendor_applications for select to authenticated using (user_id = auth.uid());
 
-create policy vendor_applications_owner_insert on public.vendor_applications for insert to authenticated with check (user_id = auth.uid());
+create policy vendor_applications_owner_insert on public.vendor_applications for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and reviewed_by is null and reviewed_at is null and rejection_reason is null);
 
 create policy vendor_applications_admin_all on public.vendor_applications for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -269,7 +269,7 @@ create policy withdrawal_allocations_admin_all on public.withdrawal_allocations 
 
 create policy withdrawal_requests_owner_select on public.withdrawal_requests for select to authenticated using (user_id = auth.uid());
 
-create policy withdrawal_requests_owner_insert on public.withdrawal_requests for insert to authenticated with check (user_id = auth.uid());
+create policy withdrawal_requests_owner_insert on public.withdrawal_requests for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and processed_at is null and processed_by is null);
 
 create policy withdrawal_requests_admin_all on public.withdrawal_requests for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
