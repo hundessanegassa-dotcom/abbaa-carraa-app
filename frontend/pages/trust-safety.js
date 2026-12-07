@@ -21,7 +21,7 @@ export default function TrustSafety() {
             <h1 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">Trust & Safety</h1>
             <p className="mt-3 text-slate-600">How Abbaa Carraa explains program operators, payment verification, winner selection, participant records, and complaints.</p>
             <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-              <strong>Publication review required.</strong> This policy draft must be checked against the live platform and reviewed by qualified Ethiopian legal counsel before it is approved for production.
+              <strong>Final Trust & Safety policy · Version 2.0.</strong> This page describes the platform's operating controls and participant protections. It applies together with the published Terms & Conditions and does not limit mandatory rights under applicable Ethiopian law.
             </div>
             <div className="mt-8 space-y-8">
               <Section title="1. Four programs, clear operator identity">
