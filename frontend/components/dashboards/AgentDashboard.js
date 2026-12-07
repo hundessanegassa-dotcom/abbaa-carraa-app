@@ -54,17 +54,9 @@ export default function AgentDashboard() {
         .maybeSingle();
       setAgentData(agent);
       if (agent?.approved_commission_rate != null && agent?.is_approved === true && agent?.status === 'active') {
-        const agreementVersion = `agent-commission-v1-rate-${Number(agent.approved_commission_rate).toFixed(3)}`;
-        const { data: acceptedAgreement, error: agreementError } = await supabase
-          .from('legal_acceptances')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('agreement_type', 'agent_commission')
-          .eq('version', agreementVersion)
-          .eq('accepted', true)
-          .limit(1);
+        const { data: agreementStatus, error: agreementError } = await supabase.rpc('get_agent_commission_agreement_status');
         if (agreementError) throw agreementError;
-        setCommissionAgreementAccepted(Boolean(acceptedAgreement?.length));
+        setCommissionAgreementAccepted(agreementStatus?.has_approved_rate === true && agreementStatus?.accepted === true);
       } else {
         setCommissionAgreementAccepted(false);
       }
@@ -128,6 +120,7 @@ export default function AgentDashboard() {
       console.error('Error loading agent data:', error); 
       toast.error('Failed to load dashboard data');
     } finally { 
+      setCheckingCommissionAgreement(false);
       setLoading(false); 
     }
   }
