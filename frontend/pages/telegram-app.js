@@ -435,7 +435,7 @@ export default function TelegramApp() {
                 <Link key={city.id} href={`/cities/${city.id}`}>
                   <div className={`bg-white rounded-xl p-3 shadow-sm border hover:shadow-md transition ${city.isCustom ? 'border-green-500 ring-1 ring-green-500' : 'border-gray-100'}`}>
                     <div className="text-3xl mb-0.5">{city.icon}</div>
-                    <h3 className="font-bold text-gray-800 text-sm">{city.name}</h3>
+                    <h3 className="font-bold text-gray-800 text-sm">{city.nameEn || city.name}</h3>
                     <p className="text-xs text-gray-500">{city.nameEn}</p>
                     <p className="text-xs text-green-600 mt-1">🏆 {city.prize}</p>
                     {city.isCustom && (
