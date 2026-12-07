@@ -270,14 +270,14 @@ export default function AgentDashboard() {
               <div className="divide-y">
                 {recentPools.map(pool => {
                   const progress = (pool.current_amount / pool.target_amount) * 100;
-                  const potentialCommission = pool.target_amount * 0.10;
+                  const approvedRate = Number(agentData?.approved_commission_rate || 0);
                   return (
                     <div key={pool.id} className="p-3 hover:bg-gray-50 transition">
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
                           <h3 className="font-bold text-gray-800 text-sm">{pool.prize_name}</h3>
                           <p className="text-xs text-gray-500">Target: ETB {pool.target_amount?.toLocaleString()}</p>
-                          <p className="text-xs text-green-600">Potential: ETB {potentialCommission.toLocaleString()}</p>
+                          <p className="text-xs text-green-600">Approved referral rate: {approvedRate.toFixed(2)}% on eligible verified attributed contributions</p>
                         </div>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] ${
                           pool.status === 'active' ? 'bg-green-100 text-green-800' : 
