@@ -23,8 +23,8 @@ export default function Login() {
   useEffect(() => {
     const sessionToken = sessionStorage.getItem('telegram_session_token');
     if (sessionToken) {
-      const redirectPath = redirect || '/workspace';
-      router.push(redirectPath);
+      const requestedPath = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/' && redirect !== '/home' ? redirect : null;
+      router.replace(requestedPath || '/workspace');
       return;
     }
     
