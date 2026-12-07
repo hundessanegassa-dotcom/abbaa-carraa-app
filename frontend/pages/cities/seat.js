@@ -235,7 +235,7 @@ export default function CitySeat() {
       }
       setParticipantData(result.participant);
       setShowPayment(false);
-      toast.success('Payment proof saved. Redirecting you to your dashboard...', { id: loadingToast });
+      toast.dismiss(loadingToast);
       await router.replace('/dashboard?paymentSubmitted=1');
       
     } catch (error) {
