@@ -227,8 +227,11 @@ export default function AuthCallback() {
     const handleCallback = async () => {
       try {
         const callbackUrl = new URL(window.location.href);
+        const callbackHash = new URLSearchParams(callbackUrl.hash.replace(/^#/, ''));
         const providerError = callbackUrl.searchParams.get('error_description')
-          || callbackUrl.searchParams.get('error');
+          || callbackUrl.searchParams.get('error')
+          || callbackHash.get('error_description')
+          || callbackHash.get('error');
         if (providerError) {
           throw new Error(providerError);
         }
