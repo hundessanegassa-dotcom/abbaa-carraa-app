@@ -91,5 +91,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.insert_agent_commission_for_verified_participant(uuid, uuid, numeric, text, text, uuid, uuid) from public, anon;
-grant execute on function public.insert_agent_commission_for_verified_participant(uuid, uuid, numeric, text, text, uuid, uuid) to authenticated, service_role;
+revoke all on function public.insert_agent_commission_for_verified_participant(uuid, uuid, numeric, text, text, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.insert_agent_commission_for_verified_participant(uuid, uuid, numeric, text, text, uuid, uuid) to service_role;
