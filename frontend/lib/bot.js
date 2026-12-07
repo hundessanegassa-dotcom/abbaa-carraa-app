@@ -697,21 +697,19 @@ export async function handleBotMessages() {
     }
     
     userSessions[userId] = { 
-      step: 'language',
-      data: {} 
+      step: 'ask_phone',
+      language: 'en',
+      data: { fullName: user.first_name + (user.last_name ? ' ' + user.last_name : '') }
     };
     
-    // Send welcome with Open Your Own Shop
+    // English-only Telegram onboarding; proceed directly to phone verification.
     await ctx.reply(TRANSLATIONS.en.welcome, { parse_mode: 'Markdown' });
-    
-    await ctx.reply(TRANSLATIONS.en.language_select, {
+    await ctx.reply(TRANSLATIONS.en.ask_phone, {
       parse_mode: 'Markdown',
       reply_markup: {
-        inline_keyboard: [
-          [{ text: '🇬🇧 English', callback_data: 'lang_en' }],
-          [{ text: '🇪🇹 አማርኛ', callback_data: 'lang_am' }],
-          [{ text: '🌍 Afaan Oromo', callback_data: 'lang_om' }]
-        ]
+        keyboard: [[{ text: 'Share phone number', request_contact: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true
       }
     });
   });
