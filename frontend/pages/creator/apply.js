@@ -7,7 +7,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import DashboardLayout from '../../components/DashboardLayout';
 import LoadingSpinner from '../../components/LoadingSpinner';
-import ImageUpload from '../../components/ImageUpload';
+import ImageUpload from '../../components/ImageUpload.jsx';
 import { 
   uploadCreatorBanner, 
   uploadCreatorID, 
