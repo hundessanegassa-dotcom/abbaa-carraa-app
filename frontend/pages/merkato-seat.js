@@ -81,6 +81,7 @@ export default function MerkatoSeat() {
   useEffect(() => {
     if (!user?.id || !selectedType) return;
     let cancelled = false;
+    setLoading(true);
     const ensureInventory = async () => {
       try {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -107,12 +108,14 @@ export default function MerkatoSeat() {
             prize: Number(result.pool.prize),
             totalSeats: Number(result.pool.total_seats),
             winnerCount: Number(result.pool.winner_count) || 1
-          }));
+          });
           setShowSeatSelector(true);
         }
       } catch (error) {
         console.error('Merkato seat inventory load failed:', error);
         if (!cancelled) toast.error(error.message || 'Could not load Merkato VIP seats');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
     ensureInventory();
