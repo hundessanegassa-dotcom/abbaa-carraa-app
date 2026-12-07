@@ -220,8 +220,7 @@ export default function AgentApply() {
           motivation: formData.motivation,
           digital_id_front_url: frontUrl,
           digital_id_back_url: backUrl,
-          verified: false,
-          created_at: new Date().toISOString()
+          verified: false
         });
       
       if (error) throw error;
