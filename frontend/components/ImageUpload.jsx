@@ -41,7 +41,8 @@ export default function ImageUpload({
   const validateFile = (file) => {
     // Check file type
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
-    if (!validTypes.includes(file.type) && !file.type.startsWith('image/')) {
+    const isAllowedPdf = file.type === 'application/pdf' && String(accept).includes('application/pdf');
+    if (!validTypes.includes(file.type) && !file.type.startsWith('image/') && !isAllowedPdf) {
       setError(t('እባክዎ የምስል ፋይል ይምረጡ', 'Please select an image file'));
       return false;
     }
@@ -62,17 +63,15 @@ export default function ImageUpload({
     
     if (!validateFile(file)) return;
     
-    // Show preview immediately
-    const objectUrl = URL.createObjectURL(file);
-    setPreview(objectUrl);
-    
-    // If external onChange is provided, use it
+    // Controlled forms own their file state and preview; pass the original event through.
     if (externalOnChange) {
       externalOnChange(e);
       return;
     }
-    
-    // Otherwise handle upload internally
+
+    // Otherwise handle image upload internally.
+    const objectUrl = URL.createObjectURL(file);
+    setPreview(objectUrl);
     setUploading(true);
     setProgress(10);
     
