@@ -158,6 +158,15 @@ export default function AdminSettingsPage() {
             </div>
           </section>
           <section className="bg-white rounded-xl shadow-md p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-bold text-lg text-gray-900">Independent Shop Fees</h2>
+                <p className="mt-1 text-sm text-gray-600">The platform fee is fixed at 5%. Configure the verified-collection trigger and review shop fee payments.</p>
+              </div>
+              <Link href="/admin/shop-fees" className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700">Manage Shop Fees</Link>
+            </div>
+          </section>
+          <section className="bg-white rounded-xl shadow-md p-5 sm:p-6">
             <h2 className="font-bold text-lg text-gray-900 mb-2">Platform Settings</h2>
             <p className="text-sm text-gray-600">Additional platform-wide controls will be organized here as they are verified and completed.</p>
           </section>
