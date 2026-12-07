@@ -2,16 +2,16 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 const AD_SLIDES = [
-  { id: 1, image: '/images/ads/regular-pools.svg', title: 'Prizes That Bring Big Dreams Closer', desc: 'Explore approved regular pools, review the published prize and contribution, and follow the verified payment process.', promo: 'Regular Pools', href: '/listings', cta: 'Explore Regular Pools', tone: 'emerald' },
-  { id: 2, image: '/images/ads/merkato-vip.svg', title: 'Discover Merkato VIP', desc: 'Choose your Daily, Weekly, or Monthly tier first. Then review the pool details before selecting your seats.', promo: 'Merkato VIP', href: '/merkato-seat', cta: 'Choose a Merkato Tier', tone: 'amber' },
-  { id: 3, image: '/images/ads/city-vip.svg', title: 'City VIP Across Ethiopia', desc: 'Explore city-based participation and the available prize tiers in participating Ethiopian cities.', promo: 'City VIP', href: '/cities', cta: 'Explore City VIP', tone: 'blue' },
-  { id: 4, image: '/images/ads/partner-program.svg', title: 'Grow With the Partner Program', desc: 'Apply as an Agent, Vendor, or Organization. Roles, responsibilities, and commissions follow approved agreements.', promo: 'Partner Program', href: '/become-agent', cta: 'Become a Partner', tone: 'violet' },
-  { id: 5, image: '/images/ads/independent-shops.svg', title: 'Open Your Independent Shop', desc: 'Create your shop, accept the shop-owner agreement, and submit your offers for Super Admin approval.', promo: 'Independent Shops', href: '/create-shop', cta: 'Create Your Shop', tone: 'rose' },
-  { id: 6, image: '/images/ads/account-access.svg', title: 'Simple, Secure Account Access', desc: 'Sign in using the supported Google or Telegram options and choose the workspace you need.', promo: 'Account Access', href: '/login', cta: 'Sign In or Register', tone: 'sky' },
-  { id: 7, image: '/images/ads/payments.svg', title: 'Payments With Proof Verification', desc: 'Pay using Telebirr or bank transfer and upload a screenshot. Contributions count only after administrator verification.', promo: 'Payment Verification', href: '/listings', cta: 'View Available Pools', tone: 'teal' },
-  { id: 8, image: '/images/ads/organizations.svg', title: 'Pools for Organizations', desc: 'Approved organizations can coordinate participation for their members under the agreed program rules.', promo: 'Organizations', href: '/become-organization', cta: 'Apply as an Organizer', tone: 'orange' },
-  { id: 9, image: '/images/ads/trust-safety.svg', title: 'Clear Rules and Participant Protection', desc: 'Review prize details, payment status, draw rules, and support channels before participating.', promo: 'Trust & Safety', href: '/trust-safety', cta: 'Read Trust & Safety', tone: 'red' },
-  { id: 10, image: '/images/ads/tickets.svg', title: 'Your Seats and Tickets in One Place', desc: 'Review your selected seats, verified contributions, and downloadable tickets from your account.', promo: 'Digital Tickets', href: '/tickets', cta: 'View My Tickets', tone: 'cyan' }
+  { id: 1, image: '/images/ads/regular-pools-photo.webp', title: 'Prizes That Bring Big Dreams Closer', desc: 'Explore approved regular pools, review the published prize and contribution, and follow the verified payment process.', promo: 'Regular Pools', href: '/listings', cta: 'Explore Regular Pools', tone: 'emerald' },
+  { id: 2, image: '/images/ads/merkato-vip-photo.webp', title: 'Discover Merkato VIP', desc: 'Choose your Daily, Weekly, or Monthly tier first. Then review the pool details before selecting your seats.', promo: 'Merkato VIP', href: '/merkato-seat', cta: 'Choose a Merkato Tier', tone: 'amber' },
+  { id: 3, image: '/images/ads/city-vip-photo.webp', title: 'City VIP Across Ethiopia', desc: 'Explore city-based participation and the available prize tiers in participating Ethiopian cities.', promo: 'City VIP', href: '/cities', cta: 'Explore City VIP', tone: 'blue' },
+  { id: 4, image: '/images/ads/partner-program-photo.webp', title: 'Grow With the Partner Program', desc: 'Apply as an Agent, Vendor, or Organization. Roles, responsibilities, and commissions follow approved agreements.', promo: 'Partner Program', href: '/become-agent', cta: 'Become a Partner', tone: 'violet' },
+  { id: 5, image: '/images/ads/independent-shops-photo.webp', title: 'Open Your Independent Shop', desc: 'Create your shop, accept the shop-owner agreement, and submit your offers for Super Admin approval.', promo: 'Independent Shops', href: '/create-shop', cta: 'Create Your Shop', tone: 'rose' },
+  { id: 6, image: '/images/ads/account-access-photo.webp', title: 'Simple, Secure Account Access', desc: 'Sign in using the supported Google or Telegram options and choose the workspace you need.', promo: 'Account Access', href: '/login', cta: 'Sign In or Register', tone: 'sky' },
+  { id: 7, image: '/images/ads/payments-photo.webp', title: 'Payments With Proof Verification', desc: 'Pay using Telebirr or bank transfer and upload a screenshot. Contributions count only after administrator verification.', promo: 'Payment Verification', href: '/listings', cta: 'View Available Pools', tone: 'teal' },
+  { id: 8, image: '/images/ads/organizations-photo.webp', title: 'Pools for Organizations', desc: 'Approved organizations can coordinate participation for their members under the agreed program rules.', promo: 'Organizations', href: '/become-organization', cta: 'Apply as an Organizer', tone: 'orange' },
+  { id: 9, image: '/images/ads/trust-safety-photo.webp', title: 'Clear Rules and Participant Protection', desc: 'Review prize details, payment status, draw rules, and support channels before participating.', promo: 'Trust & Safety', href: '/trust-safety', cta: 'Read Trust & Safety', tone: 'red' },
+  { id: 10, image: '/images/ads/tickets-photo.webp', title: 'Your Seats and Tickets in One Place', desc: 'Review your selected seats, verified contributions, and downloadable tickets from your account.', promo: 'Digital Tickets', href: '/tickets', cta: 'View My Tickets', tone: 'cyan' }
 ];
 
 const TONES = {
@@ -40,7 +40,7 @@ export default function AdvertisingBanner() {
   const slide = AD_SLIDES[currentIndex];
 
   return (
-    <section className="mx-auto my-10 w-full max-w-7xl px-4" aria-label="Explore Abbaa Carraa programs">
+    <section className="mx-auto my-8 w-full max-w-7xl px-3 sm:my-10 sm:px-4" aria-label="Explore Abbaa Carraa programs">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Explore the platform</p>
@@ -48,22 +48,22 @@ export default function AdvertisingBanner() {
         </div>
         <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">10 featured highlights</span>
       </div>
-      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-        <div className="grid min-h-[250px] md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-          <div className="relative min-h-[220px] overflow-hidden bg-slate-100 md:min-h-[300px]">
-            <div
-              role="img"
-              aria-label={slide.promo + ' photographic advertisement'}
-              className="absolute inset-0 h-full w-full bg-no-repeat"
-              style={{
-                backgroundImage: "url('/images/ads/prizehub-10-ads.webp')",
-                backgroundSize: '500% 200%',
-                backgroundPosition: `${(currentIndex % 5) * 25}% ${Math.floor(currentIndex / 5) * 100}%`
-              }}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg sm:rounded-3xl" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+        <div className="grid grid-cols-1 items-stretch md:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
+          <div className="relative flex min-h-0 items-center justify-center overflow-hidden bg-white p-2 sm:p-4 md:min-h-[390px]">
+            <img
+              src={slide.image}
+              alt={slide.promo + ' photographic advertisement'}
+              loading={currentIndex === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              width="720"
+              height="990"
+              sizes="(max-width: 767px) 100vw, 40vw"
+              className="block h-auto max-h-[440px] w-auto max-w-full rounded-xl object-contain md:max-h-[480px]"
             />
-            <span className="absolute bottom-4 left-4 rounded-full border border-white/70 bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">{slide.promo}</span>
+            <span className="absolute bottom-5 left-5 rounded-full border border-white/70 bg-slate-950/80 px-3 py-1.5 text-xs font-bold text-white shadow backdrop-blur">{slide.promo}</span>
           </div>
-          <div className="flex flex-col justify-between p-6 sm:p-8">
+          <div className="flex min-w-0 flex-col justify-between p-5 sm:p-8 md:p-9">
             <div>
               <div className={`inline-flex rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${TONES[slide.tone]}`}>{slide.promo}</div>
               <h3 className="mt-4 text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">{slide.title}</h3>
