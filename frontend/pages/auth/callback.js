@@ -36,17 +36,22 @@ export default function AuthCallback() {
   };
 
   const getStoredRedirectUrl = () => {
-    let redirectUrl = localStorage.getItem('abbaa_redirect_after_login');
-    if (redirectUrl) {
+    // OAuth providers may return only the callback URL. Preserve the explicit
+    // same-site destination in the callback query before consulting browser storage.
+    const next = router.query.next;
+    if (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//')) {
       localStorage.removeItem('abbaa_redirect_after_login');
-      return redirectUrl;
-    }
-    redirectUrl = sessionStorage.getItem('redirectAfterLogin');
-    if (redirectUrl) {
       sessionStorage.removeItem('redirectAfterLogin');
-      return redirectUrl;
+      return next;
     }
-    return null;
+    const storedLocal = localStorage.getItem('abbaa_redirect_after_login');
+    const storedSession = sessionStorage.getItem('redirectAfterLogin');
+    const redirectUrl = [storedLocal, storedSession].find(value =>
+      typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
+    ) || null;
+    localStorage.removeItem('abbaa_redirect_after_login');
+    sessionStorage.removeItem('redirectAfterLogin');
+    return redirectUrl;
   };
 
   const isPoolOrVipRedirect = (url) => {
@@ -125,6 +130,9 @@ export default function AuthCallback() {
   const processPartnerUser = useCallback(async (session, role, redirectUrl) => {
     console.log('🤝 Processing PARTNER user - Role:', role);
     await createOrUpdateProfile(session);
+    if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+    localStorage.setItem('pendingRole', role);
+    sessionStorage.setItem('pendingRole', role);
     setShowAgreement(true);
     setLoading(false);
   }, [createOrUpdateProfile]);
@@ -188,11 +196,13 @@ export default function AuthCallback() {
       const postAgreementRedirect = sessionStorage.getItem('postAgreementRedirect');
       sessionStorage.removeItem('postAgreementRedirect');
       clearStoredData();
-      if (pendingRole === 'individual') {
-        const preferredUrl = postAgreementRedirect ? null : await getPreferredWorkspaceUrl(session);
-        router.replace(postAgreementRedirect || preferredUrl || '/workspace');
+      if (postAgreementRedirect && postAgreementRedirect.startsWith('/') && !postAgreementRedirect.startsWith('//')) {
+        router.replace(postAgreementRedirect);
+      } else if (pendingRole === 'individual') {
+        const preferredUrl = await getPreferredWorkspaceUrl(session);
+        router.replace(preferredUrl || '/workspace');
       } else {
-        router.push(`/become-${pendingRole}`);
+        router.replace(`/become-${pendingRole}`);
       }
       
     } catch (err) {
