@@ -11,7 +11,6 @@ export default function AuthCallback() {
   const [showAgreement, setShowAgreement] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [processingComplete, setProcessingComplete] = useState(false);
   // Keep one callback operation across Next/React Strict Mode effect replays.
   const callbackPromise = useRef(null);
 
@@ -294,7 +293,6 @@ export default function AuthCallback() {
 
         if (existingProfile?.agreement_accepted === true && pendingRole !== 'individual') {
           await processPartnerUser(session, pendingRole, redirectUrl);
-          setProcessingComplete(true);
           return;
         }
 
@@ -315,7 +313,6 @@ export default function AuthCallback() {
         } else {
           await processPartnerUser(session, pendingRole, redirectUrl);
         }
-        setProcessingComplete(true);
       } catch (err) {
         console.error('OAuth callback failed:', err);
         setError(err?.message || 'Authentication could not be completed.');
