@@ -85,10 +85,18 @@ export default function Login() {
       localStorage.setItem('pendingRole', 'individual');
       sessionStorage.setItem('pendingRole', 'individual');
       
+      const safeRedirect = typeof requestedRedirect === 'string'
+        && requestedRedirect.startsWith('/')
+        && !requestedRedirect.startsWith('//')
+        ? requestedRedirect
+        : null;
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      if (safeRedirect) callbackUrl.searchParams.set('next', safeRedirect);
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl.toString(),
           queryParams: {
             access_type: 'offline',
           },
