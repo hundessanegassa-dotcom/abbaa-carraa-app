@@ -72,18 +72,21 @@ create policy charity_transactions_admin_all on public.charity_transactions for 
 create policy charity_transfers_admin_all on public.charity_transfers for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
 create policy chat_messages_pool_participant_select on public.chat_messages for select to authenticated using (
+  exists (select 1 from public.chat_rooms cr where cr.pool_id = chat_messages.pool_id and cr.is_active is true)
+  and (
   exists (select 1 from public.regular_pool_participants r where r.pool_id = chat_messages.pool_id and r.user_id = auth.uid() and r.payment_status = 'verified' and coalesce(r.status, 'active') = 'active')
   or exists (select 1 from public.merkato_vip_participants m where m.pool_id = chat_messages.pool_id and m.user_id = auth.uid() and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active')
   or exists (select 1 from public.contributions c where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid() and c.status = 'completed')
 );
 
 create policy chat_messages_pool_participant_insert on public.chat_messages for insert to authenticated with check (
+  exists (select 1 from public.chat_rooms cr where cr.pool_id = chat_messages.pool_id and cr.is_active is true)
+  and (
   user_id = auth.uid()
   and length(trim(message)) between 1 and 2000
   and (
     exists (select 1 from public.regular_pool_participants r where r.pool_id = chat_messages.pool_id and r.user_id = auth.uid() and r.payment_status = 'verified' and coalesce(r.status, 'active') = 'active')
     or exists (select 1 from public.merkato_vip_participants m where m.pool_id = chat_messages.pool_id and m.user_id = auth.uid() and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active')
-    or exists (select 1 from public.city_vip_participants v where v.pool_id = chat_messages.pool_id and v.user_id = auth.uid() and v.payment_status = 'verified' and coalesce(v.status, 'active') = 'active')
     or exists (select 1 from public.contributions c where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid() and c.status = 'completed')
   )
 );
