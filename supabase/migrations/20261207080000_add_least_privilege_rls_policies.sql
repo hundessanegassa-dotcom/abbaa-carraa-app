@@ -85,15 +85,15 @@ create policy city_vip_commission_snapshots_deny_client_access on public.city_vi
 
 create policy commission_requests_owner_select on public.commission_requests for select to authenticated using (user_id = auth.uid() or exists (select 1 from public.agents a where a.id = commission_requests.agent_id and a.user_id = auth.uid()));
 
-create policy commission_requests_owner_insert on public.commission_requests for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and processed_at is null and (agent_id is null or exists (select 1 from public.agents a where a.id = commission_requests.agent_id and a.user_id = auth.uid())));
+create policy commission_requests_owner_insert on public.commission_requests for insert to authenticated with check (user_id = auth.uid() and amount > 0 and coalesce(status, 'pending') = 'pending' and processed_at is null and (agent_id is null or exists (select 1 from public.agents a where a.id = commission_requests.agent_id and a.user_id = auth.uid())));
 
 create policy commission_requests_admin_all on public.commission_requests for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
 create policy corporate_accounts_owner_select on public.corporate_accounts for select to authenticated using (user_id = auth.uid());
 
-create policy corporate_accounts_owner_insert on public.corporate_accounts for insert to authenticated with check (user_id = auth.uid());
+create policy corporate_accounts_owner_insert on public.corporate_accounts for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending');
 
-create policy corporate_accounts_owner_update on public.corporate_accounts for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
 
 create policy corporate_accounts_admin_all on public.corporate_accounts for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -107,7 +107,7 @@ create policy customer_agent_assignments_admin_all on public.customer_agent_assi
 
 create policy disputes_owner_select on public.disputes for select to authenticated using (user_id = auth.uid());
 
-create policy disputes_owner_insert on public.disputes for insert to authenticated with check (user_id = auth.uid());
+create policy disputes_owner_insert on public.disputes for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'open') in ('open', 'pending') and resolved_at is null and resolution_notes is null);
 
 create policy disputes_admin_all on public.disputes for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -157,7 +157,7 @@ create policy organization_members_admin_all on public.organization_members for 
 
 create policy payout_requests_owner_select on public.payout_requests for select to authenticated using (user_id = auth.uid());
 
-create policy payout_requests_owner_insert on public.payout_requests for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and processed_at is null);
+create policy payout_requests_owner_insert on public.payout_requests for insert to authenticated with check (user_id = auth.uid() and amount > 0 and coalesce(status, 'pending') = 'pending' and processed_at is null and coalesce(withholding_tax, 0) = 0 and net_amount is null);
 
 create policy payout_requests_admin_all on public.payout_requests for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -173,7 +173,7 @@ create policy pool_activity_logs_admin_all on public.pool_activity_logs for all 
 
 create policy pool_approval_queue_creator_read on public.pool_approval_queue for select to authenticated using (exists (select 1 from public.pool_creators pc where pc.id = pool_approval_queue.creator_id and pc.user_id = auth.uid()));
 
-create policy pool_approval_queue_creator_insert on public.pool_approval_queue for insert to authenticated with check (coalesce(status, 'pending') = 'pending' and reviewed_at is null and reviewed_by is null and exists (select 1 from public.pool_creators pc where pc.id = pool_approval_queue.creator_id and pc.user_id = auth.uid()));
+create policy pool_approval_queue_creator_insert on public.pool_approval_queue for insert to authenticated with check (coalesce(status, 'pending') = 'pending' and reviewed_at is null and reviewed_by is null and admin_notes is null and exists (select 1 from public.pool_creators pc where pc.id = pool_approval_queue.creator_id and pc.user_id = auth.uid()));
 
 create policy pool_approval_queue_admin_all on public.pool_approval_queue for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -247,7 +247,7 @@ create policy tiktok_campaigns_admin_all on public.tiktok_campaigns for all to a
 
 create policy tiktok_referrals_participant_read on public.tiktok_referrals for select to authenticated using (referrer_id = auth.uid() or referred_id = auth.uid());
 
-create policy tiktok_referrals_owner_insert on public.tiktok_referrals for insert to authenticated with check (referrer_id = auth.uid());
+
 
 create policy tiktok_referrals_admin_all on public.tiktok_referrals for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -269,7 +269,7 @@ create policy withdrawal_allocations_admin_all on public.withdrawal_allocations 
 
 create policy withdrawal_requests_owner_select on public.withdrawal_requests for select to authenticated using (user_id = auth.uid());
 
-create policy withdrawal_requests_owner_insert on public.withdrawal_requests for insert to authenticated with check (user_id = auth.uid() and coalesce(status, 'pending') = 'pending' and processed_at is null and processed_by is null);
+create policy withdrawal_requests_owner_insert on public.withdrawal_requests for insert to authenticated with check (user_id = auth.uid() and amount > 0 and coalesce(status, 'pending') = 'pending' and processed_at is null and processed_by is null and rejection_reason is null);
 
 create policy withdrawal_requests_admin_all on public.withdrawal_requests for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
