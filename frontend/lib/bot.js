@@ -19,7 +19,7 @@ export const bot = BOT_TOKEN ? new Telegraf(BOT_TOKEN) : null;
 const TRANSLATIONS = {
   en: {
     // Welcome & Language
-    welcome: "🎉 *Welcome to Abbaa Carraa Ethiopia!*\n\n🎯 Join a prize pool, win prizes, or open your own shop.\n\n👇 Choose your language to continue.",
+    welcome: "🎉 *Welcome to Abbaa Carraa Ethiopia!*\n\n🎯 Join a prize pool, win prizes, or open your own shop.\n\n👇 Share your phone number to continue.",
     language_select: "🌐 *Choose your language:*",
     language_set: "✅ Language set to English! 🎉",
     
@@ -715,37 +715,24 @@ export async function handleBotMessages() {
   });
 
   // ============================================
-  // LANGUAGE SELECTION CALLBACK
-  // ============================================
+  // LEGACY LANGUAGE CALLBACK: keep old Telegram messages safe, but enforce English.
   bot.action(/lang_(.+)/, async (ctx) => {
-    const lang = ctx.match[1];
     const userId = ctx.from.id;
-    
-    await updateUserLanguage(userId, lang);
-    
-    const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
-    
-    await ctx.reply(t.language_set, { parse_mode: 'Markdown' });
-    
+    await updateUserLanguage(userId, 'en');
     userSessions[userId] = {
       step: 'ask_phone',
-      language: lang,
+      language: 'en',
       data: { fullName: ctx.from.first_name + (ctx.from.last_name ? ' ' + ctx.from.last_name : '') }
     };
-    
-    // Direct phone number request using native keyboard contact sharing button for 100% speed!
-    await ctx.reply(t.ask_phone, {
+    await ctx.answerCbQuery('English is the supported language.');
+    await ctx.reply(TRANSLATIONS.en.ask_phone, {
       parse_mode: 'Markdown',
       reply_markup: {
-        keyboard: [
-          [{ text: '📱 Share My Contact / ስልክ ቁጥሬን ያጋሩ', request_contact: true }]
-        ],
+        keyboard: [[{ text: 'Share phone number', request_contact: true }]],
         one_time_keyboard: true,
         resize_keyboard: true
       }
     });
-    
-    await ctx.answerCbQuery();
   });
 
   // ============================================
