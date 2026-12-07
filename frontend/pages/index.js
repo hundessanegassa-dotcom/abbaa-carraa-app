@@ -1096,7 +1096,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Vendors', 'Verified Vendors')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Regular Pools property asset creation', 'Regular Pools property asset creation')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.', 'List houses, cars, machinery, or heavy assets under official platform bank accounts/Telebirr. When pool reaches target, you earn half of platform-generated commission.')}
+                  {t('List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.', 'List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.')}
                 </p>
                 <button onClick={() => handleRoleSelection('vendor')} className="w-full bg-purple-500 hover:bg-purple-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Vendor', 'Register Vendor')}
