@@ -659,18 +659,21 @@ export default function CreatorApplication() {
                       {t('(JPG/PNG/PDF, ከፍተኛ 5MB)', '(JPG/PNG/PDF, Max 5MB)')}
                     </span>
                   </label>
-                  <ImageUpload
+                  <input
                     id="digital_id"
                     name="digital_id"
-                    accept="image/*,application/pdf"
-                    preview={previews.digital_id}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
                     onChange={handleInputChange}
-                    onRemove={() => handleRemoveFile('digital_id')}
-                    label={t('ዲጂታል መታወቂያ ምረጥ', 'Choose digital ID')}
-                    language={language}
-                    maxSize={5}
-                    required
+                    required={!formData.digital_id}
+                    className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100"
                   />
+                  {formData.digital_id && (
+                    <div className="mt-2 flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                      <span className="truncate">{formData.digital_id.name} · {(formData.digital_id.size / (1024 * 1024)).toFixed(2)} MB</span>
+                      <button type="button" onClick={() => handleRemoveFile('digital_id')} className="ml-3 font-bold underline">Remove</button>
+                    </div>
+                  )}
                   {fileErrors.digital_id && (
                     <p className="mt-1 text-xs text-red-500">{fileErrors.digital_id}</p>
                   )}
@@ -684,17 +687,20 @@ export default function CreatorApplication() {
                       {t('(ካለ) (JPG/PNG/PDF, ከፍተኛ 5MB)', '(Optional) (JPG/PNG/PDF, Max 5MB)')}
                     </span>
                   </label>
-                  <ImageUpload
+                  <input
                     id="business_license"
                     name="business_license"
-                    accept="image/*,application/pdf"
-                    preview={previews.business_license}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
                     onChange={handleInputChange}
-                    onRemove={() => handleRemoveFile('business_license')}
-                    label={t('የንግድ ፍቃድ ምረጥ', 'Choose business license')}
-                    language={language}
-                    maxSize={5}
+                    className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
                   />
+                  {formData.business_license && (
+                    <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                      <span className="truncate">{formData.business_license.name} · {(formData.business_license.size / (1024 * 1024)).toFixed(2)} MB</span>
+                      <button type="button" onClick={() => handleRemoveFile('business_license')} className="ml-3 font-bold underline">Remove</button>
+                    </div>
+                  )}
                   {fileErrors.business_license && (
                     <p className="mt-1 text-xs text-red-500">{fileErrors.business_license}</p>
                   )}
