@@ -13,7 +13,7 @@ create or replace function public.is_super_admin(p_user_id uuid)
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path to 'pg_catalog', 'public'
 as $function$
   select p_user_id = auth.uid()
@@ -69,9 +69,21 @@ create policy charity_transactions_admin_all on public.charity_transactions for 
 
 create policy charity_transfers_admin_all on public.charity_transfers for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
-create policy chat_messages_owner_select on public.chat_messages for select to authenticated using (user_id = auth.uid());
+create policy chat_messages_pool_participant_select on public.chat_messages for select to authenticated using (
+  exists (select 1 from public.regular_pool_participants r where r.pool_id = chat_messages.pool_id and r.user_id = auth.uid() and r.payment_status = 'verified' and coalesce(r.status, 'active') = 'active')
+  or exists (select 1 from public.merkato_vip_participants m where m.pool_id = chat_messages.pool_id and m.user_id = auth.uid() and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active')
+  or exists (select 1 from public.contributions c where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid() and c.status = 'completed')
+);
 
-create policy chat_messages_owner_insert on public.chat_messages for insert to authenticated with check (user_id = auth.uid());
+create policy chat_messages_pool_participant_insert on public.chat_messages for insert to authenticated with check (
+  user_id = auth.uid()
+  and length(trim(message)) between 1 and 2000
+  and (
+    exists (select 1 from public.regular_pool_participants r where r.pool_id = chat_messages.pool_id and r.user_id = auth.uid() and r.payment_status = 'verified' and coalesce(r.status, 'active') = 'active')
+    or exists (select 1 from public.merkato_vip_participants m where m.pool_id = chat_messages.pool_id and m.user_id = auth.uid() and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active')
+    or exists (select 1 from public.contributions c where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid() and c.status = 'completed')
+  )
+);
 
 create policy chat_messages_owner_update on public.chat_messages for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
@@ -230,6 +242,7 @@ create policy system_logs_admin_all on public.system_logs for all to authenticat
 create policy tax_entities_owner_select on public.tax_entities for select to authenticated using (user_id = auth.uid());
 
 create policy tax_entities_owner_insert on public.tax_entities for insert to authenticated with check (user_id = auth.uid() and coalesce(verified,false) is false);
+create policy tax_entities_owner_update on public.tax_entities for update to authenticated using (user_id = auth.uid() and coalesce(verified,false) is false) with check (user_id = auth.uid() and coalesce(verified,false) is false);
 
 
 
