@@ -167,9 +167,7 @@ export default function CitiesPage() {
           <div className="mt-4 bg-white/10 rounded-lg p-2">
             <p className="text-xs text-gray-300">Choose a city and tier to see its current entry fee, seats and winner prize.</p>
           </div>
-          <button className="mt-4 w-full bg-white text-gray-900 py-2 rounded-lg font-semibold text-sm hover:bg-gray-100 transition transform hover:scale-105">
-            Join Now →
-          </button>
+          <span className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-white py-2.5 text-sm font-bold text-gray-900 transition group-hover:bg-amber-100">Choose a tier →</span>
         </div>
       </div>
     </Link>
@@ -224,8 +222,8 @@ export default function CitiesPage() {
   return (
     <>
       <Head>
-        <title>City VIP Programs - Win 40 Million Birr | Abbaa Carraa</title>
-        <meta name="description" content="Join VIP programs in your city. Win up to 40 Million Birr. Created by Admin across Ethiopian cities." />
+        <title>City VIP Programs | Abbaa Carraa Ethiopia</title>
+        <meta name="description" content="Explore City VIP programs and review each active tier, entry fee, seat count and winner prize." />
       </Head>
 
       <div className="min-h-screen bg-gradient-to-br from-gray-100 to-gray-200">
@@ -249,24 +247,18 @@ export default function CitiesPage() {
             </h1>
             
             <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-              Join your city and compete for major prizes.
+              Explore available City VIP programs in your city.
               <br />
-              Join your city's VIP program and become a millionaire!
+              Choose a city and review its current entry fee, seat count and winner prize before selecting seats.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto mt-12">
-              <div className="bg-white/10 backdrop-blur rounded-xl p-3 text-center">
-                <p className="text-2xl font-bold text-yellow-400">ETB 1,000,000</p>
-                <p className="text-xs">Daily Prize</p>
-              </div>
-              <div className="bg-white/10 backdrop-blur rounded-xl p-3 text-center">
-                <p className="text-2xl font-bold text-yellow-400">ETB 10,000,000</p>
-                <p className="text-xs">Weekly Prize</p>
-              </div>
-              <div className="bg-white/10 backdrop-blur rounded-xl p-3 text-center">
-                <p className="text-2xl font-bold text-yellow-400">ETB 40,000,000</p>
-                <p className="text-xs">Monthly Prize</p>
-              </div>
+              {['Daily', 'Weekly', 'Monthly'].map(tier => (
+                <div key={tier} className="bg-white/10 backdrop-blur rounded-xl p-4 text-center border border-white/10">
+                  <p className="text-xl font-bold text-yellow-300">{tier}</p>
+                  <p className="text-xs text-gray-200 mt-1">Tier details shown on each city card</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
