@@ -5,8 +5,17 @@
 begin;
 
 -- The homepage only needs the Agent ID for its aggregate count.
-revoke select on table public.agents from anon;
+-- Clear every inherited table-level privilege first. TRUNCATE bypasses RLS,
+-- so leaving an old TRUNCATE grant would defeat row-level security entirely.
+revoke all privileges on table public.agents from anon, authenticated, public;
+
+-- Anonymous clients may only count approved Agent IDs. The RLS policy below
+-- limits those IDs to approved/verified rows.
 grant select (id) on table public.agents to anon;
+
+-- Authenticated applicants and administrators need row-scoped reads; RLS
+-- restricts applicants to their own row and administrators to reviewed access.
+grant select on table public.agents to authenticated;
 
 drop policy if exists agents_read_approved_or_owner_admin on public.agents;
 drop policy if exists agents_public_approved_count on public.agents;
