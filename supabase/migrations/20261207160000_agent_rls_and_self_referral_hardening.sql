@@ -72,7 +72,7 @@ create or replace function public.assign_agent_referral_code()
 returns trigger
 language plpgsql
 security invoker
-set search_path to 'pg_catalog', 'public'
+set search_path to 'pg_catalog', 'public', 'extensions'
 as $function$
 begin
   if new.referral_code is null or btrim(new.referral_code) = '' then
