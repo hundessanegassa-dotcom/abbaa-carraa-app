@@ -85,11 +85,6 @@ export default function Login() {
       localStorage.setItem('pendingRole', 'individual');
       sessionStorage.setItem('pendingRole', 'individual');
       
-      const safeRedirect = typeof requestedRedirect === 'string'
-        && requestedRedirect.startsWith('/')
-        && !requestedRedirect.startsWith('//')
-        ? requestedRedirect
-        : null;
       // Keep the OAuth redirect URI fixed at /auth/callback. The requested
       // in-app destination is already persisted in same-origin storage; adding
       // a dynamic query string can fail an exact Supabase redirect allow-list.
