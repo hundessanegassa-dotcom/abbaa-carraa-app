@@ -440,7 +440,7 @@ export default function MerkatoSeat() {
                   >
                     {uploading
                       ? ('Processing...')
-                      : ('Submit Payment & Get Ticket')}
+                      : ('Submit Payment Proof')}
                   </button>
                 </div>
               </div>
