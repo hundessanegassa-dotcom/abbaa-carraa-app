@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 
 export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, showDismiss = true, compact = false, className = '' }) {
+  const router = useRouter();
   const [announcements, setAnnouncements] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dismissedIds, setDismissedIds] = useState([]);
@@ -72,7 +74,7 @@ export default function GlobalAnnouncement({ autoPlay = true, interval = 5000, s
       window.removeEventListener('focus', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, []);
+  }, [router.asPath]);
 
   useEffect(() => {
     if (!autoPlay || announcements.length < 2) return;

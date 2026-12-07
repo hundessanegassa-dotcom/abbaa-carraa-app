@@ -241,7 +241,7 @@ export default function Navbar() {
     if (accountType === 'agent') return { text: language === 'am' ? 'ፑል ፍጠር' : 'Create Pool', link: '/create-pool', icon: '📦' };
     if (accountType === 'vendor') return { text: language === 'am' ? 'ምርት ዘርዝር' : 'List Product', link: '/vendor/listings/create', icon: '🏪' };
     if (accountType === 'organization') return { text: language === 'am' ? 'የግል ፑል ፍጠር' : 'Create Private Pool', link: '/create-pool?type=private', icon: '🏊' };
-    if (userRole === 'admin' || accountType === 'admin') return { text: language === 'am' ? 'ፑል ፍጠር (20%)' : 'Create Pool (20%)', link: '/create-pool', icon: '👑' };
+    if (userRole === 'admin' || accountType === 'admin') return { text: 'Create Pool', link: '/create-pool', icon: '👑' };
     return null;
   };
 

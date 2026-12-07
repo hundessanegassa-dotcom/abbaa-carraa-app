@@ -181,6 +181,7 @@ export default function AgentDashboard() {
           <div className="text-3xl">🤝</div>
           <div>
             <h3 className="font-bold text-yellow-800 text-base">Your Agent Dashboard</h3>
+            <p className="text-sm text-yellow-700 mt-1">Approved referral rate: <strong>{agentData?.approved_commission_rate == null ? 'Pending Super Admin approval' : `${Number(agentData.approved_commission_rate).toFixed(2)}%`}</strong></p>
             <p className="text-sm text-yellow-700 mt-1">
               As an <strong>Agent</strong>, you can create approved prize pools and earn eligible commissions according to your Super Admin-approved agreement.
             </p>
