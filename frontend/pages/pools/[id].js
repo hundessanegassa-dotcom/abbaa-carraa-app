@@ -7,6 +7,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import TicketImage from '../../components/TicketImage';
 import SeatSelector from '../../components/SeatSelector';
+import BackButton from '../../components/BackButton';
 
 export default function PoolDetails() {
   const router = useRouter();
@@ -389,7 +390,7 @@ export default function PoolDetails() {
       <Head><title>{pool.prize_name} - Abbaa Carraa</title></Head>
       <div className="min-h-screen bg-gray-50 py-8 pb-32">
         <div className="container mx-auto px-4 max-w-7xl">
-          <button onClick={() => router.back()} className="text-gray-600 hover:text-gray-800 mb-4 inline-flex items-center gap-1">← Back to listings</button>
+          <div className="mb-4"><BackButton fallbackHref="/listings" /></div>
           
           <div className="bg-white rounded-2xl shadow-xl overflow-hidden mb-6">
             <div className="w-full h-64 md:h-80 bg-gray-200 relative">
