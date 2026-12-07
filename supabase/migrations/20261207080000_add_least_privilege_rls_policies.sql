@@ -8,6 +8,10 @@
 -- Public reads are limited to active/public catalogue and content records.
 begin;
 
+-- Restrict notification edits to read-state fields; content is created by trusted server/admin workflows.
+revoke update on table public.notifications from authenticated;
+grant update (is_read, read_at) on table public.notifications to authenticated;
+
 -- RLS administrative access is restricted to active Super Admins.
 create or replace function public.is_super_admin(p_user_id uuid)
 returns boolean
@@ -30,8 +34,6 @@ revoke all on function public.is_super_admin(uuid) from public, anon;
 grant execute on function public.is_super_admin(uuid) to authenticated;
 
 create policy activity_logs_owner_select on public.activity_logs for select to authenticated using (user_id = auth.uid());
-
-create policy activity_logs_owner_insert on public.activity_logs for insert to authenticated with check (user_id = auth.uid());
 
 create policy activity_logs_admin_all on public.activity_logs for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -81,11 +83,11 @@ create policy chat_messages_pool_participant_insert on public.chat_messages for 
   and (
     exists (select 1 from public.regular_pool_participants r where r.pool_id = chat_messages.pool_id and r.user_id = auth.uid() and r.payment_status = 'verified' and coalesce(r.status, 'active') = 'active')
     or exists (select 1 from public.merkato_vip_participants m where m.pool_id = chat_messages.pool_id and m.user_id = auth.uid() and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active')
+    or exists (select 1 from public.city_vip_participants v where v.pool_id = chat_messages.pool_id and v.user_id = auth.uid() and v.payment_status = 'verified' and coalesce(v.status, 'active') = 'active')
     or exists (select 1 from public.contributions c where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid() and c.status = 'completed')
   )
 );
 
-create policy chat_messages_owner_update on public.chat_messages for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 create policy chat_messages_admin_all on public.chat_messages for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
@@ -197,7 +199,6 @@ create policy pool_creators_admin_all on public.pool_creators for all to authent
 
 create policy pool_views_owner_read on public.pool_views for select to authenticated using (user_id = auth.uid());
 
-create policy pool_views_owner_insert on public.pool_views for insert to authenticated with check (user_id = auth.uid());
 
 create policy pool_views_admin_all on public.pool_views for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
