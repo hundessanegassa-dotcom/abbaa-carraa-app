@@ -45,17 +45,15 @@ export default function AdminAnnouncements() {
         .maybeSingle();
       setProfile(profile);
 
-      const { data: adminRecord } = await supabase
-        .from('admins')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('is_active', true)
-        .maybeSingle();
-
-      if (!adminRecord) {
-        toast.error('Admin access required');
-        router.push('/dashboard');
-        return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Please sign in again.');
+      const accessCheck = await fetch('/api/admin/commission-settings', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+        cache: 'no-store'
+      });
+      if (!accessCheck.ok) {
+        const result = await accessCheck.json().catch(() => ({}));
+        throw new Error(result.error || 'Super Admin access required');
       }
 
       setIsAdmin(true);

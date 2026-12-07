@@ -790,7 +790,7 @@ export default function Home() {
                   </button>
                   {programsDropdownOpen && (
                     <div className="absolute top-full left-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 overflow-hidden animate-fadeIn">
-                      <Link href="/merkato-seat?type=daily" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-50 transition flex items-center gap-3 border-b border-gray-100">
+                      <Link href="/merkato-seat" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-50 transition flex items-center gap-3 border-b border-gray-100">
                         <span className="text-xl">🏪</span>
                         <div><div className="font-medium">{t('Merkato VIP', 'Merkato VIP')}</div><div className="text-xs text-gray-500">{t('5 Tiers • Up to 10M ETB', '5 Tiers • Up to 10M ETB')}</div></div>
                       </Link>
@@ -844,7 +844,7 @@ export default function Home() {
                   <button onClick={() => { setShowRegisterModal(true); setMobileMenuOpen(false); }} className="flex-1 text-center px-3 py-2 bg-green-600 text-white rounded-lg text-xs">📝 {t('Register', 'Register')}</button>
                   <Link href="/become-creator" className="flex-1 text-center px-3 py-2 bg-purple-600 text-white rounded-lg text-xs">🏪 {t('Shop', 'Shop')}</Link>
                 </div>
-                <Link href="/merkato-seat?type=daily" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-200 rounded-lg transition flex items-center gap-3">
+                <Link href="/merkato-seat" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-200 rounded-lg transition flex items-center gap-3">
                   <span className="text-xl">🏪</span><div><div>{t('Merkato VIP', 'Merkato VIP')}</div><div className="text-xs text-gray-500">{t('5 Tiers • Up to 10M', '5 Tiers • Up to 10M')}</div></div>
                 </Link>
                 <Link href="/city-vip" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-200 rounded-lg transition flex items-center gap-3">
@@ -963,7 +963,7 @@ export default function Home() {
                     {t("Explore current Merkato VIP tiers, available prizes, seat limits, and draw schedules.", "Win premium cash rewards up to 40 Million Birr in Merkato's official premier VIP levels. High frequency daily, weekly, and monthly draws with high seats capability.")}
                   </p>
                 </div>
-                <Link href="/merkato-seat?type=daily" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
+                <Link href="/merkato-seat" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
                   <span>🏪</span> {t('Enter Merkato VIP', 'Enter Merkato VIP')} <span>→</span>
                 </Link>
               </div>
@@ -1096,7 +1096,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Vendors', 'Verified Vendors')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Regular Pools property asset creation', 'Regular Pools property asset creation')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.', 'List houses, cars, machinery, or heavy assets under official platform bank accounts/Telebirr. When pool reaches target, you earn half of platform-generated commission.')}
+                  {t('List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.', 'List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.')}
                 </p>
                 <button onClick={() => handleRoleSelection('vendor')} className="w-full bg-purple-500 hover:bg-purple-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Vendor', 'Register Vendor')}

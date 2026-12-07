@@ -250,7 +250,7 @@ setUploadProgress(100);
                 <span className="text-4xl">🤝</span>
                 <div>
                   <h1 className="text-2xl font-bold text-white">Become an Agent</h1>
-                  <p className="text-yellow-100">Create pools and earn 10% commission</p>
+                  <p className="text-yellow-100">Create pools and earn under your individually approved Agent agreement</p>
                 </div>
               </div>
             </div>
@@ -381,7 +381,7 @@ setUploadProgress(100);
               <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
                 <h3 className="font-bold text-yellow-800 mb-2">💰 Agent Commission Structure</h3>
                 <ul className="text-sm text-yellow-700 space-y-1">
-                  <li>• You earn <strong>10% commission</strong> on total pool collection</li>
+                  <li>• Your referral commission rate is individually approved by the Super Admin and recorded in your Agent agreement</li>
                   <li>• Commission is added on top of target amount (winner gets 100% of target)</li>
                   <li>• Commission paid within 7 days of pool completion</li>
                   <li>• Minimum payout: 500 ETB</li>

@@ -1,7 +1,7 @@
 /**
  * Shared Abbaa Carraa commission calculations.
  * Pool commission is added on top of the advertised prize; the winner receives 100%.
- * Agent referral commission is a separate 10% of eligible verified attributed contributions.
+ * Agent referral commission uses each Agent's individually Super Admin-approved rate.
  * No tax or charity deduction is applied to pool commission.
  */
 function amount(value, label = 'Amount') {
@@ -30,12 +30,14 @@ export function calculateCommission(targetAmount, isAdmin = false, programType =
     programType, partnerRole, isAdmin: Boolean(isAdmin) };
 }
 /** Independent referral calculation; never subtract it from creator/platform pool commission. */
-export function calculateReferralCommission(contributionAmount, isReferred = false) {
+export function calculateReferralCommission(contributionAmount, isReferred = false, approvedRate = 0) {
   const paidAmount = amount(contributionAmount, 'Contribution amount');
-  const influencerCommission = isReferred ? Math.round(paidAmount * 10) / 100 : 0;
+  const rate = amount(approvedRate ?? 0, 'Approved referral rate');
+  if (rate > 100) throw new TypeError('Approved referral rate cannot exceed 100%');
+  const influencerCommission = isReferred ? Math.round(paidAmount * rate) / 100 : 0;
   return { contributionAmount: paidAmount, grossCommission: influencerCommission, charityContribution: 0,
     netCommission: influencerCommission, totalCommission: influencerCommission, influencerCommission,
-    platformCommission: 0, influencerRate: isReferred ? 10 : 0, platformRate: 0, charityRateOfCommission: 0 };
+    platformCommission: 0, influencerRate: isReferred ? rate : 0, platformRate: 0, charityRateOfCommission: 0 };
 }
 export function formatCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none', configuredRates = null) {
   const calc = calculateCommission(targetAmount, isAdmin, programType, partnerRole, configuredRates);
@@ -80,7 +82,7 @@ export function calculatePlatformEarnings(totalVolume, totalCommissionRate = 20)
 export function getRoleCommission(role) {
   const map = {
     individual: { asCreator: 0, asParticipant: 0, description: 'Individual participants do not earn pool commission.' },
-    agent: { asCreator: 0, asParticipant: 10, description: 'Agents earn a separate 10% of each verified contribution attributed to their active referral.' },
+    agent: { asCreator: 0, asParticipant: 0, description: 'Agent referral commission follows the individual rate approved by the Super Admin and recorded in the agreement.' },
     vendor: { asCreator: 0, asParticipant: 0, description: 'Vendor creator share follows the saved pool commission agreement.' },
     organization: { asCreator: 0, asParticipant: 0, description: 'Organization creator share follows the saved pool commission agreement.' },
     admin: { asCreator: 0, asParticipant: 0, description: 'Admin-created pool commission belongs entirely to the platform.' }

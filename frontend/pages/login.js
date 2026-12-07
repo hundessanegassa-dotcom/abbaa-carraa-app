@@ -85,10 +85,15 @@ export default function Login() {
       localStorage.setItem('pendingRole', 'individual');
       sessionStorage.setItem('pendingRole', 'individual');
       
+      // Keep the OAuth redirect URI fixed at /auth/callback. The requested
+      // in-app destination is already persisted in same-origin storage; adding
+      // a dynamic query string can fail an exact Supabase redirect allow-list.
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl.toString(),
           queryParams: {
             access_type: 'offline',
           },

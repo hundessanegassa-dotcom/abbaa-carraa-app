@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="800" viewBox="0 0 2000 800">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#dff5ff"/><stop offset="1" stop-color="#8fc7e8"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#ffe77a"/><stop offset="1" stop-color="#e9a51a"/></linearGradient>
+ <linearGradient id="green" x2="1" y2="1"><stop stop-color="#0f766e"/><stop offset="1" stop-color="#064e3b"/></linearGradient>
+ <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#172554"/></linearGradient>
+ <linearGradient id="rose" x2="1" y2="1"><stop stop-color="#fb7185"/><stop offset="1" stop-color="#9f1239"/></linearGradient>
+ <linearGradient id="dark" x2="0" y2="1"><stop stop-color="#1e293b"/><stop offset="1" stop-color="#020617"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-opacity=".18"/></filter>
+</defs>
+<!-- 1 Prize home and vehicle -->
+<g transform="translate(0 0)">
+ <rect width="400" height="400" fill="url(#sky)"/><circle cx="320" cy="65" r="36" fill="#fff4c2"/>
+ <path d="M0 280 Q100 220 200 280 T400 260 V400 H0Z" fill="#7dbb79"/>
+ <rect x="55" y="155" width="215" height="150" rx="5" fill="#fff" filter="url(#shadow)"/><path d="M35 165 L160 75 L290 165Z" fill="#b45335"/><path d="M85 170 L160 116 L238 170" fill="none" stroke="#7c2d12" stroke-width="8"/>
+ <rect x="90" y="205" width="48" height="65" fill="#7dd3fc"/><rect x="184" y="205" width="48" height="65" fill="#7dd3fc"/><rect x="148" y="225" width="30" height="80" fill="#9a3412"/>
+ <g transform="translate(130 282)" filter="url(#shadow)"><path d="M5 42 L28 10 Q40 0 70 0 H170 Q190 4 205 35 L220 44 V76 H0 V54Z" fill="#f8fafc" stroke="#334155" stroke-width="5"/><path d="M48 12 H105 V39 H25Z M116 12 H168 Q185 15 195 39 H116Z" fill="#60a5fa"/><circle cx="48" cy="76" r="18" fill="#1e293b"/><circle cx="176" cy="76" r="18" fill="#1e293b"/><circle cx="48" cy="76" r="8" fill="#cbd5e1"/><circle cx="176" cy="76" r="8" fill="#cbd5e1"/></g>
+ <circle cx="340" cy="315" r="32" fill="url(#gold)"/><path d="M340 291 V339 M316 315 H364" stroke="#fff" stroke-width="7"/>
+</g>
+<!-- 2 Merkato market -->
+<g transform="translate(400 0)">
+ <rect width="400" height="400" fill="#fef3c7"/><path d="M0 280 Q100 245 210 280 T400 265 V400 H0Z" fill="#d6a66b"/>
+ <rect x="25" y="125" width="350" height="175" rx="8" fill="#fff7ed" filter="url(#shadow)"/><path d="M15 130 L55 55 H345 L385 130Z" fill="#b45309"/><path d="M15 130 H385" stroke="#fff" stroke-width="9"/>
+ <path d="M35 130 L70 55 H125 L105 130 M145 130 L160 55 H215 L215 130 M255 130 L245 55 H300 L325 130" fill="#fbbf24"/>
+ <rect x="45" y="165" width="310" height="125" fill="#92400e"/><rect x="65" y="185" width="270" height="92" fill="#fef3c7"/>
+ <g fill="#16a34a"><ellipse cx="105" cy="228" rx="22" ry="13"/><ellipse cx="165" cy="235" rx="20" ry="13"/><ellipse cx="225" cy="226" rx="22" ry="14"/></g><g fill="#ef4444"><circle cx="125" cy="250" r="13"/><circle cx="190" cy="252" r="14"/><circle cx="270" cy="246" r="13"/></g>
+ <g transform="translate(50 250)"><circle cx="0" cy="0" r="22" fill="#8d5524"/><path d="M-24 -3 Q0 -35 24 -3" fill="#1f2937"/><path d="M-22 25 L-30 110 H30 L22 25Z" fill="#2563eb"/></g>
+ <g transform="translate(320 245)"><circle cx="0" cy="0" r="22" fill="#a16207"/><path d="M-24 -4 Q0 -34 24 -4" fill="#111827"/><path d="M-22 25 L-32 115 H32 L22 25Z" fill="#0f766e"/></g>
+ <g fill="#fff"><circle cx="60" cy="80" r="7"/><circle cx="100" cy="80" r="7"/><circle cx="140" cy="80" r="7"/><circle cx="180" cy="80" r="7"/></g>
+</g>
+<!-- 3 City VIP map -->
+<g transform="translate(800 0)">
+ <rect width="400" height="400" fill="#dbeafe"/><path d="M0 300 L80 255 L140 280 L220 220 L300 260 L400 210 V400 H0Z" fill="#93c5fd"/>
+ <g transform="translate(90 45)" filter="url(#shadow)"><path d="M120 5 L190 28 L215 88 L200 135 L230 180 L195 230 L150 260 L110 235 L75 248 L40 205 L20 160 L38 110 L15 70 L65 32Z" fill="#fff" stroke="#2563eb" stroke-width="7"/><path d="M90 40 L125 80 L160 65 L178 110 L145 145 L168 190 L125 218 L88 185 L58 150 L70 105Z" fill="#bfdbfe" stroke="#60a5fa" stroke-width="3"/>
+ <g fill="#facc15" stroke="#fff" stroke-width="4"><circle cx="120" cy="75" r="11"/><circle cx="165" cy="105" r="11"/><circle cx="88" cy="145" r="11"/><circle cx="145" cy="178" r="11"/><circle cx="185" cy="190" r="11"/><circle cx="68" cy="95" r="9"/><circle cx="110" cy="220" r="9"/></g></g>
+ <g fill="#1e40af" opacity=".85"><rect x="25" y="325" width="55" height="55" rx="5"/><rect x="90" y="305" width="42" height="75" rx="5"/><rect x="145" y="335" width="60" height="45" rx="5"/><rect x="220" y="310" width="48" height="70" rx="5"/><rect x="285" y="328" width="80" height="52" rx="5"/></g>
+ <path d="M25 300 Q100 255 165 295 T370 285" fill="none" stroke="#facc15" stroke-width="5" stroke-dasharray="8 10"/>
+</g>
+<!-- 4 partner handshake -->
+<g transform="translate(1200 0)">
+ <rect width="400" height="400" fill="#ede9fe"/><circle cx="320" cy="75" r="42" fill="#c4b5fd"/><path d="M0 300 Q180 250 400 305 V400 H0Z" fill="#c4b5fd"/>
+ <rect x="35" y="250" width="330" height="115" rx="16" fill="#fff" filter="url(#shadow)"/>
+ <g transform="translate(75 95)"><circle cx="55" cy="45" r="35" fill="#8d5524"/><path d="M20 40 Q25 0 75 15 L90 45Z" fill="#111827"/><path d="M5 155 L20 90 Q55 65 90 90 L110 155Z" fill="#2563eb"/></g>
+ <g transform="translate(225 95)"><circle cx="55" cy="45" r="35" fill="#c68642"/><path d="M20 40 Q35 0 75 15 L90 45Z" fill="#3f2a1d"/><path d="M5 155 L20 90 Q55 65 90 90 L110 155Z" fill="#0f766e"/></g>
+ <path d="M150 210 L195 175 L245 205 L205 245 L180 235Z" fill="#fbbf24" stroke="#92400e" stroke-width="5"/><path d="M175 205 L205 225 L230 205" fill="none" stroke="#92400e" stroke-width="5"/>
+ <circle cx="200" cy="55" r="22" fill="url(#gold)"/><path d="M188 55 L198 65 L215 43" fill="none" stroke="#fff" stroke-width="6"/>
+</g>
+<!-- 5 independent shop -->
+<g transform="translate(1600 0)">
+ <rect width="400" height="400" fill="#dcfce7"/><rect x="25" y="110" width="350" height="240" rx="10" fill="#fff" filter="url(#shadow)"/>
+ <path d="M15 120 L50 45 H350 L385 120Z" fill="#0f766e"/><path d="M15 120 H385" stroke="#fff" stroke-width="8"/>
+ <path d="M55 120 L85 45 H145 L130 120 M175 120 L180 45 H240 L250 120 M280 120 L270 45 H330 L355 120" fill="#34d399"/>
+ <rect x="55" y="155" width="130" height="160" rx="5" fill="#bfdbfe"/><path d="M120 155 V315 M55 230 H185" stroke="#fff" stroke-width="8"/>
+ <rect x="220" y="160" width="120" height="75" rx="5" fill="#fef3c7"/><path d="M235 180 H325 M235 205 H305" stroke="#b45309" stroke-width="8"/>
+ <rect x="225" y="255" width="115" height="60" rx="8" fill="#16a34a"/><path d="M245 285 H320" stroke="#fff" stroke-width="8"/>
+ <circle cx="315" cy="80" r="22" fill="url(#gold)"/>
+</g>
+<!-- 6 secure login -->
+<g transform="translate(0 400)">
+ <rect width="400" height="400" fill="#dbeafe"/><circle cx="200" cy="195" r="145" fill="#bfdbfe"/>
+ <rect x="105" y="65" width="190" height="300" rx="28" fill="#0f172a" filter="url(#shadow)"/><rect x="117" y="83" width="166" height="264" rx="18" fill="url(#blue)"/>
+ <rect x="155" y="100" width="90" height="8" rx="4" fill="#93c5fd"/><path d="M200 150 C165 150 145 176 145 208 V230 H255 V208 C255 176 235 150 200 150Z" fill="#fff"/><rect x="137" y="218" width="126" height="90" rx="18" fill="#facc15"/><circle cx="200" cy="252" r="13" fill="#1e3a8a"/><path d="M200 263 V282" stroke="#1e3a8a" stroke-width="8"/>
+ <circle cx="65" cy="90" r="22" fill="#facc15"/><path d="M55 90 L63 98 L78 78" stroke="#fff" stroke-width="6" fill="none"/>
+ <circle cx="335" cy="300" r="32" fill="#16a34a"/><path d="M320 300 L332 312 L352 286" stroke="#fff" stroke-width="7" fill="none"/>
+</g>
+<!-- 7 payment verification -->
+<g transform="translate(400 400)">
+ <rect width="400" height="400" fill="#ccfbf1"/><circle cx="200" cy="190" r="150" fill="#99f6e4"/>
+ <path d="M70 80 H250 L310 140 V330 H70Z" fill="#fff" filter="url(#shadow)"/><path d="M250 80 V140 H310" fill="#d1fae5"/><path d="M110 180 H260 M110 215 H260 M110 250 H210" stroke="#94a3b8" stroke-width="12" stroke-linecap="round"/>
+ <rect x="205" y="215" width="145" height="110" rx="18" fill="url(#green)" stroke="#fff" stroke-width="6"/><path d="M235 267 L260 291 L315 238" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="100" cy="320" r="35" fill="url(#gold)"/><path d="M100 300 V340 M80 320 H120" stroke="#fff" stroke-width="6"/>
+</g>
+<!-- 8 community organization -->
+<g transform="translate(800 400)">
+ <rect width="400" height="400" fill="#ffedd5"/><path d="M0 290 Q100 245 200 290 T400 280 V400 H0Z" fill="#fdba74"/>
+ <rect x="55" y="65" width="290" height="225" rx="20" fill="#fff7ed" filter="url(#shadow)"/><rect x="85" y="95" width="230" height="150" rx="12" fill="#dbeafe"/>
+ <path d="M200 95 V245 M85 170 H315" stroke="#fff" stroke-width="9"/>
+ <g><circle cx="130" cy="185" r="22" fill="#8d5524"/><path d="M100 255 L110 210 H150 L160 255Z" fill="#2563eb"/><circle cx="205" cy="185" r="22" fill="#c68642"/><path d="M175 255 L185 210 H225 L235 255Z" fill="#0f766e"/><circle cx="280" cy="185" r="22" fill="#a16207"/><path d="M250 255 L260 210 H300 L310 255Z" fill="#7c3aed"/></g>
+ <path d="M95 315 H305" stroke="#9a3412" stroke-width="10" stroke-linecap="round"/>
+ <circle cx="200" cy="55" r="25" fill="url(#gold)"/>
+</g>
+<!-- 9 winner draw -->
+<g transform="translate(1200 400)">
+ <rect width="400" height="400" fill="#fef3c7"/><circle cx="200" cy="190" r="150" fill="#fde68a"/>
+ <path d="M100 100 Q200 45 300 100 L280 275 Q200 325 120 275Z" fill="#f8fafc" stroke="#b45309" stroke-width="12" filter="url(#shadow)"/><path d="M110 115 Q200 75 290 115" stroke="#b45309" stroke-width="10" fill="none"/>
+ <g fill="#facc15" stroke="#d97706" stroke-width="4"><circle cx="150" cy="170" r="24"/><circle cx="205" cy="155" r="25"/><circle cx="250" cy="190" r="24"/><circle cx="175" cy="220" r="24"/><circle cx="230" cy="240" r="24"/></g>
+ <path d="M200 70 V25 M180 25 H220" stroke="#92400e" stroke-width="12" stroke-linecap="round"/>
+ <path d="M200 295 V345 M150 345 H250" stroke="#92400e" stroke-width="14" stroke-linecap="round"/>
+ <path d="M65 70 L75 90 M335 70 L325 90 M50 210 H70 M330 210 H350" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/>
+</g>
+<!-- 10 seat and ticket -->
+<g transform="translate(1600 400)">
+ <rect width="400" height="400" fill="#0f172a"/><path d="M0 0 H400 V120 Q200 65 0 120Z" fill="#1e3a8a"/><circle cx="200" cy="70" r="55" fill="#fbbf24" opacity=".25"/>
+ <g fill="#334155"><rect x="35" y="155" width="75" height="65" rx="14"/><rect x="125" y="155" width="75" height="65" rx="14"/><rect x="215" y="155" width="75" height="65" rx="14"/><rect x="305" y="155" width="60" height="65" rx="14"/><rect x="35" y="245" width="75" height="65" rx="14"/><rect x="125" y="245" width="75" height="65" rx="14"/><rect x="215" y="245" width="75" height="65" rx="14"/><rect x="305" y="245" width="60" height="65" rx="14"/></g>
+ <rect x="125" y="155" width="75" height="65" rx="14" fill="#facc15" stroke="#fff" stroke-width="5"/><path d="M145 220 V238 H180 V220" fill="#facc15"/>
+ <path d="M200 65 L215 95 L248 100 L224 122 L230 155 L200 139 L170 155 L176 122 L152 100 L185 95Z" fill="url(#gold)"/>
+</g>
+</svg>

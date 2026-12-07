@@ -1382,64 +1382,51 @@ export default function AdminDashboard() {
 
   async function verifyAgent(agentId, approved, rejectionReason = null) {
     try {
-      const { data: agent } = await supabase
+      const { data: agent, error: agentError } = await supabase
         .from('agents')
         .select('user_id, full_name, email')
         .eq('id', agentId)
         .maybeSingle();
-      
+      if (agentError) throw agentError;
+      if (!agent) throw new Error('Agent application not found');
+
+      let approvedRate = null;
       if (approved) {
-        await supabase
-          .from('agents')
-          .update({ 
-            is_approved: true, 
-            approved_at: new Date().toISOString(), 
-            approved_by: user?.id, 
-            status: 'active' 
-          })
-          .eq('id', agentId);
-        
-        if (agent) {
-          await supabase
-            .from('notifications')
-            .insert({ 
-              user_id: agent.user_id, 
-              title: '🎉 Agent Application Approved!', 
-              message: `Congratulations ${agent.full_name}! Your agent application has been approved.`, 
-              type: 'agent_approval', 
-              created_at: new Date().toISOString() 
-            });
+        const enteredRate = window.prompt(
+          'Enter this Agent\'s approved referral commission rate (0–100%). This rate will be saved to the Agent agreement.',
+          '0'
+        );
+        if (enteredRate === null) return;
+        approvedRate = Number(enteredRate);
+        if (!Number.isFinite(approvedRate) || approvedRate < 0 || approvedRate > 100) {
+          toast.error('Enter a valid approved rate between 0 and 100%.');
+          return;
         }
-        toast.success('Agent approved successfully');
-      } else {
-        await supabase
-          .from('agents')
-          .update({ 
-            is_approved: false, 
-            status: 'rejected', 
-            rejection_reason: rejectionReason, 
-            rejected_at: new Date().toISOString() 
-          })
-          .eq('id', agentId);
-        
-        if (agent) {
-          await supabase
-            .from('notifications')
-            .insert({ 
-              user_id: agent.user_id, 
-              title: 'Agent Application Update', 
-              message: `Dear ${agent.full_name}, your agent application has been reviewed. ${rejectionReason ? `Reason: ${rejectionReason}` : 'Please contact support.'}`, 
-              type: 'agent_rejection', 
-              created_at: new Date().toISOString() 
-            });
-        }
-        toast.success('Agent rejected');
       }
+
+      const { error: reviewError } = await supabase.rpc('review_agent_application', {
+        p_user_id: agent.user_id,
+        p_status: approved ? 'approved' : 'rejected',
+        p_commission_rate: approvedRate,
+        p_rejection_reason: rejectionReason
+      });
+      if (reviewError) throw reviewError;
+
+      await supabase.from('notifications').insert({
+        user_id: agent.user_id,
+        title: approved ? '🎉 Agent Application Approved!' : 'Agent Application Update',
+        message: approved
+          ? `Congratulations ${agent.full_name}! Your Agent application is approved. Your referral commission rate is ${approvedRate.toFixed(2)}% on eligible verified attributed contributions.`
+          : `Dear ${agent.full_name}, your Agent application has been reviewed. ${rejectionReason ? `Reason: ${rejectionReason}` : 'Please contact support.'}`,
+        type: approved ? 'agent_approval' : 'agent_rejection',
+        created_at: new Date().toISOString()
+      });
+      toast.success(approved ? 'Agent approved with the agreed commission rate.' : 'Agent rejected');
       await loadPendingApprovals();
       await loadStats();
-    } catch (error) { 
-      console.error('Agent approval error:', error); 
-      toast.error('Failed to process agent application'); 
+    } catch (error) {
+      console.error('Agent approval error:', error);
+      toast.error(error.message || 'Failed to process Agent application');
     }
   }
 

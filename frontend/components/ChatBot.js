@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { text: "👋 እንኳን ደህና መጡ ወደ Abbaa Carraa Ethio! | Welcome to Abbaa Carraa Ethio!\n\n💚 I'm your assistant. Ask me anything about our prize platform!\n\nእንዴት ልረዳዎት እችላለሁ?", sender: "bot", timestamp: new Date() }
+    { text: "👋 Welcome to Abbaa Carraa Ethiopia!\n\nI'm your assistant. Ask me about our programs, approved pool rules, payment verification, or account support.", sender: "bot", timestamp: new Date() }
   ]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);

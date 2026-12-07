@@ -234,7 +234,7 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
         <div className="sticky top-0 bg-white border-b p-5 flex justify-between items-center">
           <div>
             <h2 className="text-2xl font-bold">🤝 Become an Agent</h2>
-            <p className="text-sm text-gray-500">Earn 10% commission on every successful contribution!</p>
+            <p className="text-sm text-gray-500">Earn referral commission at the rate approved in your Agent agreement.</p>
           </div>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-700 text-2xl">×</button>
         </div>
@@ -246,8 +246,8 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
               <span className="text-3xl">💰</span>
               <div>
                 <p className="font-bold text-green-800">Commission Structure</p>
-                <p className="text-sm text-green-700">Earn 10% commission from customers you bring to the platform!</p>
-                <p className="text-xs text-green-600 mt-1">Example: Customer contributes 10,000 ETB → You earn 1,000 ETB</p>
+                <p className="text-sm text-green-700">Your Super Admin-approved referral rate applies to eligible verified contributions.</p>
+                <p className="text-xs text-green-600 mt-1">Your exact rate and payment terms will be confirmed when your application is approved.</p>
               </div>
             </div>
           </div>

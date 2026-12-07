@@ -197,15 +197,15 @@ export default function BecomeOrganization() {
             <div className="bg-gradient-to-r from-blue-600 to-cyan-600 p-6 text-white">
               <div className="text-4xl mb-2">🏢</div>
               <h1 className="text-2xl font-bold">Become an Organization</h1>
-              <p className="opacity-90 mt-1">Create private pools for your members and earn 10% commission</p>
+              <p className="opacity-90 mt-1">Create private pools for your members under your approved Organization agreement</p>
             </div>
 
             <div className="p-6 bg-blue-50 border-b border-blue-100">
               <h2 className="font-bold text-blue-800 mb-3 flex items-center gap-2"><span>💰</span> How You Earn</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-white rounded-xl p-4 shadow-sm">
-                  <p className="font-semibold text-green-600 text-lg">10% Commission</p>
-                  <p className="text-sm text-gray-600">You earn 10% commission on every private pool you create</p>
+                  <p className="font-semibold text-green-600 text-lg">Approved Commission</p>
+                  <p className="text-sm text-gray-600">Any organizer share is set by the Super Admin and recorded in your approved agreement</p>
                   <div className="mt-2 p-2 bg-gray-50 rounded-lg">
                     <p className="text-xs text-gray-500">Example:</p>
                     <p className="text-sm font-semibold">500,000 ETB pool → You earn 50,000 ETB</p>
@@ -321,7 +321,7 @@ export default function BecomeOrganization() {
               <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
                 <p className="text-sm text-yellow-800 flex items-start gap-2">
                   <span>ℹ️</span>
-                  <span>Your application will be reviewed within 2-3 business days. Once approved, you can create private pools and start earning 10% commission!</span>
+                  <span>Your application will be reviewed by the platform. If approved, your responsibilities and any commission share will be stated in your agreement before you begin.</span>
                 </p>
               </div>
 

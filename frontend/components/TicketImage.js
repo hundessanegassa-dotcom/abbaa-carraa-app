@@ -13,7 +13,7 @@ export default function TicketImage({
   createdAt = null,
   poolType = 'regular',
   show3D = false,
-  language = 'am',
+  language = 'en',
   onDownload,
   onClose
 }) {

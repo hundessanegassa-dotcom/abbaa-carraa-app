@@ -24,6 +24,9 @@ export const supabase = hasCredentials
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        // Use PKCE consistently so OAuth callbacks exchange a one-time code
+        // against the verifier stored by this same browser client.
+        flowType: 'pkce',
         storage: typeof window !== 'undefined' ? window.localStorage : undefined,
       },
       global: {

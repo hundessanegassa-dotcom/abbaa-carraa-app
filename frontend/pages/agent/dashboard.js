@@ -6,6 +6,7 @@ import Link from 'next/link';
 import DashboardLayout from '../../components/DashboardLayout';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import BackButton from '../../components/BackButton';
+import AgentCommissionAgreement from '../../components/dashboards/AgentCommissionAgreement';
 import toast from 'react-hot-toast';
 
 export default function AgentDashboard() {
@@ -13,6 +14,7 @@ export default function AgentDashboard() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [agentDetails, setAgentDetails] = useState(null);
+  const [requiresCommissionAgreement, setRequiresCommissionAgreement] = useState(false);
   const [loading, setLoading] = useState(true);
   
   const [stats, setStats] = useState({ 
@@ -84,6 +86,11 @@ export default function AgentDashboard() {
       }
       
       setAgentDetails(agentData);
+      if (Number.isFinite(Number(agentData.approved_commission_rate))) {
+        const { data: agreementStatus, error: agreementError } = await supabase.rpc('get_agent_commission_agreement_status');
+        if (agreementError) throw agreementError;
+        setRequiresCommissionAgreement(agreementStatus?.has_approved_rate === true && agreementStatus?.accepted !== true);
+      }
       await loadAgentData(user.id);
       
     } catch (error) {
@@ -320,13 +327,19 @@ export default function AgentDashboard() {
   return (
     <DashboardLayout 
       title="Agent Dashboard" 
-      subtitle={`Earn 10% commission - ${getProgramLabel(agentDetails?.program_type)}`}
+      subtitle={`Approved Agent agreement - ${getProgramLabel(agentDetails?.program_type)}`}
       icon="🤝"
       bgGradient="from-yellow-500 to-orange-500"
       user={user}
       profile={profile}
     >
       <BackButton fallbackHref="/" />
+      {requiresCommissionAgreement && (
+        <AgentCommissionAgreement
+          agent={agentDetails}
+          onAccepted={() => setRequiresCommissionAgreement(false)}
+        />
+      )}
 
       {/* Agent Info Card */}
       <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-l-4 border-yellow-500 rounded-xl p-5 mb-8">
@@ -355,8 +368,12 @@ export default function AgentDashboard() {
             <span className="text-3xl">💰</span>
             <div>
               <p className="font-bold text-green-800">Commission Structure</p>
-              <p className="text-sm text-green-700">You earn <strong>10% commission</strong> on every successful contribution from customers you bring!</p>
-              <p className="text-xs text-green-600 mt-1">Example: Customer contributes 10,000 ETB → You earn 1,000 ETB</p>
+              <p className="text-sm text-green-700">Your individual approved referral rate applies only to eligible, verified contributions attributed to you.</p>
+              {Number.isFinite(Number(agentDetails?.approved_commission_rate)) ? (
+                <p className="text-xs text-green-600 mt-1">Example: Customer contributes 10,000 ETB → You earn ETB {(10000 * Number(agentDetails.approved_commission_rate) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} at your approved {Number(agentDetails.approved_commission_rate).toFixed(2)}% rate.</p>
+              ) : (
+                <p className="text-xs text-amber-700 mt-1">Your referral rate must be approved by the Super Admin before commissions can be earned.</p>
+              )}
             </div>
           </div>
           <div className="bg-green-200 rounded-full px-4 py-2">

@@ -47,7 +47,7 @@ export default function ReferralSystem({isOpen=true,onClose,userId,title='Agent 
           <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Earned commission</p><p className="text-xl font-bold">ETB {Number(data.earnings||0).toLocaleString()}</p></div>
           <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Pending commission</p><p className="text-xl font-bold">ETB {Number(data.pending||0).toLocaleString()}</p></div>
         </div>
-        <p className="text-xs text-slate-500 mt-4">Your share is 50% of the post-charity commission on verified, attributed contributions. Charity is 2% of gross commission. Referral commission is not paid on pending or unverified payments.</p>
+        <p className="text-xs text-slate-500 mt-4">Your referral commission share follows your Super Admin-approved agreement and is calculated only from eligible, verified contributions. Pending or unverified payments are not commission-eligible.</p>
         {data.referrals?.length>0&&<div className="mt-5"><h3 className="font-bold">Recent referrals</h3><div className="mt-2 space-y-2 max-h-48 overflow-y-auto">{data.referrals.slice(0,10).map(row=><div key={row.id} className="border rounded-lg p-3 text-sm flex justify-between gap-3"><div><p className="font-semibold">{row.program_type||'All programs'}</p><p className="text-xs text-slate-500">{new Date(row.assigned_at).toLocaleDateString()} • {row.is_active?'Active':'Inactive'}</p></div><p className="font-semibold">ETB {Number(row.total_contribution_amount||0).toLocaleString()}</p></div>)}</div></div>}
       </>}
     </div>

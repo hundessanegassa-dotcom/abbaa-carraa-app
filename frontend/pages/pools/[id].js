@@ -340,14 +340,10 @@ export default function PoolDetails() {
       }
       const updatedParticipant = result.participant;
       setParticipantData(updatedParticipant);
-      setShowPayment(false);
-      setShowTicket(true);
-
       setPaymentSubmitted(true);
       setShowPayment(false);
-      setShowTicket(true);
-      
-      toast.success('Payment submitted. Your official ticket will be available after verification', { id: loadingToast });
+      toast.dismiss(loadingToast);
+      await router.replace('/dashboard?paymentSubmitted=1');
       
     } catch (error) {
       console.error('Payment submission error:', error);

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import DashboardLayout from '../DashboardLayout';
 import toast from 'react-hot-toast';
+import AgentCommissionAgreement from './AgentCommissionAgreement';
 
 export default function AgentDashboard() {
   const router = useRouter();
@@ -23,6 +24,8 @@ export default function AgentDashboard() {
   const [pendingDeliveries, setPendingDeliveries] = useState([]);
   const [recentContributions, setRecentContributions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [commissionAgreementAccepted, setCommissionAgreementAccepted] = useState(false);
+  const [checkingCommissionAgreement, setCheckingCommissionAgreement] = useState(true);
 
   useEffect(() => {
     loadAgentData();
@@ -50,6 +53,14 @@ export default function AgentDashboard() {
         .eq('user_id', user.id)
         .maybeSingle();
       setAgentData(agent);
+      if (agent?.approved_commission_rate != null && agent?.is_approved === true && agent?.status === 'active') {
+        const { data: agreementStatus, error: agreementError } = await supabase.rpc('get_agent_commission_agreement_status');
+        if (agreementError) throw agreementError;
+        setCommissionAgreementAccepted(agreementStatus?.has_approved_rate === true && agreementStatus?.accepted === true);
+      } else {
+        setCommissionAgreementAccepted(false);
+      }
+      setCheckingCommissionAgreement(false);
       
       const agentFilter = agent ? { agent_id: agent.id } : { created_by: user.id };
       const { data: pools } = await supabase
@@ -64,12 +75,12 @@ export default function AgentDashboard() {
 
       const { data: commissions } = await supabase
         .from('commissions')
-        .select('amount, status, net_amount')
+        .select('commission_amount, status, commission_rate')
         .eq('user_id', user.id);
 
-      const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-      const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.net_amount || c.amount || 0), 0) || 0;
-      const totalCommission = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
+      const pendingCommission = commissions?.filter(c => c.status === 'pending')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
+      const paidCommission = commissions?.filter(c => c.status === 'paid')?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
+      const totalCommission = commissions?.reduce((sum, c) => sum + (c.commission_amount || 0), 0) || 0;
 
       const { data: deliveries } = await supabase
         .from('pools')
@@ -109,6 +120,7 @@ export default function AgentDashboard() {
       console.error('Error loading agent data:', error); 
       toast.error('Failed to load dashboard data');
     } finally { 
+      setCheckingCommissionAgreement(false);
       setLoading(false); 
     }
   }
@@ -130,7 +142,7 @@ export default function AgentDashboard() {
     }
   }
 
-  if (loading) {
+  if (loading || checkingCommissionAgreement) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-yellow-50 to-orange-50">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-600 mx-auto mb-4"></div>
@@ -139,19 +151,20 @@ export default function AgentDashboard() {
     );
   }
 
-  const charityAmount = stats.total_commission * 0.02;
-  const livesImpacted = Math.floor(charityAmount / 100);
-  const commissionRate = 10;
 
   return (
     <DashboardLayout 
       title={`Welcome, Agent ${profile?.full_name?.split(' ')[0] || ''}! 🤝`} 
-      subtitle="Create pools, earn 10% commission, deliver prizes" 
+      subtitle="Manage approved pools, track verified commissions, and deliver prizes" 
       icon="🤝" 
       bgGradient="from-yellow-600 to-orange-600" 
       user={user} 
       profile={profile}
     >
+      {agentData?.approved_commission_rate != null && !commissionAgreementAccepted && (
+        <AgentCommissionAgreement agent={agentData} onAccepted={() => setCommissionAgreementAccepted(true)} />
+      )}
+
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
         <div className="bg-white rounded-2xl shadow-md p-4 text-center hover:shadow-lg transition">
@@ -176,11 +189,6 @@ export default function AgentDashboard() {
           <p className="text-gray-500 text-xs">Paid Commission</p>
           <p className="text-2xl font-bold text-green-600">ETB {stats.paid_commission.toLocaleString()}</p>
         </div>
-        <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white text-center">
-          <p className="text-xs opacity-90">Charity Impact</p>
-          <p className="text-2xl font-bold">💚 {livesImpacted}</p>
-          <p className="text-[10px] opacity-80">from {commissionRate}% commission</p>
-        </div>
       </div>
 
       {/* Agent Explanation Card */}
@@ -189,12 +197,13 @@ export default function AgentDashboard() {
           <div className="text-3xl">🤝</div>
           <div>
             <h3 className="font-bold text-yellow-800 text-base">Your Agent Dashboard</h3>
+            <p className="text-sm text-yellow-700 mt-1">Approved referral rate: <strong>{agentData?.approved_commission_rate == null ? 'Pending Super Admin approval' : `${Number(agentData.approved_commission_rate).toFixed(2)}%`}</strong></p>
             <p className="text-sm text-yellow-700 mt-1">
-              As an <strong>Agent</strong>, you can create prize pools and earn <strong>{commissionRate}% commission</strong> on every pool that completes successfully.
+              As an <strong>Agent</strong>, you can create approved prize pools and earn eligible commissions according to your Super Admin-approved agreement.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Create pools with your own prizes</div>
-              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Earn 10% commission on total collection</div>
+              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Track commissions under your approved terms</div>
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Deliver prizes to winners</div>
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Track your earnings and pending commissions</div>
             </div>
@@ -207,9 +216,8 @@ export default function AgentDashboard() {
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">💰</div>
           <h3 className="font-bold text-gray-800">How Commission Works</h3>
-          <p className="text-xs text-gray-600 mt-2">You earn <strong className="text-green-600">10%</strong> of target amount</p>
-          <p className="text-xs text-gray-500 mt-1">Example: 500,000 ETB pool</p>
-          <p className="text-lg font-bold text-yellow-600">= 50,000 ETB</p>
+          <p className="text-xs text-gray-600 mt-2">Your commission rate and share are set by the Super Admin and recorded in your approved agreement.</p>
+          <p className="text-xs text-gray-500 mt-1">Only verified, eligible transactions are included in the commission ledger.</p>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">📋</div>
@@ -262,14 +270,14 @@ export default function AgentDashboard() {
               <div className="divide-y">
                 {recentPools.map(pool => {
                   const progress = (pool.current_amount / pool.target_amount) * 100;
-                  const potentialCommission = pool.target_amount * 0.10;
+                  const approvedRate = Number(agentData?.approved_commission_rate || 0);
                   return (
                     <div key={pool.id} className="p-3 hover:bg-gray-50 transition">
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
                           <h3 className="font-bold text-gray-800 text-sm">{pool.prize_name}</h3>
                           <p className="text-xs text-gray-500">Target: ETB {pool.target_amount?.toLocaleString()}</p>
-                          <p className="text-xs text-green-600">Potential: ETB {potentialCommission.toLocaleString()}</p>
+                          <p className="text-xs text-green-600">Approved referral rate: {approvedRate.toFixed(2)}% on eligible verified attributed contributions</p>
                         </div>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] ${
                           pool.status === 'active' ? 'bg-green-100 text-green-800' : 
@@ -366,12 +374,6 @@ export default function AgentDashboard() {
         </ul>
       </div>
 
-      {/* Charity Section */}
-      <div className="mt-6 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white">
-        <div className="flex items-center gap-2 mb-2"><span className="text-2xl">💚</span><h3 className="font-bold">Making a Difference</h3></div>
-        <p className="text-sm opacity-95">2% of your commissions support kidney & heart disease treatment in Ethiopia.</p>
-        {charityAmount > 0 && <p className="text-sm mt-2">Your contribution: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
-      </div>
     </DashboardLayout>
   );
 }

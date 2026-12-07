@@ -11,8 +11,8 @@ export default function AuthCallback() {
   const [showAgreement, setShowAgreement] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [processingComplete, setProcessingComplete] = useState(false);
-  const callbackStarted = useRef(false);
+  // Keep one callback operation across Next/React Strict Mode effect replays.
+  const callbackPromise = useRef(null);
 
   const getPreferredWorkspaceUrl = async (session) => {
     if (!session?.access_token) return null;
@@ -36,17 +36,22 @@ export default function AuthCallback() {
   };
 
   const getStoredRedirectUrl = () => {
-    let redirectUrl = localStorage.getItem('abbaa_redirect_after_login');
-    if (redirectUrl) {
+    // OAuth providers may return only the callback URL. Preserve the explicit
+    // same-site destination in the callback query before consulting browser storage.
+    const next = router.query.next;
+    if (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//')) {
       localStorage.removeItem('abbaa_redirect_after_login');
-      return redirectUrl;
-    }
-    redirectUrl = sessionStorage.getItem('redirectAfterLogin');
-    if (redirectUrl) {
       sessionStorage.removeItem('redirectAfterLogin');
-      return redirectUrl;
+      return next;
     }
-    return null;
+    const storedLocal = localStorage.getItem('abbaa_redirect_after_login');
+    const storedSession = sessionStorage.getItem('redirectAfterLogin');
+    const redirectUrl = [storedLocal, storedSession].find(value =>
+      typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
+    ) || null;
+    localStorage.removeItem('abbaa_redirect_after_login');
+    sessionStorage.removeItem('redirectAfterLogin');
+    return redirectUrl;
   };
 
   const isPoolOrVipRedirect = (url) => {
@@ -125,6 +130,9 @@ export default function AuthCallback() {
   const processPartnerUser = useCallback(async (session, role, redirectUrl) => {
     console.log('🤝 Processing PARTNER user - Role:', role);
     await createOrUpdateProfile(session);
+    if (redirectUrl) sessionStorage.setItem('postAgreementRedirect', redirectUrl);
+    localStorage.setItem('pendingRole', role);
+    sessionStorage.setItem('pendingRole', role);
     setShowAgreement(true);
     setLoading(false);
   }, [createOrUpdateProfile]);
@@ -188,11 +196,13 @@ export default function AuthCallback() {
       const postAgreementRedirect = sessionStorage.getItem('postAgreementRedirect');
       sessionStorage.removeItem('postAgreementRedirect');
       clearStoredData();
-      if (pendingRole === 'individual') {
-        const preferredUrl = postAgreementRedirect ? null : await getPreferredWorkspaceUrl(session);
-        router.replace(postAgreementRedirect || preferredUrl || '/workspace');
+      if (postAgreementRedirect && postAgreementRedirect.startsWith('/') && !postAgreementRedirect.startsWith('//')) {
+        router.replace(postAgreementRedirect);
+      } else if (pendingRole === 'individual') {
+        const preferredUrl = await getPreferredWorkspaceUrl(session);
+        router.replace(preferredUrl || '/workspace');
       } else {
-        router.push(`/become-${pendingRole}`);
+        router.replace(`/become-${pendingRole}`);
       }
       
     } catch (err) {
@@ -212,100 +222,115 @@ export default function AuthCallback() {
   }, [router]);
 
   useEffect(() => {
-    let isMounted = true;
+    if (!router.isReady) return;
 
     const handleCallback = async () => {
-      if (callbackStarted.current) return;
-      callbackStarted.current = true;
       try {
-        // Supabase may already have exchanged the OAuth code during client initialization.
-        // Only exchange it manually if no session exists yet.
+        const callbackUrl = new URL(window.location.href);
+        const callbackHash = new URLSearchParams(callbackUrl.hash.replace(/^#/, ''));
+        const providerError = callbackUrl.searchParams.get('error_description')
+          || callbackUrl.searchParams.get('error')
+          || callbackHash.get('error_description')
+          || callbackHash.get('error');
+        if (providerError) {
+          throw new Error(providerError);
+        }
+
+        // Supabase's PKCE URL detection may exchange the code during client
+        // initialization. getSession waits for initialization; only exchange
+        // manually if initialization did not produce a session.
         let { data: { session }, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
 
-        const authCode = typeof router.query.code === 'string' ? router.query.code : null;
+        const authCode = callbackUrl.searchParams.get('code')
+          || (typeof router.query.code === 'string' ? router.query.code : null);
+
         if (!session && authCode) {
           const { data: exchangeData, error: exchangeError } =
             await supabase.auth.exchangeCodeForSession(authCode);
-          if (exchangeError) throw exchangeError;
-          session = exchangeData?.session || null;
+
+          if (exchangeError) {
+            // The URL detector may have completed the exchange concurrently.
+            const retry = await supabase.auth.getSession();
+            if (retry.error) throw retry.error;
+            session = retry.data?.session || null;
+            if (!session) throw exchangeError;
+          } else {
+            session = exchangeData?.session || null;
+          }
         }
 
         if (!session) {
-          throw new Error('No Supabase session was created. Please restart sign-in.');
+          const retry = await supabase.auth.getSession();
+          if (retry.error) throw retry.error;
+          session = retry.data?.session || null;
         }
 
-        // Read and clear the saved destination only after a valid session exists.
+        if (!session?.user?.id || !session.access_token) {
+          throw new Error(
+            'Google returned to the app, but Supabase did not establish a session. Check the Supabase callback URL allow-list and the Vercel preview environment variables.'
+          );
+        }
+
+        // Keep the original same-site destination until authentication is
+        // confirmed. Never accept an external redirect.
         const redirectUrl = getStoredRedirectUrl();
         const isPoolVip = isPoolOrVipRedirect(redirectUrl);
-        console.log('🟢 Callback - Redirect URL:', redirectUrl);
+        console.log('OAuth callback session established; destination:', redirectUrl || '/workspace');
 
-        let pendingRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole') || 'individual';
-        
-        if (isPoolVip) {
-          pendingRole = 'individual';
-          console.log('🎯 Pool/VIP redirect - Forcing role to individual');
-        }
-        
-        const { data: existingProfile } = await supabase
+        let pendingRole = localStorage.getItem('pendingRole')
+          || sessionStorage.getItem('pendingRole')
+          || 'individual';
+
+        if (isPoolVip) pendingRole = 'individual';
+
+        const { data: existingProfile, error: profileLookupError } = await supabase
           .from('profiles')
           .select('role, agreement_accepted')
           .eq('id', session.user.id)
           .maybeSingle();
 
+        if (profileLookupError) {
+          console.warn('Profile lookup after authentication failed:', profileLookupError);
+        }
+
         if (existingProfile?.agreement_accepted === true && pendingRole !== 'individual') {
           await processPartnerUser(session, pendingRole, redirectUrl);
-          if (isMounted) setProcessingComplete(true);
           return;
         }
 
         if (existingProfile?.agreement_accepted === true) {
-          console.log('✅ Existing user with current agreement acceptance');
           if (redirectUrl) {
             clearStoredData();
-            window.location.href = redirectUrl;
+            window.location.replace(redirectUrl);
             return;
           }
           clearStoredData();
           const preferredUrl = await getPreferredWorkspaceUrl(session);
-          router.replace(preferredUrl || '/workspace');
+          window.location.replace(preferredUrl || '/workspace');
           return;
         }
 
-        if (isMounted) {
-          if (pendingRole === 'individual') {
-            await processIndividualUser(session, redirectUrl);
-          } else {
-            await processPartnerUser(session, pendingRole, redirectUrl);
-          }
+        if (pendingRole === 'individual') {
+          await processIndividualUser(session, redirectUrl);
+        } else {
+          await processPartnerUser(session, pendingRole, redirectUrl);
         }
-        
-        if (isMounted) {
-          setProcessingComplete(true);
-        }
-        
       } catch (err) {
-        console.error('Callback error:', err);
-        if (isMounted) {
-          setError(err.message);
-          toast.error('Authentication failed');
-        }
-        setTimeout(() => router.push('/login'), 3000);
+        console.error('OAuth callback failed:', err);
+        setError(err?.message || 'Authentication could not be completed.');
+        toast.error(err?.message || 'Authentication failed');
       } finally {
-        if (isMounted && !processingComplete) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     };
 
-    if (router.isReady) {
-      handleCallback();
+    // React Strict Mode can replay effects. Reuse the same exchange promise so
+    // a one-time PKCE code is never exchanged twice.
+    if (!callbackPromise.current) {
+      callbackPromise.current = handleCallback();
     }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [router.isReady, router.query.code, processIndividualUser, processPartnerUser, router]);
+  }, [router.isReady, router.asPath, processIndividualUser, processPartnerUser]);
 
   if (error) {
     return (
@@ -315,7 +340,7 @@ export default function AuthCallback() {
           <h2 className="text-xl font-bold mb-2">Authentication Error</h2>
           <p className="text-gray-600 mb-4">{error}</p>
           <button 
-            onClick={() => router.push('/login')} 
+            onClick={() => { callbackPromise.current = null; router.push('/login'); }} 
             className="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700"
           >
             Back to Login

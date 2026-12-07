@@ -275,7 +275,7 @@ export default function BecomeAgent() {
             <div className="bg-gradient-to-r from-yellow-500 to-orange-500 p-6 text-white">
               <div className="text-4xl mb-2">🤝</div>
               <h1 className="text-2xl font-bold">Become an Agent</h1>
-              <p className="opacity-90 mt-1">Earn 10% commission on every successful contribution</p>
+              <p className="opacity-90 mt-1">Earn referral commission under your individually approved Agent agreement</p>
             </div>
 
             {/* Benefits Banner */}
@@ -284,8 +284,8 @@ export default function BecomeAgent() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="bg-white rounded-xl p-3 text-center shadow-sm">
                   <div className="text-2xl mb-1">💰</div>
-                  <p className="font-semibold">10% Commission</p>
-                  <p className="text-xs text-gray-500">On every successful contribution</p>
+                  <p className="font-semibold">Approved Commission Rate</p>
+                  <p className="text-xs text-gray-500">On eligible verified referred contributions</p>
                 </div>
                 <div className="bg-white rounded-xl p-3 text-center shadow-sm">
                   <div className="text-2xl mb-1">🔗</div>

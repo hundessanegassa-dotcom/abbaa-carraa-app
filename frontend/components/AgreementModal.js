@@ -7,7 +7,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
   const [hasScrolled, setHasScrolled] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [language, setLanguage] = useState('en');
+  const [language] = useState('en');
   const [downloading, setDownloading] = useState(false);
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
   const agreementRef = useRef(null);
@@ -59,7 +59,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🤝 Agent Agreement',
           sections: [
-            { title: '1. Agent Commission Structure', content: 'You earn a 50% share of the net commission attributable to verified contributions made through your validated referral links. The total pool commission is set by the Super Admin and is added on top of the advertised winner prize. Any creator or agent share follows the current approved agreement and ledger. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
+            { title: '1. Agent Commission Structure', content: 'Your individual referral commission rate is set and approved by the Super Admin and must be disclosed to you in a separate Agent Commission Agreement before referral commissions become payable. Commissions apply only to eligible, verified contributions attributed to your validated referral links. The total pool commission is set by the Super Admin and is added on top of the advertised winner prize. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
             { title: '2. Pool Creation Rules', content: 'You must accurately describe prizes. No misleading claims. All pools must have a valid end date and real prize.' },
             { title: '3. Prize Delivery and Cash Guarantee', content: 'PrizeHub is responsible for ensuring the winner receives the exact advertised product or its published cash-equivalent value on the fulfillment date shown on the pool before participation begins. You must keep prize descriptions and referral promotions accurate and must not promise a different amount or date.' },
             { title: '4. Agent Verification', content: 'You must provide valid Digital ID for verification. Your application is subject to admin approval.' },
@@ -188,13 +188,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
               </div>
             </div>
             <div className="flex gap-2">
-              <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
-                <button onClick={() => setLanguage('en')} className={`px-3 py-1 rounded-md text-sm font-medium transition ${language === 'en' ? 'bg-green-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}>🇬🇧 English</button>
-                <button onClick={() => setLanguage('am')} className={`px-3 py-1 rounded-md text-sm font-medium transition ${language === 'am' ? 'bg-green-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}>🇪🇹 አማርኛ</button>
-                <button onClick={() => setLanguage('om')} className={`px-3 py-1 rounded-md text-sm font-medium transition ${language === 'om' ? 'bg-green-600 text-white' : 'text-gray-600 hover:bg-gray-200'}`}>🇪🇹 Oromoo</button>
-              </div>
-              
-              <div className="relative">
+<div className="relative">
                 <button onClick={() => setShowDownloadMenu(!showDownloadMenu)} className="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition flex items-center gap-1">📥 {t.download}</button>
                 {showDownloadMenu && (
                   <div className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border z-20">
