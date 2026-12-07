@@ -239,7 +239,7 @@ export default function Navbar() {
     const accountType = getNormalizedUserType();
     if (isCreator || accountType === 'shop') return { text: 'Create Pool', link: '/creator/create-pool', icon: '📦' };
     if (accountType === 'agent') return { text: 'Create Pool', link: '/create-pool', icon: '📦' };
-    if (accountType === 'vendor') return { text: language === 'am' ? 'ምርት ዘርዝር' : 'List Product', link: '/vendor/listings/create', icon: '🏪' };
+    if (accountType === 'vendor') return { text: 'List Product', link: '/vendor/listings/create', icon: '🏪' };
     if (accountType === 'organization') return { text: 'Create Private Pool', link: '/create-pool?type=private', icon: '🏊' };
     if (userRole === 'admin' || accountType === 'admin') return { text: 'Create Pool', link: '/create-pool', icon: '👑' };
     return null;
@@ -255,13 +255,13 @@ export default function Navbar() {
       links.push({ text: 'Become Pool Creator', link: '/creator/apply', color: 'text-green-600' });
     }
     if (isIndividual && !hasAgentApplication) {
-      links.push({ text: language === 'am' ? '🤝 ወኪል ይሁኑ' : '🤝 Become Agent', link: '/become-agent', color: 'text-yellow-600' });
+      links.push({ text: '🤝 Become Agent', link: '/become-agent', color: 'text-yellow-600' });
     }
     if (isIndividual && !hasVendorApplication) {
-      links.push({ text: language === 'am' ? '🏪 ነጋዴ ይሁኑ' : '🏪 Become Vendor', link: '/become-vendor', color: 'text-purple-600' });
+      links.push({ text: '🏪 Become Vendor', link: '/become-vendor', color: 'text-purple-600' });
     }
     if (isIndividual && !hasOrgApplication) {
-      links.push({ text: language === 'am' ? '🏢 ድርጅት ይሁኑ' : '🏢 Become Organization', link: '/become-organization', color: 'text-cyan-600' });
+      links.push({ text: '🏢 Become Organization', link: '/become-organization', color: 'text-cyan-600' });
     }
     return links;
   };
@@ -322,7 +322,7 @@ export default function Navbar() {
               {/* Creator Shop Link */}
               {isCreator && (
                 <Link href="/creator/dashboard" className="px-2 lg:px-3 py-2 text-sm text-green-700 hover:bg-green-50 rounded-lg transition flex items-center gap-1">
-                  🏪 {language === 'am' ? 'የእኔ መደብር' : 'My Shop'}
+                  🏪 {'My Shop'}
                 </Link>
               )}
               
@@ -401,7 +401,7 @@ export default function Navbar() {
                       {/* Creator Shop Link */}
                       {isCreator && (
                         <Link href="/creator/dashboard" className="flex items-center gap-2 px-3 py-2 text-sm text-green-700 hover:bg-green-50 rounded-lg transition">
-                          <span>🏪</span> {language === 'am' ? 'የእኔ መደብር' : 'My Shop'}
+                          <span>🏪</span> {'My Shop'}
                         </Link>
                       )}
                       
@@ -487,7 +487,7 @@ export default function Navbar() {
               {/* Creator Shop Mobile Link */}
               {isCreator && (
                 <Link href="/creator/dashboard" className="block py-2 px-3 text-sm text-green-700 bg-green-50 hover:bg-green-100 rounded-lg" onClick={() => setMobileMenuOpen(false)}>
-                  🏪 {language === 'am' ? 'የእኔ መደብር' : 'My Shop'}
+                  🏪 {'My Shop'}
                 </Link>
               )}
               
