@@ -239,13 +239,13 @@ const TRANSLATIONS = {
 // ============================================
 const userSessions = {};
 
-async function getUserLanguage(userId) {
+async function getUserLanguage() {
   // The Telegram experience is English-only. Ignore legacy profile language
   // values so existing accounts cannot re-enable translated menus or replies.
   return 'en';
 }
 
-async function updateUserLanguage(userId, lang) {
+async function updateUserLanguage(userId) {
   // Keep legacy callback compatibility while enforcing English for all users.
   if (!supabase || !isSupabaseConfigured()) return false;
   
