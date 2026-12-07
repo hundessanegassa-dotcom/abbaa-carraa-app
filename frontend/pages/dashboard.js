@@ -68,6 +68,13 @@ export default function Dashboard() {
       setLanguage('en');
   }, []);
 
+  // After payment proof is saved, bring the participant straight to their ticket dashboard.
+  useEffect(() => {
+    if (!router.isReady || router.query.paymentSubmitted !== '1') return;
+    toast.success('Payment proof submitted. See your UNVERIFIED ticket in your dashboard. It will become valid for download after an administrator verifies your payment.');
+    router.replace('/dashboard', undefined, { shallow: true });
+  }, [router.isReady, router.query.paymentSubmitted]);
+
   // Deliberately avoid a continuous requestAnimationFrame state loop.
   // Static transforms keep dashboards responsive, especially on mobile devices.
 
