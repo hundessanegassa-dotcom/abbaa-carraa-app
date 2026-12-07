@@ -38,22 +38,41 @@ export default function CitiesPage() {
       if (configData && configData.length > 0) {
         configData.forEach(c => {
           const cityId = c.city_id || (c.city_name ? c.city_name.toLowerCase().replace(/\s+/g, '-') : 'city');
+          if (combinedMap.has(cityId)) return; // API is newest-first; retain the latest city configuration.
           const meta = getCityData(cityId);
+          const tiers = ['daily', 'weekly', 'monthly'].map(type => ({
+            type,
+            entryFee: Number(c[type + '_entry'] || 0),
+            prize: Number(c[type + '_prize'] || 0),
+            seats: Number(c[type + '_total_seats'] || (type === 'daily' ? c.total_seats : 0) || 0),
+            winners: Number(c[type + '_winner_count'] || 1),
+            cashEquivalent: Number(c[type + '_cash_equivalent'] || 0),
+            fulfillmentDate: c[type + '_fulfillment_date'] || null,
+            enabled: c[type + '_pool_enabled'] === true
+          })).filter(tier => tier.enabled || (tier.entryFee > 0 && tier.prize > 0 && tier.seats > 0));
+          const fees = tiers.map(tier => tier.entryFee).filter(value => value > 0);
+          const prizes = tiers.map(tier => tier.prize).filter(value => value > 0);
+          const totalSeats = tiers.reduce((sum, tier) => sum + tier.seats, 0);
+          const firstTier = tiers[0] || null;
+          const entryFrom = fees.length ? Math.min(...fees) : 0;
+          const prizeUpTo = prizes.length ? Math.max(...prizes) : 0;
           combinedMap.set(cityId, {
             id: cityId,
             name: c.city_name || meta.name.split('|')[0].trim(),
             nameEn: meta.name.split('|')[1]?.trim() || cityId,
             slogan: c.description || meta.slogan || 'Join City VIP and win big!',
-            prize: `ETB ${((c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_prize']) || c.prize_amount || 1000000).toLocaleString()}`,
-            cashEquivalent: c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_cash_equivalent'] || c.cash_equivalent_value || c.daily_prize || 0,
-            fulfillmentDate: c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_fulfillment_date'] || c.prize_fulfillment_date || null,
+            prize: prizeUpTo ? 'ETB ' + prizeUpTo.toLocaleString() : 'Prize details pending',
+            entryFrom,
+            prizeUpTo,
+            totalSeats,
+            tiers,
+            cashEquivalent: firstTier?.cashEquivalent || 0,
+            fulfillmentDate: firstTier?.fulfillmentDate || null,
             bannerUrl: c.banner_url || null,
-            seatInventoryId: 'city_' + cityId + '_' + (c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')),
-            contribution: c.contribution_amount || 500,
+            seatInventoryId: 'city_' + cityId + '_' + (firstTier?.type || 'daily'),
+            contribution: entryFrom,
             color: meta.color || 'from-gray-700 to-gray-900',
-            icon: meta.icon || '🏙️',
-            businesses: meta.businesses || '5,000+',
-            workers: meta.workers || '20,000+'
+            icon: meta.icon || '🏙️'
           });
         });
       }
@@ -63,24 +82,30 @@ export default function CitiesPage() {
           const cityId = p.city ? p.city.toLowerCase().replace(/\s+/g, '-') : 'city';
           if (!combinedMap.has(cityId)) {
             const meta = getCityData(cityId);
+            const entryFrom = Number(p.entry_fee || p.contribution_amount || 0);
+            const prizeUpTo = Number(p.target_amount || 0);
+            const totalSeats = Number(p.total_seats || 0);
+            const tiers = [{ type: 'active', entryFee: entryFrom, prize: prizeUpTo, seats: totalSeats, winners: Number(p.number_of_winners || 1) }];
             combinedMap.set(cityId, {
               id: cityId,
               name: p.city || meta.name.split('|')[0].trim(),
               nameEn: meta.name.split('|')[1]?.trim() || cityId,
               slogan: p.description || meta.slogan || 'Join City VIP and win big!',
-              prize: `ETB ${(p.target_amount || 1000000).toLocaleString()}`,
+              prize: prizeUpTo ? 'ETB ' + prizeUpTo.toLocaleString() : 'Prize details pending',
+              entryFrom,
+              prizeUpTo,
+              totalSeats,
+              tiers,
               bannerUrl: p.banner_url || null,
-              contribution: p.entry_fee || p.contribution_amount || 500,
+              contribution: entryFrom,
               color: meta.color || 'from-gray-700 to-gray-900',
-              icon: meta.icon || '🏙️',
-              businesses: meta.businesses || '5,000+',
-              workers: meta.workers || '20,000+'
+              icon: meta.icon || '🏙️'
             });
           }
         });
       }
 
-      // If no admin pools created yet, fallback to default initial cities so page isn't completely empty
+      // Keep the directory informative without inventing fees or prize amounts before a city is configured.
       if (combinedMap.size === 0) {
         const defaultFeatured = ['addis-ababa', 'dire-dawa', 'mekelle', 'adama', 'hawassa'];
         defaultFeatured.forEach(cityId => {
@@ -90,12 +115,14 @@ export default function CitiesPage() {
             name: meta.name.split('|')[0].trim(),
             nameEn: meta.name.split('|')[1]?.trim() || cityId,
             slogan: meta.slogan,
-            prize: '40,000,000 ETB',
-            contribution: 500,
+            prize: 'Program details pending',
+            entryFrom: 0,
+            prizeUpTo: 0,
+            totalSeats: 0,
+            tiers: [],
+            contribution: 0,
             color: meta.color || 'from-gray-700 to-gray-900',
-            icon: meta.icon || '🏙️',
-            businesses: meta.businesses || '10,000+',
-            workers: meta.workers || '40,000+'
+            icon: meta.icon || '🏙️'
           });
         });
       }
@@ -138,7 +165,7 @@ export default function CitiesPage() {
             </div>
           </div>
           <div className="mt-4 bg-white/10 rounded-lg p-2">
-            <p className="text-xs text-gray-300">Daily ETB 1 million | Weekly ETB 10 million | Monthly ETB 40 million</p>
+            <p className="text-xs text-gray-300">Choose a city and tier to see its current entry fee, seats and winner prize.</p>
           </div>
           <button className="mt-4 w-full bg-white text-gray-900 py-2 rounded-lg font-semibold text-sm hover:bg-gray-100 transition transform hover:scale-105">
             Join Now →
@@ -149,40 +176,48 @@ export default function CitiesPage() {
   );
 
   const CityCard = ({ city }) => (
-    <Link href={`/cities/${city.id}`}>
-      <div className="group relative bg-white rounded-2xl shadow-xl overflow-hidden transform transition-all duration-300 hover:scale-105 hover:shadow-2xl cursor-pointer h-full flex flex-col justify-between">
-        <div className="absolute top-4 right-4 z-10 bg-gradient-to-r from-gray-700 to-gray-900 text-white px-3 py-1 rounded-full text-xs font-bold">
-          🏆 {city.prize}
-        </div>
-        <div>
-          {city.bannerUrl ? <img src={city.bannerUrl} alt={city.name + ' City VIP banner'} className="w-full aspect-[16/5] object-cover" /> : (
-            <div className={`bg-gradient-to-r ${city.color} p-4 text-white text-center`}>
-              <div className="text-5xl mb-2">{city.icon}</div>
-              <h3 className="text-xl font-bold">{city.nameEn || city.name}</h3>
-              <p className="text-xs opacity-80 mt-1">{city.nameEn}</p>
+    <Link href={'/cities/' + city.id} className="group block h-full">
+      <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-xl">
+        <div className="relative h-48 overflow-hidden bg-slate-900">
+          {city.bannerUrl ? (
+            <img src={city.bannerUrl} alt={city.name + ' City VIP banner'} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+          ) : (
+            <div className={'flex h-full w-full items-center justify-center bg-gradient-to-br ' + city.color}>
+              <span className="text-7xl text-white/90">{city.icon}</span>
             </div>
           )}
-          <div className="p-5">
-            <p className="text-sm text-gray-700 mb-3 line-clamp-2">{city.slogan}</p>
-            <div className="max-h-16 overflow-y-auto rounded bg-gray-50 p-2 text-[9px] leading-4 font-mono break-words">{city.seatInventory?.length ? city.seatInventory.map(seat => `${seat.seat_number}${seat.status === 'taken' ? '●' : seat.status === 'reserved' ? '◐' : '○'}`).join(' · ') : 'Seat inventory pending initialization'}</div>
-            <div className="flex justify-around text-center text-xs mb-4">
-              <div>
-                <p className="font-bold text-gray-800">{city.businesses}</p>
-                <p className="text-gray-500">Businesses</p>
-              </div>
-              <div>
-                <p className="font-bold text-gray-800">{city.workers}</p>
-                <p className="text-gray-500">Workers</p>
-              </div>
-            </div>
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/15 to-transparent" />
+          <span className="absolute left-4 top-4 rounded-full border border-white/25 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white">City VIP</span>
+          <div className="absolute bottom-4 left-5 right-5 text-white">
+            <h3 className="text-2xl font-extrabold tracking-tight">{city.nameEn || city.name}</h3>
+            <p className="mt-1 text-xs text-white/80">{city.name}</p>
           </div>
         </div>
-        <div className="p-5 pt-0">
-          <button className="w-full bg-gradient-to-r from-gray-700 to-gray-900 text-white py-2 rounded-lg font-semibold text-sm hover:shadow-lg transition transform hover:scale-105">
-            Join {city.nameEn || city.name} VIP →
-          </button>
+        <div className="flex flex-1 flex-col p-5">
+          <p className="min-h-10 text-sm leading-5 text-slate-600 line-clamp-2">{city.slogan}</p>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-emerald-50 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Entry from</p>
+              <p className="mt-1 text-sm font-extrabold text-emerald-900">{city.entryFrom ? 'ETB ' + Number(city.entryFrom).toLocaleString() : '—'}</p>
+            </div>
+            <div className="rounded-xl bg-amber-50 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Prize up to</p>
+              <p className="mt-1 text-sm font-extrabold text-amber-900">{city.prizeUpTo ? 'ETB ' + Number(city.prizeUpTo).toLocaleString() : '—'}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Seats</p>
+              <p className="mt-1 text-sm font-extrabold text-slate-900">{Number(city.totalSeats || 0).toLocaleString()}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {(city.tiers || []).map(tier => <span key={tier.type} className="rounded-full border border-slate-200 px-2.5 py-1 text-[10px] font-semibold capitalize text-slate-600">{tier.type}</span>)}
+            {(!city.tiers || city.tiers.length === 0) && <span className="text-xs text-slate-400">Awaiting active tier configuration</span>}
+          </div>
+          <span className="mt-auto pt-5 inline-flex items-center justify-between text-sm font-bold text-slate-900">
+            Explore city program <span className="rounded-full bg-slate-900 px-3 py-1.5 text-white transition group-hover:bg-emerald-600">→</span>
+          </span>
         </div>
-      </div>
+      </article>
     </Link>
   );
 
