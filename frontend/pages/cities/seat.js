@@ -6,6 +6,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import SeatSelector from '../../components/SeatSelector';
+import BackButton from '../../components/BackButton';
 
 export default function CitySeat() {
   const router = useRouter();
@@ -273,9 +274,7 @@ export default function CitySeat() {
       <div className="min-h-screen bg-gray-50 py-6 pb-32">
         <div className="container mx-auto px-4 max-w-6xl">
           
-          <button onClick={() => router.back()} className="text-gray-500 hover:text-gray-700 mb-5 text-sm">
-            ← {language === 'am' ? 'ተመለስ' : 'Back'}
-          </button>
+          <div className="mb-5"><BackButton fallbackHref="/cities" /></div>
           
           <div className="bg-white rounded-2xl border p-5 mb-6 text-center">
             <div className="text-4xl mb-2">🏙️</div>

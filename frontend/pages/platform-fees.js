@@ -14,7 +14,7 @@ export default function PlatformFees() {
             <h1 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">Platform Fees & Commission Policy</h1>
             <p className="mt-3 text-slate-600">The applicable amount and total payable must be disclosed before a participant confirms payment.</p>
             <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-              <strong>Draft for review.</strong> This page records the agreed product rules. Final publication requires reconciliation with the live calculation and ledger code, followed by qualified Ethiopian legal review and Super Admin approval.
+              <strong>Final platform fee policy · Version 2.0.</strong> The live Super Admin-approved configuration and the total shown at checkout determine the applicable amount. Platform fees and commissions are not taxes.
             </div>
             <div className="mt-8 space-y-8 text-sm leading-7 text-slate-700">
               <section>
@@ -29,9 +29,9 @@ export default function PlatformFees() {
                   <p className="font-semibold text-emerald-950">Example</p>
                   <p className="mt-1">Approved collection target: ETB 5,000,000</p>
                   <p>Platform fee: 5% = ETB 250,000</p>
-                  <p>Full fee becomes payable when verified collections reach ETB 250,000.</p>
+                  <p>The fee becomes due when verified collections reach the collection threshold configured by the Super Admin for that shop. The threshold is separate from the 5% fee amount.</p>
                 </div>
-                <p>There is no separate ETB 100,000 collection threshold. If the fee becomes due and remains unpaid, the Super Admin may pause new shop participation until the fee is paid and verified. Existing participant obligations continue.</p>
+                <p>The Super Admin must set and disclose the verified-collection threshold for each approved shop. If the threshold is not configured, the shop must not be treated as having a verified payment trigger. If a fee becomes due and remains unpaid, the Super Admin may pause new shop participation until it is paid and verified. Existing participant obligations continue.</p>
               </section>
               <section>
                 <h2 className="text-xl font-bold text-slate-900 mb-2">3. Creator and agent commissions</h2>

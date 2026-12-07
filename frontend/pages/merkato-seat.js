@@ -27,36 +27,30 @@ export default function MerkatoSeat() {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [language, setLanguage] = useState('en');
 
-  // VIP Pools configuration
+  // Visual metadata only. All amounts, seat counts, and prize values come from active Super Admin configuration.
   const vipPools = {
-    daily: {
-      name: "Daily Millionaire",
-      entryFee: 500,
-      prize: 1000000,
-      totalSeats: 2400,
-      color: "from-blue-600 to-blue-800",
-      icon: "⭐",
-      drawDate: "Every Day at 8:00 PM"
-    },
-    weekly: {
-      name: "Weekly Mega Winner",
-      entryFee: 2500,
-      prize: 10000000,
-      totalSeats: 4800,
-      color: "from-green-600 to-green-800",
-      icon: "🏆",
-      drawDate: "Every Sunday at 6:00 PM"
-    },
-    monthly: {
-      name: "Monthly Legend",
-      entryFee: 5000,
-      prize: 40000000,
-      totalSeats: 9600,
-      color: "from-orange-600 to-orange-800",
-      icon: "👑",
-      drawDate: "Last Day of Month at 8:00 PM"
-    }
+    daily: { name: "Daily Millionaire", color: "from-blue-600 to-blue-800", icon: "⭐", drawDate: "Daily draw" },
+    weekly: { name: "Weekly Mega Winner", color: "from-green-600 to-green-800", icon: "🏆", drawDate: "Weekly draw" },
+    monthly: { name: "Monthly Legend", color: "from-orange-600 to-orange-800", icon: "👑", drawDate: "Monthly draw" }
   };
+  const [tierConfigs, setTierConfigs] = useState({});
+  const [tierConfigsLoading, setTierConfigsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/merkato/pools', { cache: 'no-store' })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error('Merkato tier configuration unavailable')))
+      .then(result => {
+        const next = {};
+        (result.configured || []).forEach(item => {
+          if (item?.tier && ['daily', 'weekly', 'monthly'].includes(item.tier)) next[item.tier] = item;
+        });
+        if (active) setTierConfigs(next);
+      })
+      .catch(error => console.warn('Could not load active Merkato tier details:', error.message))
+      .finally(() => { if (active) setTierConfigsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('appLanguage', 'en');
@@ -278,15 +272,43 @@ export default function MerkatoSeat() {
               <p className="mt-2 text-slate-600">Select Daily, Weekly, or Monthly before proceeding to seat selection.</p>
             </div>
             <div className="grid gap-5 md:grid-cols-3">
-              {Object.entries(vipPools).map(([key, pool]) => (
-                <button key={key} type="button" onClick={() => setSelectedType(key)}
-                  className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-500 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
-                  <div className="text-4xl">{pool.icon}</div>
-                  <h2 className="mt-3 text-xl font-bold text-slate-900">{pool.name}</h2>
-                  <p className="mt-2 text-sm leading-5 text-slate-600">Select this tier to load its current contribution, prize, and available seats.</p>
-                  <span className="mt-5 inline-flex rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white">Choose this tier</span>
-                </button>
-              ))}
+              {Object.entries(vipPools).map(([key, pool]) => {
+                const config = tierConfigs[key];
+                const entryFee = Number(config?.contribution_amount || 0);
+                const prize = Number(config?.prize_amount || 0);
+                const seats = Number(config?.total_seats || 0);
+                const winners = Number(config?.winner_count || 1);
+                const available = !!config && seats > 0 && entryFee > 0 && prize > 0;
+                return (
+                  <button key={key} type="button" disabled={tierConfigsLoading || !available} onClick={() => setSelectedType(key)}
+                    className="group rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:cursor-not-allowed disabled:opacity-60">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-3xl">{pool.icon}</span>
+                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700">{available ? 'Active tier' : tierConfigsLoading ? 'Loading' : 'Not configured'}</span>
+                    </div>
+                    <h2 className="mt-4 text-xl font-extrabold text-slate-900">{config?.name || pool.name}</h2>
+                    <div className="mt-4 grid grid-cols-3 gap-2">
+                      <div className="rounded-xl bg-slate-50 p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Entry</p>
+                        <p className="mt-1 text-sm font-extrabold text-emerald-700">ETB {entryFee.toLocaleString()}</p>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Seats</p>
+                        <p className="mt-1 text-sm font-extrabold text-slate-900">{seats.toLocaleString()}</p>
+                      </div>
+                      <div className="rounded-xl bg-slate-50 p-3">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Winners</p>
+                        <p className="mt-1 text-sm font-extrabold text-slate-900">{winners}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 rounded-xl bg-amber-50 px-4 py-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Winner prize</p>
+                      <p className="mt-1 text-xl font-black text-amber-900">ETB {prize.toLocaleString()}</p>
+                    </div>
+                    <span className="mt-4 inline-flex rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white group-hover:bg-amber-600">{available ? 'Choose this tier' : 'Unavailable'}</span>
+                  </button>
+                );
+              })}
             </div>
             <div className="mt-8 text-center"><Link href="/" className="text-blue-700 underline">Back to Home</Link></div>
           </div>
@@ -317,25 +339,24 @@ export default function MerkatoSeat() {
             </p>
           </div>
 
-          {/* 3 Type Buttons */}
+          {/* Configured tier summary and quick tier switching */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            {Object.entries(vipPools).map(([key, pool]) => (
-              <button
-                key={key}
-                onClick={() => setSelectedType(key)}
-                className={`p-5 rounded-2xl border-2 text-left transition-all transform hover:scale-105 ${
-                  selectedType === key
-                    ? `bg-gradient-to-r ${pool.color} text-white shadow-lg border-transparent`
-                    : 'bg-white border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <div className="text-3xl mb-1">{pool.icon}</div>
-                <div className="text-lg font-bold">{language === 'am' ? pool.nameAm : pool.name}</div>
-                <div className={`text-2xl font-bold ${selectedType === key ? 'text-white' : 'text-gray-700'}`}>
-                  ETB {pool.entryFee.toLocaleString()}
-                </div>
-              </button>
-            ))}
+            {Object.entries(vipPools).map(([key, pool]) => {
+              const config = tierConfigs[key];
+              const selected = selectedType === key;
+              return (
+                <button key={key} type="button" disabled={!config} onClick={() => setSelectedType(key)}
+                  className={'rounded-2xl border p-4 text-left transition ' + (selected ? 'border-amber-500 bg-amber-50 shadow-md' : 'border-slate-200 bg-white hover:border-amber-300') + (!config ? ' opacity-50 cursor-not-allowed' : '')}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-2xl">{pool.icon}</span>
+                    <span className="text-[10px] font-bold uppercase text-slate-500">{config ? 'Active' : 'Unavailable'}</span>
+                  </div>
+                  <div className="mt-2 font-bold text-slate-900">{config?.name || pool.name}</div>
+                  <div className="mt-2 text-sm font-bold text-emerald-700">Entry ETB {Number(config?.contribution_amount || 0).toLocaleString()}</div>
+                  <div className="text-xs text-slate-600">{Number(config?.total_seats || 0).toLocaleString()} seats · Winner ETB {Number(config?.prize_amount || 0).toLocaleString()}</div>
+                </button>
+              );
+            })}
           </div>
 
           {/* Pool Info */}
@@ -345,7 +366,7 @@ export default function MerkatoSeat() {
                 {'Selected Pool'}
               </div>
               <div className="font-bold text-lg">
-                {language === 'am' ? poolInfo.nameAm : poolInfo.name}
+                {poolInfo.name}
               </div>
               <div className="text-xs text-gray-400 mt-1">
                 📅 {poolInfo.drawDate}
@@ -356,7 +377,7 @@ export default function MerkatoSeat() {
                 {'Total Seats'}
               </div>
               <div className="font-bold text-2xl text-gray-800">
-                {poolInfo.totalSeats.toLocaleString()}
+                {Number(poolInfo.totalSeats || 0).toLocaleString()}
               </div>
             </div>
           </div>

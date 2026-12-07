@@ -152,6 +152,9 @@ export default function AgentApply() {
       return;
     }
     
+    // Keep the selected file in form state immediately so a quick submit cannot
+    // race the asynchronous image compression/preview work.
+    setFormData(prev => ({ ...prev, [field]: selectedFile }));
     toast.loading('Compressing image...', { id: `compress-${field}` });
     
     try {

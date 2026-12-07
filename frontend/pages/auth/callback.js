@@ -25,8 +25,8 @@ export default function AuthCallback() {
       const result = await response.json();
       const roles = result.roles || [];
       const preferredRole = localStorage.getItem('abbaa_preferred_workspace');
-      const selected = (preferredRole && roles.find(item => item.role === preferredRole))
-        || roles.find(item => item.role === 'admin')
+      const selected = roles.find(item => item.role === 'admin')
+        || (preferredRole && roles.find(item => item.role === preferredRole))
         || (roles.length === 1 ? roles[0] : null);
       return selected?.href || null;
     } catch (err) {
@@ -39,7 +39,7 @@ export default function AuthCallback() {
     // OAuth providers may return only the callback URL. Preserve the explicit
     // same-site destination in the callback query before consulting browser storage.
     const next = router.query.next;
-    if (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//')) {
+    if (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && next !== '/' && next !== '/home') {
       localStorage.removeItem('abbaa_redirect_after_login');
       sessionStorage.removeItem('redirectAfterLogin');
       return next;
@@ -47,7 +47,7 @@ export default function AuthCallback() {
     const storedLocal = localStorage.getItem('abbaa_redirect_after_login');
     const storedSession = sessionStorage.getItem('redirectAfterLogin');
     const redirectUrl = [storedLocal, storedSession].find(value =>
-      typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
+      typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && value !== '/' && value !== '/home'
     ) || null;
     localStorage.removeItem('abbaa_redirect_after_login');
     sessionStorage.removeItem('redirectAfterLogin');
@@ -195,11 +195,15 @@ export default function AuthCallback() {
       
       const postAgreementRedirect = sessionStorage.getItem('postAgreementRedirect');
       sessionStorage.removeItem('postAgreementRedirect');
+      const preferredUrl = pendingRole === 'individual' ? await getPreferredWorkspaceUrl(session) : null;
+      const safePostAgreementRedirect = postAgreementRedirect && postAgreementRedirect.startsWith('/') && !postAgreementRedirect.startsWith('//');
+      const adminShouldWin = preferredUrl === '/admin/dashboard' && !isPoolOrVipRedirect(postAgreementRedirect);
       clearStoredData();
-      if (postAgreementRedirect && postAgreementRedirect.startsWith('/') && !postAgreementRedirect.startsWith('//')) {
+      if (adminShouldWin) {
+        router.replace('/admin/dashboard');
+      } else if (safePostAgreementRedirect) {
         router.replace(postAgreementRedirect);
       } else if (pendingRole === 'individual') {
-        const preferredUrl = await getPreferredWorkspaceUrl(session);
         router.replace(preferredUrl || '/workspace');
       } else {
         router.replace(`/become-${pendingRole}`);
@@ -300,13 +304,19 @@ export default function AuthCallback() {
         }
 
         if (existingProfile?.agreement_accepted === true) {
+          const preferredUrl = await getPreferredWorkspaceUrl(session);
+          const adminShouldWin = preferredUrl === '/admin/dashboard' && !isPoolVip;
+          if (adminShouldWin) {
+            clearStoredData();
+            window.location.replace('/admin/dashboard');
+            return;
+          }
           if (redirectUrl) {
             clearStoredData();
             window.location.replace(redirectUrl);
             return;
           }
           clearStoredData();
-          const preferredUrl = await getPreferredWorkspaceUrl(session);
           window.location.replace(preferredUrl || '/workspace');
           return;
         }

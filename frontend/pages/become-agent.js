@@ -147,17 +147,23 @@ export default function BecomeAgent() {
       return;
     }
     
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (type === 'digital_id') {
-        setDigitalIdFile(file);
-        setPreviewDigitalId(reader.result);
-      } else {
-        setBusinessLicenseFile(file);
-        setPreviewLicense(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    // Save the selected file immediately; FileReader preview is asynchronous
+    // and must not control whether the form considers the document uploaded.
+    if (type === 'digital_id') {
+      setDigitalIdFile(file);
+      setPreviewDigitalId(file.type.startsWith('image/') ? URL.createObjectURL(file) : null);
+    } else {
+      setBusinessLicenseFile(file);
+      setPreviewLicense(file.type.startsWith('image/') ? URL.createObjectURL(file) : null);
+    }
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (type === 'digital_id') setPreviewDigitalId(reader.result);
+        else setPreviewLicense(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const uploadFile = async (file, folder) => {

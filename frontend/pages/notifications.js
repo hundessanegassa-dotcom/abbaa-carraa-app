@@ -537,9 +537,6 @@ export default function NotificationsPage() {
                   Clear all filters
                 </button>
               )}
-              <Link href="/dashboard" className="inline-block mt-4 text-purple-600 hover:underline">
-                ← Back to Dashboard
-              </Link>
             </div>
           ) : (
             <div className="divide-y divide-gray-100">

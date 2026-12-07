@@ -1,9 +1,14 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
+
 async function requireAdmin(admin, userId) {
   const { data: adminRecord, error } = await admin.from('admins')
     .select('role').eq('user_id', userId).eq('is_active', true).maybeSingle();
   if (error) throw error;
   return adminRecord?.role === 'super_admin';
+}
+
+function validPositiveNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
 export default async function handler(req, res) {
@@ -14,11 +19,35 @@ export default async function handler(req, res) {
     if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Super Admin access required' });
 
     if (req.method === 'GET') {
-      return res.status(200).json({ id: true, trigger_rate: 5, fee_rate: 5, locked: true });
+      const { data, error } = await admin.from('platform_settings')
+        .select('setting_value')
+        .eq('setting_key', 'independent_shop_fee_config')
+        .maybeSingle();
+      if (error) throw error;
+      const config = data?.setting_value || { fee_rate: 5, collection_threshold: 100000 };
+      return res.status(200).json({
+        fee_rate: 5,
+        collection_threshold: Number(config.collection_threshold || 100000),
+        locked: true
+      });
     }
+
     if (req.method === 'PATCH') {
-      return res.status(409).json({ error: 'The independent-shop platform fee is 5% of the Super Admin-approved collection target. The one-time fee becomes payable when verified collections reach the locked fee amount. No separate ETB 100,000 threshold applies. Customer commission remains optional and separate.' });
+      const threshold = Number(req.body?.collection_threshold);
+      if (!validPositiveNumber(threshold)) {
+        return res.status(400).json({ error: 'Enter a collection threshold greater than zero.' });
+      }
+      const { error } = await admin.from('platform_settings').upsert({
+        setting_key: 'independent_shop_fee_config',
+        setting_value: { fee_rate: 5, collection_threshold: threshold },
+        description: 'Independent Shop platform fee remains 5% of approved collection target; Super Admin-configurable verified collection trigger.',
+        updated_at: new Date().toISOString(),
+        updated_by: user.id
+      }, { onConflict: 'setting_key' });
+      if (error) throw error;
+      return res.status(200).json({ success: true, fee_rate: 5, collection_threshold: threshold, locked: true });
     }
+
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
     console.error('Shop fee config failed:', error);

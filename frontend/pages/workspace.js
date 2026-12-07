@@ -19,6 +19,7 @@ export default function Workspace() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!router.isReady) return;
     let active = true;
     async function load() {
       try {
@@ -38,9 +39,15 @@ export default function Workspace() {
         // The admin dashboard remains protected by its server-side access check.
         const hasAdminWorkspace = result.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
         const preferredWorkspace = localStorage.getItem('abbaa_preferred_workspace');
-        if (hasAdminWorkspace) {
-          router.replace('/admin/dashboard');
-          return;
+        const explicitChooser = router.query.choose === '1';
+        if (!explicitChooser) {
+          const defaultWorkspace = (hasAdminWorkspace && result.roles.find(item => item.role === 'admin'))
+            || (preferredWorkspace && result.roles.find(item => item.role === preferredWorkspace))
+            || (result.roles.length === 1 ? result.roles[0] : null);
+          if (defaultWorkspace?.href) {
+            router.replace(defaultWorkspace.href);
+            return;
+          }
         }
       } catch (err) {
         if (active) setError(err.message || 'Workspace information is unavailable');
@@ -50,7 +57,7 @@ export default function Workspace() {
     }
     load();
     return () => { active = false; };
-  }, [router]);
+  }, [router, router.isReady, router.query.choose]);
 
   const openWorkspace = (item) => {
     if (!item?.href || !item.href.startsWith('/')) return;

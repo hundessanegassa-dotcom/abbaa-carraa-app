@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import Head from 'next/head';
 import toast from 'react-hot-toast';
 import BankTransferUpload from '../../components/BankTransferUpload';
+import BackButton from '../../components/BackButton';
 
 export default function MerkatoPayment() {
   const router = useRouter();
@@ -125,12 +126,7 @@ export default function MerkatoPayment() {
 
       <div className="min-h-screen bg-gray-50 py-8">
         <div className="container mx-auto px-4 max-w-4xl">
-          <button 
-            onClick={() => router.back()} 
-            className="text-gray-600 hover:text-gray-800 mb-4 inline-flex items-center gap-1"
-          >
-            ← Back
-          </button>
+          <div className="mb-4"><BackButton fallbackHref="/merkato-seat" /></div>
 
           {showPayment && participantData && (
             <BankTransferUpload

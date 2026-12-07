@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import Head from 'next/head';
 import toast from 'react-hot-toast';
+import BackButton from '../../components/BackButton';
 
 // Optimized file upload utilities
 const validateFile = (file) => {
@@ -313,12 +314,7 @@ export default function CityPayment() {
 
       <div className="min-h-screen bg-gray-100 py-12">
         <div className="container mx-auto px-4 max-w-md">
-          <button 
-            onClick={() => router.back()} 
-            className="text-gray-600 hover:text-gray-800 mb-4 inline-flex items-center gap-1"
-          >
-            ← Back
-          </button>
+          <div className="mb-4"><BackButton fallbackHref="/cities" /></div>
 
           <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
             <div className="bg-gradient-to-r from-gray-700 to-gray-900 p-6 text-white">

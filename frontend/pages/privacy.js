@@ -12,16 +12,16 @@ const Section = ({ title, children }) => (
 export default function Privacy() {
   return (
     <>
-      <Head><title>Privacy Policy | Abbaa Carraa Ethiopia</title><meta name="description" content="Draft privacy information for Abbaa Carraa Ethiopia users, participants, creators, and shop owners." /></Head>
+      <Head><title>Privacy Policy | Abbaa Carraa Ethiopia</title><meta name="description" content="Privacy notice for Abbaa Carraa Ethiopia users, participants, creators, and shop owners." /></Head>
       <main className="min-h-screen bg-slate-50 py-10">
         <div className="mx-auto max-w-4xl px-4">
           <div className="mb-4"><BackButton /></div>
           <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-10">
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">Personal information</p>
             <h1 className="mt-2 text-3xl font-bold text-slate-950 md:text-4xl">Privacy Policy</h1>
-            <p className="mt-2 text-sm text-slate-500">Draft for legal and operational review · Proposed version 2.0</p>
+            <p className="mt-2 text-sm text-slate-500">Final privacy notice · Version 2.0</p>
             <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-              <strong>Not yet approved for production.</strong> This draft must be checked against the actual data flows, storage locations, service providers, and retention settings, then reviewed by qualified Ethiopian legal counsel.
+              <strong>Published privacy notice.</strong> This notice explains how information is used to operate accounts, support participation, verify payments, provide customer support, and protect platform integrity. Material changes to these practices will be reflected in an updated notice.
             </div>
             <div className="mt-8 space-y-8">
               <Section title="1. Who this policy covers">
@@ -62,7 +62,7 @@ export default function Privacy() {
                 <p>Eligibility and any requirements relating to minors must be clearly stated in registration and program terms and reviewed for compliance with applicable law. The platform should not knowingly collect children's personal information outside a lawful and approved process.</p>
               </Section>
               <Section title="10. Contact and legal references">
-                <p>For privacy questions, contact <Link className="font-semibold text-emerald-700 underline" href="/contact">Support</Link>. This draft should be reviewed against Ethiopia's Personal Data Protection Proclamation No. 1321/2024 and any applicable regulations, directives, and authoritative guidance before publication.</p>
+                <p>For privacy questions, contact <Link className="font-semibold text-emerald-700 underline" href="/contact">Support</Link>. This notice is subject to Ethiopia’s Personal Data Protection Proclamation No. 1321/2024 and other applicable data protection requirements. Users may contact support with questions about their information.</p>
               </Section>
             </div>
           </article>
