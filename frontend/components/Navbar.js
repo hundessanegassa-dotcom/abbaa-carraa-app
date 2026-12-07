@@ -238,9 +238,9 @@ export default function Navbar() {
     if (!user) return null;
     const accountType = getNormalizedUserType();
     if (isCreator || accountType === 'shop') return { text: 'Create Pool', link: '/creator/create-pool', icon: '📦' };
-    if (accountType === 'agent') return { text: language === 'am' ? 'ፑል ፍጠር' : 'Create Pool', link: '/create-pool', icon: '📦' };
+    if (accountType === 'agent') return { text: 'Create Pool', link: '/create-pool', icon: '📦' };
     if (accountType === 'vendor') return { text: language === 'am' ? 'ምርት ዘርዝር' : 'List Product', link: '/vendor/listings/create', icon: '🏪' };
-    if (accountType === 'organization') return { text: language === 'am' ? 'የግል ፑል ፍጠር' : 'Create Private Pool', link: '/create-pool?type=private', icon: '🏊' };
+    if (accountType === 'organization') return { text: 'Create Private Pool', link: '/create-pool?type=private', icon: '🏊' };
     if (userRole === 'admin' || accountType === 'admin') return { text: 'Create Pool', link: '/create-pool', icon: '👑' };
     return null;
   };
@@ -252,7 +252,7 @@ export default function Navbar() {
     
     // Show "Become Creator" if not already a creator
     if (isIndividual && !isCreator) {
-      links.push({ text: language === 'am' ? '🏪 የፑል ፈጣሪ ይሁኑ' : '🏪 Become Pool Creator', link: '/creator/apply', color: 'text-green-600' });
+      links.push({ text: 'Become Pool Creator', link: '/creator/apply', color: 'text-green-600' });
     }
     if (isIndividual && !hasAgentApplication) {
       links.push({ text: language === 'am' ? '🤝 ወኪል ይሁኑ' : '🤝 Become Agent', link: '/become-agent', color: 'text-yellow-600' });
