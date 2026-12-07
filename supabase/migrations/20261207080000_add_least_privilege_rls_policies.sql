@@ -157,7 +157,7 @@ create policy organization_members_admin_all on public.organization_members for 
 
 create policy payout_requests_owner_select on public.payout_requests for select to authenticated using (user_id = auth.uid());
 
-create policy payout_requests_owner_insert on public.payout_requests for insert to authenticated with check (user_id = auth.uid() and amount > 0 and coalesce(status, 'pending') = 'pending' and processed_at is null and coalesce(withholding_tax, 0) = 0 and net_amount is null);
+create policy payout_requests_owner_insert on public.payout_requests for insert to authenticated with check (user_id = auth.uid() and amount > 0 and coalesce(status, 'pending') = 'pending' and processed_at is null and coalesce(withholding_tax, 0) = 0 and coalesce(net_amount, 0) = 0);
 
 create policy payout_requests_admin_all on public.payout_requests for all to authenticated using (public.is_super_admin(auth.uid())) with check (public.is_super_admin(auth.uid()));
 
