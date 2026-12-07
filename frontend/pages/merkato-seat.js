@@ -71,7 +71,8 @@ export default function MerkatoSeat() {
       setShowSeatSelector(false);
       return;
     }
-    setPoolInfo(vipPools[selectedType]);
+    // Do not show stale hard-coded prices while the active admin-configured tier loads.
+    setPoolInfo(null);
     if (type !== selectedType) {
       router.replace(`/merkato-seat?type=${selectedType}`, undefined, { shallow: true });
     }
@@ -97,8 +98,8 @@ export default function MerkatoSeat() {
           throw new Error(result.error || 'Merkato VIP seat inventory is unavailable');
         }
         if (!cancelled) {
-          setPoolInfo(current => ({
-            ...(current || {}),
+          setPoolInfo({
+            ...vipPools[selectedType],
             name: result.pool.name,
             poolId: result.pool.id,
             seatPoolId: result.pool.seat_pool_id,
@@ -280,8 +281,7 @@ export default function MerkatoSeat() {
                   className="rounded-2xl border-2 border-slate-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:border-amber-500 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
                   <div className="text-4xl">{pool.icon}</div>
                   <h2 className="mt-3 text-xl font-bold text-slate-900">{pool.name}</h2>
-                  <p className="mt-2 text-2xl font-extrabold text-amber-700">ETB {pool.entryFee.toLocaleString()}</p>
-                  <p className="mt-1 text-sm text-slate-500">{pool.drawDate}</p>
+                  <p className="mt-2 text-sm leading-5 text-slate-600">Select this tier to load its current contribution, prize, and available seats.</p>
                   <span className="mt-5 inline-flex rounded-lg bg-amber-600 px-4 py-2 font-semibold text-white">Choose this tier</span>
                 </button>
               ))}
