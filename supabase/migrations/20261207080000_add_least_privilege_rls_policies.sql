@@ -77,6 +77,7 @@ create policy chat_messages_pool_participant_select on public.chat_messages for 
   exists (select 1 from public.regular_pool_participants r where r.pool_id = chat_messages.pool_id and r.user_id = auth.uid() and r.payment_status = 'verified' and coalesce(r.status, 'active') = 'active')
   or exists (select 1 from public.merkato_vip_participants m where m.pool_id = chat_messages.pool_id and m.user_id = auth.uid() and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active')
   or exists (select 1 from public.contributions c where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid() and c.status = 'completed')
+  )
 );
 
 create policy chat_messages_pool_participant_insert on public.chat_messages for insert to authenticated with check (
@@ -88,6 +89,7 @@ create policy chat_messages_pool_participant_insert on public.chat_messages for 
     exists (select 1 from public.regular_pool_participants r where r.pool_id = chat_messages.pool_id and r.user_id = auth.uid() and r.payment_status = 'verified' and coalesce(r.status, 'active') = 'active')
     or exists (select 1 from public.merkato_vip_participants m where m.pool_id = chat_messages.pool_id and m.user_id = auth.uid() and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active')
     or exists (select 1 from public.contributions c where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid() and c.status = 'completed')
+    )
   )
 );
 
