@@ -109,8 +109,8 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
 
   return (
     <Link href={`/pools/${id}`} className="block h-full">
-      <div className={`bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 h-full flex flex-col border ${
-        featured ? 'border-green-500 ring-2 ring-green-500 ring-offset-2' : 'border-gray-100'
+      <div className={`bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 h-full flex flex-col border ${
+        featured ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'
       }`}>
         
         {/* Prize Image */}
@@ -124,9 +124,9 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
               onError={() => setImageError(true)}
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-green-50 to-blue-50">
-              <span className="text-6xl mb-1">{getPrizeEmoji()}</span>
-              <span className="text-xs text-gray-500 font-medium">{prize_name || ('Prize')}</span>
+            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 via-slate-700 to-emerald-900 text-white">
+              <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em]">Prize</span>
+              <span className="mt-3 max-w-[80%] text-center text-sm font-semibold">{prize_name || title || 'Prize details'}</span>
             </div>
           )}
           
@@ -144,9 +144,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
               ⭐ {'Featured'}
             </span>
           )}
-          <span className="inline-flex items-center rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 text-xs font-bold">
-            🏆 {'Winner gets'}: ETB {formatCurrency(prizeAmount)}
-          </span>
+
           {daysLeft !== null && daysLeft > 0 && isActive && (
             <span className="inline-flex items-center rounded-full bg-gray-100 text-gray-700 px-3 py-1 text-xs font-medium">
               ⏰ {daysLeft} {'days left'}
@@ -155,7 +153,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
         </div>
 
         {/* Content */}
-        <div className="p-4 flex flex-col flex-grow">
+        <div className="p-5 flex flex-col flex-grow">
           {/* Prize Name */}
           <h3 className="text-base font-bold text-gray-800 line-clamp-1 mb-1">
             {prize_name || title || ('Prize')}
@@ -169,11 +167,11 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
           )}
 
           {/* MAIN INFO: Pay → Win - Bilingual */}
-          <div className="bg-gradient-to-r from-green-50 to-teal-50 rounded-xl p-3 mb-3 border border-green-100">
+          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-4 mb-4 border border-emerald-100">
             <div className="flex items-center justify-between">
               <div className="text-center flex-1">
                 <div className="text-[10px] text-gray-500 font-medium">🎫 {'Pay'}</div>
-                <div className="text-lg font-bold text-green-700">
+                <div className="text-lg sm:text-xl font-extrabold text-emerald-700">
                   ETB {formatCurrency(entryFee)}
                 </div>
               </div>
@@ -182,7 +180,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
               
               <div className="text-center flex-1">
                 <div className="text-[10px] text-gray-500 font-medium">🏆 {'Win'}</div>
-                <div className="text-lg font-bold text-orange-600">
+                <div className="text-lg sm:text-xl font-extrabold text-amber-700">
                   ETB {formatCurrency(prizeAmount)}
                 </div>
               </div>
@@ -225,7 +223,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
                 <span>{'Seat status'}</span>
                 <span>{seatInventory.length ? seatInventory.length.toLocaleString() : seatCount.toLocaleString()} / {seatCount.toLocaleString()}</span>
               </div>
-              <div className="max-h-28 overflow-y-auto rounded bg-gray-50 p-2 text-[10px] leading-5 font-mono break-words">
+              <div className="max-h-16 overflow-y-auto rounded-lg bg-gray-50 p-2 text-[10px] leading-5 font-mono break-words">
                 {seatsLoading ? 'Loading seat numbers…' : seatInventory.length
                   ? seatInventory.map(seat => `${seat.seat_number}${seat.status === 'taken' ? '●' : seat.status === 'reserved' || seat.status === 'pending_payment' ? '◐' : '○'}`).join(' · ')
                   : ('Seat inventory is not initialized yet')}
@@ -241,9 +239,9 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
                 🏆 {'Winner Announced'}
               </div>
             ) : isActive ? (
-              <button className="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white py-2.5 rounded-xl font-semibold text-sm transition-transform hover:scale-[1.02] active:scale-[0.98]">
-                🎯 {'Join Now'} - ETB {formatCurrency(entryFee)}
-              </button>
+              <span className="flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-emerald-700 to-teal-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition group-hover:from-emerald-800 group-hover:to-teal-800">
+                <span>Join pool</span><span>ETB {formatCurrency(entryFee)} →</span>
+              </span>
             ) : (
               <div className="w-full bg-gray-400 text-white text-center py-2.5 rounded-xl font-semibold text-sm">
                 ⏳ {'Coming Soon'}
