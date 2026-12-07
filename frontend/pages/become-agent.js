@@ -184,14 +184,6 @@ export default function BecomeAgent() {
     return publicUrl;
   };
 
-  const generateReferralCode = () => {
-    const programPrefix = formData.program_type === 'city_vip' ? 'CITY' : 
-                          formData.program_type === 'merkato_vip' ? 'MRKT' : 'REG';
-    const cityPrefix = formData.city_code ? formData.city_code.substring(0, 3).toUpperCase() : 'ALL';
-    const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
-    return `${programPrefix}_${cityPrefix}_${randomStr}`;
-  };
-
   async function handleSubmit(e) {
     e.preventDefault();
     
@@ -223,7 +215,6 @@ export default function BecomeAgent() {
       const digitalIdUrl = await uploadFile(digitalIdFile, 'digital-ids');
       const businessLicenseUrl = await uploadFile(businessLicenseFile, 'business-licenses');
       
-      const referralCode = generateReferralCode();
       const cityInfo = ETHIOPIAN_CITIES.find(c => c.code === formData.city_code);
       
       const { error: insertError } = await supabase
@@ -241,10 +232,8 @@ export default function BecomeAgent() {
           tin_number: formData.tin_number,
           digital_id_url: digitalIdUrl,
           business_license_url: businessLicenseUrl,
-          referral_code: referralCode,
           is_approved: false,
-          status: 'pending',
-          created_at: new Date().toISOString()
+          status: 'pending'
         });
       
       if (insertError) throw insertError;
