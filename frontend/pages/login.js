@@ -90,8 +90,10 @@ export default function Login() {
         && !requestedRedirect.startsWith('//')
         ? requestedRedirect
         : null;
+      // Keep the OAuth redirect URI fixed at /auth/callback. The requested
+      // in-app destination is already persisted in same-origin storage; adding
+      // a dynamic query string can fail an exact Supabase redirect allow-list.
       const callbackUrl = new URL('/auth/callback', window.location.origin);
-      if (safeRedirect) callbackUrl.searchParams.set('next', safeRedirect);
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
