@@ -12,8 +12,8 @@ export default function CitySeat() {
   const { city, type } = router.query;
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedType, setSelectedType] = useState(type || 'daily');
-  const [poolInfo, setPoolInfo] = useState(null);
+  const [selectedType, setSelectedType] = useState(null);
+  const [poolInfo, setPoolInfo] = useState({ entryFee: 0, totalSeats: 0 });
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [showSeatSelector, setShowSeatSelector] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -70,11 +70,15 @@ export default function CitySeat() {
   }, [city]);
 
   useEffect(() => {
-    if (selectedType) {
-      setPoolInfo(vipPools[selectedType]);
-      if (type !== selectedType && city) {
-        router.replace(`/cities/seat?city=${city}&type=${selectedType}`, undefined, { shallow: true });
-      }
+    if (!selectedType) {
+      // A URL parameter must never preselect a tier; participants choose explicitly.
+      setPoolInfo({ entryFee: 0, totalSeats: 0 });
+      setShowSeatSelector(false);
+      return;
+    }
+    setPoolInfo(vipPools[selectedType]);
+    if (type !== selectedType && city) {
+      router.replace(`/cities/seat?city=${city}&type=${selectedType}`, undefined, { shallow: true });
     }
   }, [selectedType, city]);
 
@@ -299,16 +303,18 @@ export default function CitySeat() {
             </button>
           </div>
 
-          <div className="bg-white rounded-xl border p-4 mb-6 flex justify-between">
-            <div>
-              <div className="text-xs text-gray-500">{language === 'am' ? 'የተመረጠ ፑል' : 'Selected Pool'}</div>
-              <div className="font-bold text-lg">{language === 'am' ? vipPools[selectedType].nameAm : vipPools[selectedType].name}</div>
+          {selectedType && (
+            <div className="bg-white rounded-xl border p-4 mb-6 flex justify-between">
+              <div>
+                <div className="text-xs text-gray-500">Selected tier</div>
+                <div className="font-bold text-lg">{vipPools[selectedType].name}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-gray-500">Total seats</div>
+                <div className="font-bold text-xl">{poolInfo.totalSeats.toLocaleString()}</div>
+              </div>
             </div>
-            <div className="text-right">
-              <div className="text-xs text-gray-500">{language === 'am' ? 'ጠቅላላ መቀመጫዎች' : 'Total Seats'}</div>
-              <div className="font-bold text-xl">{poolInfo.totalSeats.toLocaleString()}</div>
-            </div>
-          </div>
+          )}
 
           {/* Unified Seat Selector */}
           {showSeatSelector && (
