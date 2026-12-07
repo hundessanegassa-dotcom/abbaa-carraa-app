@@ -19,6 +19,7 @@ export default function Workspace() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!router.isReady) return;
     let active = true;
     async function load() {
       try {
@@ -56,7 +57,7 @@ export default function Workspace() {
     }
     load();
     return () => { active = false; };
-  }, [router]);
+  }, [router, router.isReady, router.query.choose]);
 
   const openWorkspace = (item) => {
     if (!item?.href || !item.href.startsWith('/')) return;
