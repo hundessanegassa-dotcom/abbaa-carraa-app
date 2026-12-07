@@ -54,11 +54,10 @@ export default function Login() {
         sessionStorage.setItem('telegram_session_token', result.sessionToken);
         toast.success(`Welcome ${telegramUser.first_name}! 🎉`);
         
-        const redirectPath = redirect || 
-                           sessionStorage.getItem('redirectAfterLogin') || 
-                           '/dashboard';
+        const storedRedirect = sessionStorage.getItem('redirectAfterLogin');
+        const requestedPath = [redirect, storedRedirect].find(value => typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && value !== '/' && value !== '/home');
         sessionStorage.removeItem('redirectAfterLogin');
-        router.push(redirectPath);
+        router.replace(requestedPath || '/workspace');
       } else {
         throw new Error('Authentication failed');
       }
@@ -77,7 +76,7 @@ export default function Login() {
       const requestedRedirect = typeof redirect === 'string'
         ? redirect
         : (localStorage.getItem('abbaa_redirect_after_login') || sessionStorage.getItem('redirectAfterLogin'));
-      if (requestedRedirect && requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//')) {
+      if (requestedRedirect && requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//') && requestedRedirect !== '/' && requestedRedirect !== '/home') {
         localStorage.setItem('abbaa_redirect_after_login', requestedRedirect);
         sessionStorage.setItem('redirectAfterLogin', requestedRedirect);
       }
@@ -156,8 +155,8 @@ export default function Login() {
       }
 
       toast.success('Welcome back!');
-      const redirectPath = redirect || '/workspace';
-      router.push(redirectPath);
+      const requestedPath = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/' && redirect !== '/home' ? redirect : null;
+      router.replace(requestedPath || '/workspace');
 
     } catch (error) {
       console.error('Partner login error:', error);
