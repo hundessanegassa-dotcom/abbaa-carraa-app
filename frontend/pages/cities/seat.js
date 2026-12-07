@@ -235,9 +235,8 @@ export default function CitySeat() {
       }
       setParticipantData(result.participant);
       setShowPayment(false);
-      setShowTicket(true);
-      
-      toast.success('Payment submitted! Your ticket will be issued after payment verification', { id: loadingToast });
+      toast.success('Payment proof saved. Redirecting you to your dashboard...', { id: loadingToast });
+      await router.replace('/dashboard?paymentSubmitted=1');
       
     } catch (error) {
       console.error('Payment error:', error);
