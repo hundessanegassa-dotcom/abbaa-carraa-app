@@ -160,6 +160,15 @@ function MyApp({ Component, pageProps }) {
 
   const title = getPageTitle();
   const isAuthPage = router.pathname === '/register' || router.pathname === '/login' || router.pathname === '/auth/callback';
+  const pagesWithOwnBackButton = [
+    '/about', '/winners', '/faq', '/privacy', '/platform-fees', '/terms', '/contact',
+    '/create-pool', '/notifications', '/dashboard', '/agent/dashboard',
+    '/organization/dashboard', '/admin/dashboard', '/vendor/apply', '/vendor/pools',
+    '/vendor/register', '/vendor/settings', '/vendor/analytics', '/vendor/listings/create',
+    '/vendor/deliveries', '/vendor/dashboard', '/settings', '/payment/merkato',
+    '/cities/seat', '/pools/[id]', '/cities/payment'
+  ];
+  const pageHasOwnBackButton = pagesWithOwnBackButton.includes(router.pathname);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -193,7 +202,7 @@ function MyApp({ Component, pageProps }) {
               {!isAuthPage && router.pathname !== '/' && <MovingMarquee />}
               {!isAuthPage && router.pathname !== '/' && (
                 <>
-                  {isMobile ? <MobileHeader title={title} /> : <Navbar />}
+                  {isMobile ? <MobileHeader title={title} showBackButton={!pageHasOwnBackButton && router.pathname !== '/'} /> : <Navbar />}
                 </>
               )}
               <main className={`flex-grow ${isMobile && !isAuthPage ? 'pb-20' : ''}`}>
