@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import DashboardLayout from '../DashboardLayout';
 import toast from 'react-hot-toast';
+import AgentCommissionAgreement from './AgentCommissionAgreement';
 
 export default function AgentDashboard() {
   const router = useRouter();
@@ -23,6 +24,8 @@ export default function AgentDashboard() {
   const [pendingDeliveries, setPendingDeliveries] = useState([]);
   const [recentContributions, setRecentContributions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [commissionAgreementAccepted, setCommissionAgreementAccepted] = useState(false);
+  const [checkingCommissionAgreement, setCheckingCommissionAgreement] = useState(true);
 
   useEffect(() => {
     loadAgentData();
@@ -50,6 +53,22 @@ export default function AgentDashboard() {
         .eq('user_id', user.id)
         .maybeSingle();
       setAgentData(agent);
+      if (agent?.approved_commission_rate != null && agent?.is_approved === true && agent?.status === 'active') {
+        const agreementVersion = `agent-commission-v1-rate-${Number(agent.approved_commission_rate).toFixed(3)}`;
+        const { data: acceptedAgreement, error: agreementError } = await supabase
+          .from('legal_acceptances')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('agreement_type', 'agent_commission')
+          .eq('version', agreementVersion)
+          .eq('accepted', true)
+          .limit(1);
+        if (agreementError) throw agreementError;
+        setCommissionAgreementAccepted(Boolean(acceptedAgreement?.length));
+      } else {
+        setCommissionAgreementAccepted(false);
+      }
+      setCheckingCommissionAgreement(false);
       
       const agentFilter = agent ? { agent_id: agent.id } : { created_by: user.id };
       const { data: pools } = await supabase
@@ -130,7 +149,7 @@ export default function AgentDashboard() {
     }
   }
 
-  if (loading) {
+  if (loading || checkingCommissionAgreement) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-yellow-50 to-orange-50">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-600 mx-auto mb-4"></div>
@@ -149,6 +168,10 @@ export default function AgentDashboard() {
       user={user} 
       profile={profile}
     >
+      {agentData?.approved_commission_rate != null && !commissionAgreementAccepted && (
+        <AgentCommissionAgreement agent={agentData} onAccepted={() => setCommissionAgreementAccepted(true)} />
+      )}
+
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
         <div className="bg-white rounded-2xl shadow-md p-4 text-center hover:shadow-lg transition">
