@@ -43,7 +43,7 @@ export default function Workspace() {
         if (!explicitChooser) {
           const defaultWorkspace = (hasAdminWorkspace && result.roles.find(item => item.role === 'admin'))
             || (preferredWorkspace && result.roles.find(item => item.role === preferredWorkspace))
-            || (result.roles.length === 1 ? result.roles[0] : null);
+            || (result.roles.length === 1 && (result.applications || []).length === 0 ? result.roles[0] : null);
           if (defaultWorkspace?.href) {
             router.replace(defaultWorkspace.href);
             return;
