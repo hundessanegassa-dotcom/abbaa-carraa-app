@@ -265,9 +265,10 @@ export default function CreatorApplication() {
         if (!digitalIdUrl) throw new Error('Digital ID upload did not return a file URL. Please select the file again.');
       } catch (uploadError) {
         console.error('Upload error:', uploadError);
-        toast.error(language === 'am' 
-          ? 'ሰነዶችን መስቀል አልተቻለም. እባክዎ እንደገና ይሞክሩ' 
-          : 'Failed to upload documents. Please try again');
+        toast.dismiss(loadingToast);
+        toast.error(uploadError?.message || (language === 'am'
+          ? 'ሰነዶችን መስቀል አልተቻለም. እባክዎ እንደገና ይሞክሩ'
+          : 'Failed to upload documents. Please check the file format and try again'));
         setSubmitting(false);
         return;
       }
