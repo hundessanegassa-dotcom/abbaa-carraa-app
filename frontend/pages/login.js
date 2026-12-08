@@ -178,7 +178,6 @@ export default function Login() {
         return;
       }
       const requestedPath = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/' && redirect !== '/home' ? redirect : null;
-      const requestedRole = sessionStorage.getItem('pendingRole') || localStorage.getItem('pendingRole');
       let destination = requestedPath || '/workspace';
       if (data.session?.access_token) {
         try {
