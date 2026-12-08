@@ -7,6 +7,7 @@ import TopCitySelector from './TopCitySelector';
 import NotificationCenter from './NotificationCenter';
 import LoadingSpinner from './LoadingSpinner';
 import MobileMenuSheet from './MobileMenuSheet';
+import toast from 'react-hot-toast';
 
 export default function DashboardLayout({ 
   children, 
@@ -121,7 +122,7 @@ export default function DashboardLayout({
                 {user && (
                   <NotificationCenter 
                     userId={user.id}
-                    maxDisplay={25}
+                    maxDisplay={50}
                     showSounds={true}
                     autoHide={true}
                     autoHideDuration={5000}
