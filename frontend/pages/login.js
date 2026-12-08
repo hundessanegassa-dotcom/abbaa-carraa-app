@@ -170,6 +170,13 @@ export default function Login() {
       }
 
       toast.success('Welcome back!');
+      const requestedRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole');
+      if (['agent', 'vendor', 'organization'].includes(requestedRole)) {
+        // Reuse the OAuth callback's role-specific agreement flow for password sign-ins.
+        // Never silently accept a partner agreement just because the individual terms were accepted.
+        router.replace('/auth/callback');
+        return;
+      }
       const requestedPath = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/' && redirect !== '/home' ? redirect : null;
       const requestedRole = sessionStorage.getItem('pendingRole') || localStorage.getItem('pendingRole');
       let destination = requestedPath || '/workspace';
