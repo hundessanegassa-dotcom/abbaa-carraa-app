@@ -350,7 +350,7 @@ export default function MerkatoSeat() {
               const winners = Number(config?.winner_count || 1);
               return (
                 <button key={key} type="button" disabled={!config || tierConfigsLoading} onClick={() => setSelectedType(key)}
-                  className={'group relative overflow-hidden rounded-2xl border p-5 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-emerald-100 ' + (selected ? 'border-emerald-500 bg-gradient-to-br from-emerald-50 to-white shadow-lg ring-1 ring-emerald-200' : 'border-emerald-200 bg-white hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md') + (!config ? ' opacity-60 cursor-not-allowed' : '')}>
+                  className={'group relative overflow-hidden rounded-2xl border p-5 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-emerald-100 ' + (selected ? 'border-emerald-500 bg-gradient-to-br from-emerald-50 to-white shadow-lg ring-1 ring-emerald-200' : 'border-2 border-emerald-400 bg-white hover:-translate-y-0.5 hover:border-emerald-600 hover:shadow-md') + (!config ? ' opacity-60 cursor-not-allowed' : '')}>
                   <div className="absolute right-0 top-0 h-24 w-24 rounded-bl-full bg-amber-100/60 transition group-hover:bg-amber-200/60" />
                   <div className="relative flex items-center justify-between gap-2">
                     <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-2xl text-white shadow-sm">{pool.icon}</span>
