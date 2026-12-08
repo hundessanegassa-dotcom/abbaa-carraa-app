@@ -213,6 +213,7 @@ export default function Navbar() {
   };
 
   const getDashboardLink = () => {
+    if (isAdmin) return '/admin/dashboard';
     const accountType = getNormalizedUserType();
     if (isCreator || accountType === 'shop') return '/creator/dashboard';
     if (accountType === 'agent') return '/agent/dashboard';
@@ -223,6 +224,7 @@ export default function Navbar() {
   };
 
   const getUserTypeLabel = () => {
+    if (isAdmin) return 'Administrator';
     const accountType = getNormalizedUserType();
     if (isCreator || accountType === 'shop') return 'Shop';
     const labels = {
