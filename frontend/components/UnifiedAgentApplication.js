@@ -130,21 +130,6 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
     return publicUrl;
   };
 
-  const generateReferralCode = () => {
-    const programPrefix = formData.program_type === 'city_vip' ? 'CITY' : 
-                          formData.program_type === 'merkato_vip' ? 'MRKT' :
-                          formData.program_type === 'shop' ? 'SHOP' : 'REG';
-    const cityPrefix = formData.city_code ? formData.city_code.substring(0, 3).toUpperCase() : 'ALL';
-    const randomStr = Math.random().toString(36).substring(2, 8).toUpperCase();
-    return `${programPrefix}_${cityPrefix}_${randomStr}`;
-  };
-
-  const generateReferralLink = () => {
-    const baseUrl = window.location.origin;
-    const code = generateReferralCode();
-    return `${baseUrl}/register?ref=${code}&program=${formData.program_type}&city=${formData.city_code}`;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -172,9 +157,6 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
         businessLicenseUrl = await uploadFile(businessLicenseFile, 'business-licenses');
       }
       
-      const referralCode = generateReferralCode();
-      const referralLink = generateReferralLink();
-      
       const cityInfo = ETHIOPIAN_CITIES.find(c => c.code === formData.city_code);
       
       const { error: insertError } = await supabase
@@ -192,10 +174,7 @@ export default function UnifiedAgentApplication({ onClose, preSelectedCity, preS
           tin_number: formData.tin_number,
           digital_id_url: digitalIdUrl,
           business_license_url: businessLicenseUrl,
-          referral_code: referralCode,
-          referral_link: referralLink,
-          is_approved: false,
-          created_at: new Date().toISOString()
+          is_approved: false
         });
       
       if (insertError) throw insertError;

@@ -211,6 +211,8 @@ export default function CreatorApplication() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    const digitalIdFile = formData.digital_id || (typeof document !== 'undefined' ? document.getElementById('digital_id')?.files?.[0] : null) || null;
+    const businessLicenseFile = formData.business_license || (typeof document !== 'undefined' ? document.getElementById('business_license')?.files?.[0] : null) || null;
 
     try {
       // Validate form
@@ -220,14 +222,8 @@ export default function CreatorApplication() {
         return;
       }
 
-      if (!formData.digital_id) {
+      if (!digitalIdFile) {
         toast.error(language === 'am' ? 'እባክዎ ዲጂታል መታወቂያዎን ያስገቡ' : 'Please upload your digital ID');
-        setSubmitting(false);
-        return;
-      }
-
-      if (!formData.business_license) {
-        toast.error(language === 'am' ? 'እባክዎ የንግድ ፈቃድዎን ያስገቡ' : 'Please upload your business license');
         setSubmitting(false);
         return;
       }
@@ -257,14 +253,16 @@ export default function CreatorApplication() {
         
         // Upload digital ID
         setUploadProgress(prev => ({ ...prev, id: 20 }));
-        digitalIdUrl = await uploadCreatorID(formData.digital_id, user.id);
+        digitalIdUrl = await uploadCreatorID(digitalIdFile, user.id);
         setUploadProgress(prev => ({ ...prev, id: 100 }));
         
-        // Upload business license (required for this business application)
-        setUploadProgress(prev => ({ ...prev, license: 20 }));
-        businessLicenseUrl = await uploadCreatorLicense(formData.business_license, user.id);
-        setUploadProgress(prev => ({ ...prev, license: 100 }));
-        if (!digitalIdUrl || !businessLicenseUrl) throw new Error('Both required documents must upload successfully before submission.');
+        // Business license is optional for an individual shop applicant.
+        if (businessLicenseFile) {
+          setUploadProgress(prev => ({ ...prev, license: 20 }));
+          businessLicenseUrl = await uploadCreatorLicense(businessLicenseFile, user.id);
+          setUploadProgress(prev => ({ ...prev, license: 100 }));
+        }
+        if (!digitalIdUrl) throw new Error('Digital ID upload did not return a file URL. Please select the file again.');
       } catch (uploadError) {
         console.error('Upload error:', uploadError);
         toast.error(language === 'am' 
@@ -664,8 +662,8 @@ export default function CreatorApplication() {
                     name="digital_id"
                     type="file"
                     accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={handleInputChange}
-                    required={!formData.digital_id}
+                    onChange={e => { handleInputChange(e); const file = e.currentTarget.files?.[0]; if (file) setFormData(prev => ({ ...prev, digital_id: file })); }}
+                    required={false}
                     className="block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100"
                   />
                   {formData.digital_id && (

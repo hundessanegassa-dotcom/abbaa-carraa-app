@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import DashboardLayout from '../DashboardLayout';
+import PoolCard from '../PoolCard';
 
 export default function IndividualDashboard() {
   const router = useRouter();
@@ -152,6 +153,11 @@ export default function IndividualDashboard() {
       user={user}
       profile={profile}
     >
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div><p className="text-sm font-bold text-slate-900">Your account workspaces</p><p className="mt-1 text-xs text-slate-500">Switch between Individual, Agent, Vendor, Organization, Shop and Admin when available.</p></div>
+        <Link href="/workspace?choose=1" className="inline-flex items-center justify-center rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-slate-800">⇄ Switch workspace</Link>
+      </div>
+
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-2xl shadow-md p-4 hover:shadow-lg transition">
@@ -203,22 +209,19 @@ export default function IndividualDashboard() {
       </div>
 
       {/* Featured Pools */}
-      <div className="mb-8">
-        <div className="flex justify-between items-center mb-4"><h2 className="text-xl font-bold text-gray-800">⭐ Featured Pools</h2><Link href="/listings" className="text-green-600 text-sm">View all →</Link></div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {featuredPools.slice(0, 3).map(pool => {
-            const progress = (pool.current_amount / pool.target_amount) * 100;
-            return (
-              <div key={pool.id} className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-lg transition">
-                <img src={pool.image_url || '/images/placeholder.jpg'} alt={pool.prize_name} className="w-full h-40 object-cover" />
-                <div className="p-4"><h3 className="font-bold text-gray-800">{pool.prize_name}</h3><p className="text-sm text-gray-500">Target: ETB {pool.target_amount?.toLocaleString()}</p>
-                <div className="mt-2"><div className="flex justify-between text-xs text-gray-500 mb-1"><span>Progress</span><span>{Math.round(progress)}%</span></div><div className="w-full bg-gray-200 rounded-full h-2"><div className="bg-green-600 h-2 rounded-full" style={{ width: `${Math.min(progress, 100)}%` }}></div></div></div>
-                <Link href={`/pools/${pool.id}`} className="mt-3 inline-block text-green-600 text-sm font-semibold">Join Pool →</Link></div>
-              </div>
-            );
-          })}
+      <section className="mb-8">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div><h2 className="text-xl font-extrabold text-slate-900">Featured Pools</h2><p className="mt-1 text-sm text-slate-500">Clear prize values, entry fees and seat information.</p></div>
+          <Link href="/listings" className="text-sm font-bold text-emerald-700 hover:text-emerald-800">View all →</Link>
         </div>
-      </div>
+        {featuredPools.length ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {featuredPools.slice(0, 3).map(pool => <PoolCard key={pool.id} pool={pool} featured />)}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No featured pools are available right now.</div>
+        )}
+      </section>
 
       {/* Active Entries */}
       <div className="mb-8"><h2 className="text-xl font-bold text-gray-800 mb-4">🎯 Your Active Entries</h2>

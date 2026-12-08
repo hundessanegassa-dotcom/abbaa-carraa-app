@@ -273,20 +273,18 @@ export default function OrganizationDashboard() {
     );
   }
 
-  const charityAmount = stats.total_commission * 0.02;
-  const livesImpacted = Math.floor(charityAmount / 100);
 
   return (
     <DashboardLayout 
       title={`Welcome, ${org?.business_name || profile?.full_name?.split(' ')[0] || 'Organization'}! 🏢`} 
-      subtitle="Manage members, create private pools, earn 10% commission" 
+      subtitle="Manage members, private pools, verified earnings and participation" 
       icon="🏢" 
       bgGradient="from-blue-600 to-cyan-600" 
       user={user} 
       profile={profile}
     >
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-2xl shadow-md p-4 text-center">
           <p className="text-gray-500 text-xs">Private Pools</p>
           <p className="text-2xl font-bold text-blue-600">{stats.total_pools}</p>
@@ -310,11 +308,6 @@ export default function OrganizationDashboard() {
           <p className="text-base font-bold text-purple-600">ETB {stats.total_commission.toLocaleString()}</p>
           {stats.pending_commission > 0 && <p className="text-xs text-orange-500">{stats.pending_commission.toLocaleString()} pending</p>}
         </div>
-        <div className="bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white text-center">
-          <p className="text-xs opacity-90">Charity Impact</p>
-          <p className="text-2xl font-bold">💚 {livesImpacted}</p>
-          <p className="text-[10px] opacity-80">from 10% commission</p>
-        </div>
       </div>
 
       {/* Organization Explanation Card */}
@@ -324,12 +317,12 @@ export default function OrganizationDashboard() {
           <div>
             <h3 className="font-bold text-blue-800 text-base">Your Organization Dashboard</h3>
             <p className="text-sm text-blue-700 mt-1">
-              As an <strong>Organization</strong>, you can create private pools for your members and earn <strong>10% commission</strong> on every pool.
+              As an <strong>Organization</strong>, you can coordinate private pools for members and track commissions under your Super Admin-approved agreement.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Create private pools for members only</div>
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Manage member access and approvals</div>
-              <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Earn 10% commission on private pools</div>
+              <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Track approved commission earnings</div>
               <div className="flex items-center gap-2 text-xs text-blue-700"><span className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center">✓</span>Track member participation</div>
             </div>
           </div>
@@ -340,10 +333,9 @@ export default function OrganizationDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">💰</div>
-          <h3 className="font-bold text-gray-800">10% Commission</h3>
-          <p className="text-xs text-gray-600 mt-2">You earn 10% on every private pool</p>
-          <p className="text-xs text-gray-500 mt-1">Example: 500,000 ETB pool</p>
-          <p className="text-lg font-bold text-yellow-600">= 50,000 ETB</p>
+          <h3 className="font-bold text-gray-800">Approved Commission</h3>
+          <p className="text-xs text-gray-600 mt-2">Your rate and calculation follow the current Super Admin-approved Organization Agreement.</p>
+          <p className="text-xs text-gray-500 mt-1">Verified transactions are reflected in your commission ledger.</p>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">👥</div>
@@ -530,13 +522,6 @@ export default function OrganizationDashboard() {
         <div className="mt-3 p-2 bg-blue-50 rounded-lg">
           <p className="text-xs text-blue-800">🔒 Private pools are visible only to your members. Perfect for staff savings and team building!</p>
         </div>
-      </div>
-
-      {/* Charity Section */}
-      <div className="mt-6 bg-gradient-to-r from-red-500 to-pink-500 rounded-2xl p-4 text-white">
-        <div className="flex items-center gap-2 mb-2"><span className="text-2xl">💚</span><h3 className="font-bold">Making a Difference</h3></div>
-        <p className="text-sm opacity-95">2% of your commissions support kidney & heart disease treatment in Ethiopia.</p>
-        {charityAmount > 0 && <p className="text-sm mt-2">Your contribution: ETB {charityAmount.toLocaleString()} | Lives impacted: {livesImpacted}</p>}
       </div>
 
       {/* Invite Member Modal */}

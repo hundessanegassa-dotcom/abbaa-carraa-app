@@ -15,8 +15,8 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
   const translations = {
     en: {
       title: 'Abbaa Carraa User Agreement',
-      version: 'Version 1.1 — draft pending Ethiopian legal review',
-      lastUpdated: 'Last Updated: November 30, 2026',
+      version: 'Current Version 1.1 — Subject to Ethiopian legal review',
+      lastUpdated: 'Current Terms: December 8, 2026',
       governingLaw: 'Governing Law: Federal Democratic Republic of Ethiopia',
       jurisdiction: 'Jurisdiction: Addis Ababa, Ethiopia',
       back: 'Back',
@@ -27,8 +27,8 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
     },
     am: {
       title: 'የአባ ካራ ተጠቃሚ ስምምነት',
-      version: 'ስሪት 1.1 — የሕግ ግምገማ የሚጠብቅ ረቂቅ',
-      lastUpdated: 'የመጨረሻ ማሻሻያ: 30 November 2026',
+      version: 'ስሪት 1.1 — በኢትዮጵያ የሕግ ግምገማ ላይ ያለ',
+      lastUpdated: 'የሥራ ላይ የዋለበት ቀን: 8 December 2026',
       governingLaw: 'የሚተዳደርበት ህግ: የኢፌዴሪ ህግ',
       jurisdiction: 'የህግ ስልጣን: አዲስ አበባ, ኢትዮጵያ',
       back: 'ተመለስ',
@@ -39,8 +39,8 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
     },
     om: {
       title: 'Abbaa Carraa Walii Galtee Itti Fayyadamaa',
-      version: 'Gulaala 1.1 — seera Itoophiyaa irratti gamaaggama eegaa jira',
-      lastUpdated: 'Guyyaa haaromsaa: 30 November 2026',
+      version: 'Gulaala 1.1 — gamaaggama seeraa Itoophiyaa eegaa jira',
+      lastUpdated: 'Guyyaa hojii jalqabaa: December 8, 2026',
       governingLaw: 'Seera Itoophiyaa Federaalawaa Dimokraatawaa Rippaabiliika',
       jurisdiction: 'Murtii: Finfinnee, Itoophiyaa',
       back: 'Duuba',
