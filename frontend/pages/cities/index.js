@@ -238,7 +238,8 @@ export default function CitiesIndex() {
                     </div>
                   </article>
                 </Link>
-              ))}            </div>
+              ))}
+            </div>
           )}
 
           {/* No Results */}
