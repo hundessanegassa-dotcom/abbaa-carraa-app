@@ -1,15 +1,16 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 
 const AD_SLIDES = [
   { id: 1, image: '/images/ads/regular-pools.webp', title: 'Prizes That Bring Big Dreams Closer', desc: 'Explore approved regular pools, review the published prize and contribution, and follow the verified payment process.', promo: 'Regular Pools', href: '/listings', cta: 'Explore Regular Pools', tone: 'emerald' },
   { id: 2, image: '/images/ads/merkato-vip.webp', title: 'Discover Merkato VIP', desc: 'Choose your Daily, Weekly, or Monthly tier first. Then review the pool details before selecting your seats.', promo: 'Merkato VIP', href: '/merkato-seat', cta: 'Choose a Merkato Tier', tone: 'amber' },
   { id: 3, image: '/images/ads/city-vip.webp', title: 'City VIP Across Ethiopia', desc: 'Explore city-based participation and the available prize tiers in participating Ethiopian cities.', promo: 'City VIP', href: '/cities', cta: 'Explore City VIP', tone: 'blue' },
-  { id: 4, image: '/images/ads/partner-program.webp', title: 'Grow With the Partner Program', desc: 'Apply as an Agent, Vendor, or Organization. Roles, responsibilities, and commissions follow approved agreements.', promo: 'Partner Program', href: '/become-agent', cta: 'Become a Partner', tone: 'violet' },
+  { id: 4, image: '/images/ads/partner-program.webp', title: 'Grow With the Partner Program', desc: 'Apply as an Agent, Vendor, or Organization. Roles, responsibilities, and commissions follow approved agreements.', promo: 'Partner Program', href: '/login?role=agent', cta: 'Become a Partner', tone: 'violet' },
   { id: 5, image: '/images/ads/independent-shops.webp', title: 'Open Your Independent Shop', desc: 'Create your shop, accept the shop-owner agreement, and submit your offers for Super Admin approval.', promo: 'Independent Shops', href: '/create-shop', cta: 'Create Your Shop', tone: 'rose' },
   { id: 6, image: '/images/ads/account-access.webp', title: 'Simple, Secure Account Access', desc: 'Sign in using the supported Google or Telegram options and choose the workspace you need.', promo: 'Account Access', href: '/login', cta: 'Sign In or Register', tone: 'sky' },
   { id: 7, image: '/images/ads/payments.webp', title: 'Payments With Proof Verification', desc: 'Pay using Telebirr or bank transfer and upload a screenshot. Contributions count only after administrator verification.', promo: 'Payment Verification', href: '/listings', cta: 'View Available Pools', tone: 'teal' },
-  { id: 8, image: '/images/ads/organizations.webp', title: 'Pools for Organizations', desc: 'Approved organizations can coordinate participation for their members under the agreed program rules.', promo: 'Organizations', href: '/become-organization', cta: 'Apply as an Organizer', tone: 'orange' },
+  { id: 8, image: '/images/ads/organizations.webp', title: 'Pools for Organizations', desc: 'Approved organizations can coordinate participation for their members under the agreed program rules.', promo: 'Organizations', href: '/login?role=organization', cta: 'Apply as an Organizer', tone: 'orange' },
   { id: 9, image: '/images/ads/trust-safety.webp', title: 'Clear Rules and Participant Protection', desc: 'Review prize details, payment status, draw rules, and support channels before participating.', promo: 'Trust & Safety', href: '/trust-safety', cta: 'Read Trust & Safety', tone: 'red' },
   { id: 10, image: '/images/ads/tickets.webp', title: 'Your Seats and Tickets in One Place', desc: 'Review your selected seats, verified contributions, and downloadable tickets from your account.', promo: 'Digital Tickets', href: '/tickets', cta: 'View My Tickets', tone: 'cyan' }
 ];
@@ -50,13 +51,15 @@ export default function AdvertisingBanner() {
       </div>
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
         <div className="grid min-h-[250px] md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-          <div className="relative min-h-[220px] overflow-hidden bg-slate-100 sm:min-h-[280px] lg:min-h-[340px]">
-            <img
+          <div className="relative min-h-[220px] aspect-[16/9] overflow-hidden bg-slate-100 sm:min-h-[280px] sm:aspect-auto lg:min-h-[340px]">
+            <Image
               src={slide.image}
               alt={slide.promo + ' — Abbaa Carraa Ethiopia advertising artwork'}
-              className="absolute inset-0 h-full w-full object-cover object-center" sizes="(max-width: 767px) 100vw, 48vw"
-              loading={currentIndex === 0 ? 'eager' : 'lazy'}
-              decoding="async"
+              fill
+              sizes="(max-width: 767px) 100vw, 48vw"
+              quality={95}
+              priority={currentIndex === 0}
+              className="object-cover object-center"
             />
             <span className="absolute bottom-4 left-4 rounded-full border border-white/70 bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">{slide.promo}</span>
           </div>
@@ -75,7 +78,7 @@ export default function AdvertisingBanner() {
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2" aria-label="Choose featured highlight">
         {AD_SLIDES.map((item, index) => (
-          <button key={item.id} type="button" onClick={() => setCurrentIndex(index)} aria-label={`Show ${item.promo}`} aria-current={currentIndex === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${currentIndex === index ? 'w-5 bg-emerald-700' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}`} />
+          <button key={item.id} type="button" onClick={() => setCurrentIndex(index)} aria-label={`Show ${item.promo}`} aria-current={currentIndex === index ? 'true' : undefined} className={`h-1 rounded-full transition-all ${currentIndex === index ? 'w-3 bg-emerald-700' : 'w-1 bg-slate-300 hover:bg-slate-400'}`} />
         ))}
       </div>
     </section>
