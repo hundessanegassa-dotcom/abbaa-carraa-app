@@ -338,8 +338,9 @@ export default function Home() {
   };
 
   const handleRoleSelection = (role) => {
+    localStorage.setItem('pendingRole', role);
     sessionStorage.setItem('pendingRole', role);
-    router.push('/login');
+    router.push('/login?role=' + encodeURIComponent(role));
   };
 
   const scrollToSection = (sectionId) => {
