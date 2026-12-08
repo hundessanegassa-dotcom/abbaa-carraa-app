@@ -30,6 +30,9 @@ export default function ShopBannerUpload({ onUploaded, currentUrl }) {
       });
       if (error) throw error;
       const { data } = supabase.storage.from('shop-banners').getPublicUrl(path);
+      if (!data?.publicUrl) throw new Error('The uploaded banner URL could not be created');
+      const check = await fetch(data.publicUrl, { method: 'HEAD', cache: 'no-store' });
+      if (!check.ok) throw new Error('The banner uploaded but could not be verified. Please retry.');
       setPreview(data.publicUrl);
       onUploaded?.(data.publicUrl);
       toast.success('Shop banner uploaded');
