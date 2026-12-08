@@ -50,11 +50,11 @@ export default function AdvertisingBanner() {
       </div>
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
         <div className="grid min-h-[250px] md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-          <div className="relative min-h-[220px] overflow-hidden bg-slate-100 md:min-h-[300px]">
+          <div className="relative min-h-[220px] overflow-hidden bg-slate-100 sm:min-h-[280px] lg:min-h-[340px]">
             <img
               src={slide.image}
               alt={slide.promo + ' — Abbaa Carraa Ethiopia advertising artwork'}
-              className="absolute inset-0 h-full w-full object-cover object-center"
+              className="absolute inset-0 h-full w-full object-cover object-center" sizes="(max-width: 767px) 100vw, 48vw"
               loading={currentIndex === 0 ? 'eager' : 'lazy'}
               decoding="async"
             />
@@ -75,7 +75,7 @@ export default function AdvertisingBanner() {
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2" aria-label="Choose featured highlight">
         {AD_SLIDES.map((item, index) => (
-          <button key={item.id} type="button" onClick={() => setCurrentIndex(index)} aria-label={`Show ${item.promo}`} aria-current={currentIndex === index ? 'true' : undefined} className={`h-2.5 rounded-full transition-all ${currentIndex === index ? 'w-8 bg-emerald-700' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}`} />
+          <button key={item.id} type="button" onClick={() => setCurrentIndex(index)} aria-label={`Show ${item.promo}`} aria-current={currentIndex === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${currentIndex === index ? 'w-5 bg-emerald-700' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}`} />
         ))}
       </div>
     </section>
