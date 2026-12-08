@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     let ticketNumber;
     let ticketToken;
     let updateTable;
+    let prizeAmount = 0;
 
     if (programType === 'regular') {
       const { data: contribution, error: contributionError } = await admin.from('contributions')
@@ -31,10 +32,11 @@ export default async function handler(req, res) {
 
       if (contribution && contribution.status === 'completed') {
         const { data: pool, error: poolError } = await admin.from('pools')
-          .select('name,prize_name').eq('id', contribution.pool_id).single();
+          .select('name,prize_name,target_amount,cash_equivalent_value').eq('id', contribution.pool_id).single();
         if (poolError) throw poolError;
         record = contribution;
         poolName = pool.prize_name || pool.name || 'PrizeHub pool';
+        prizeAmount = Number(pool.cash_equivalent_value || pool.target_amount || 0);
         amount = contribution.amount;
         seats = contribution.seat_numbers || [];
         ticketNumber = contribution.ticket_number;
@@ -50,6 +52,7 @@ export default async function handler(req, res) {
         record = legacy;
         poolName = legacy.pool_name || 'PrizeHub regular pool';
         amount = legacy.contribution_amount;
+        prizeAmount = Number(legacy.prize_amount || 0);
         seats = legacy.seat_numbers || [];
         ticketNumber = legacy.ticket_number;
         ticketToken = legacy.ticket_token;
@@ -68,6 +71,7 @@ export default async function handler(req, res) {
         ? (data.city || 'City') + ' City VIP ' + (data.pool_type || data.tier || '')
         : 'Merkato VIP ' + (data.tier || '');
       amount = data.contribution_amount;
+      prizeAmount = Number(data.cash_equivalent_value || data.prize_amount || 0);
       seats = data.seat_numbers || [];
       ticketNumber = data.ticket_number;
       ticketToken = data.ticket_token;
@@ -86,6 +90,7 @@ export default async function handler(req, res) {
       record = data;
       poolName = shop.shop_name;
       amount = data.contribution_amount;
+      prizeAmount = Number(data.cash_equivalent_value || data.prize_amount || 0);
       seats = [data.seat_number];
       ticketNumber = data.ticket_number;
       ticketToken = data.ticket_token;
@@ -110,7 +115,11 @@ export default async function handler(req, res) {
       if (updateError) throw updateError;
     }
 
-    const verifyUrl = process.env.NEXT_PUBLIC_APP_URL + '/api/tickets/verify?token=' + encodeURIComponent(ticketToken);
+    const requestOrigin = req.headers.origin && /^https?:\/\//i.test(req.headers.origin)
+      ? req.headers.origin
+      : ((req.headers['x-forwarded-proto'] || 'https') + '://' + req.headers.host);
+    const appOrigin = String(process.env.NEXT_PUBLIC_APP_URL || requestOrigin).replace(/\/$/, '');
+    const verifyUrl = appOrigin + '/api/tickets/verify?token=' + encodeURIComponent(ticketToken);
     const qr = await QRCode.toDataURL(verifyUrl, { width: 260, margin: 2, errorCorrectionLevel: 'H' });
     const qrBase64 = qr.split(',')[1];
     const safePool = escapeXml(poolName);
@@ -119,8 +128,21 @@ export default async function handler(req, res) {
     const safeAmount = Number(amount || 0).toLocaleString('en-US');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900"><rect width="600" height="900" rx="32" fill="#f8fafc"/><rect x="18" y="18" width="564" height="864" rx="26" fill="white" stroke="#0f766e" stroke-width="5"/><rect x="18" y="18" width="564" height="170" rx="24" fill="#0f766e"/><text x="300" y="82" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" font-weight="bold" fill="white">PRIZEHUB ETHIOPIA</text><text x="300" y="132" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" fill="white">VERIFIED PARTICIPATION TICKET</text><text x="300" y="260" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" fill="#64748b">POOL / PRIZE</text><text x="300" y="305" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="27" font-weight="bold" fill="#0f172a">${safePool}</text><text x="300" y="390" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#64748b">TICKET NUMBER</text><text x="300" y="435" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="bold" fill="#0f766e">${safeTicket}</text><text x="300" y="505" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" fill="#64748b">SEATS: ${safeSeats}</text><text x="300" y="550" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="28" font-weight="bold" fill="#0f172a">ETB ${safeAmount}</text><text x="300" y="845" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" fill="#64748b">Scan QR to verify ticket status</text></svg>`;
     const png = await sharp(Buffer.from(svg)).composite([{ input: Buffer.from(qrBase64, 'base64'), left: 190, top: 590 }]).png().toBuffer();
+    const { data: profile } = await admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
+    const ticket = {
+      ticketNumber,
+      poolName,
+      participantName: record.user_name || profile?.full_name || user.user_metadata?.full_name || user.email || 'Participant',
+      seats: seats || [],
+      amount: Number(amount || 0),
+      prizeAmount,
+      createdAt: record.created_at || record.verified_at || new Date().toISOString(),
+      programType,
+      qrCodeDataUrl: qr,
+      verificationUrl: verifyUrl
+    };
     res.setHeader('Cache-Control', 'private, no-store');
-    return res.status(200).json({ imageUrl: 'data:image/png;base64,' + png.toString('base64'), ticketNumber });
+    return res.status(200).json({ imageUrl: 'data:image/png;base64,' + png.toString('base64'), ticketNumber, ticket });
   } catch (error) {
     console.error('Ticket issuance failed:', error);
     return res.status(503).json({ error: 'Ticket service is unavailable until the payment and ticket migration is installed' });

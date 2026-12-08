@@ -17,9 +17,9 @@ export default function MobileMenuSheet({ isOpen, onClose }) {
   ];
 
   const navigate = async (path) => {
+    onClose?.();
     try {
       await router.push(path);
-      onClose?.();
     } catch (error) {
       toast.error('Could not open that page. Please try again.');
     }
@@ -30,6 +30,10 @@ export default function MobileMenuSheet({ isOpen, onClose }) {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       onClose?.();
+      ['pendingRole', 'redirectAfterLogin', 'abbaa_redirect_after_login', 'abbaa_vip_pending', 'abbaa_preferred_workspace'].forEach(key => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      });
       await router.replace('/login');
       toast.success('Logged out');
     } catch (error) {

@@ -1,6 +1,5 @@
 // components/NewsletterSubscribe.js - CORRECTED VERSION
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
 
 export default function NewsletterSubscribe() {
@@ -30,52 +29,21 @@ export default function NewsletterSubscribe() {
     setLoading(true);
     
     try {
-      // Check if already subscribed
-      const { data: existing, error: checkError } = await supabase
-        .from('newsletter_subscribers')
-        .select('email, is_active')
-        .eq('email', email)
-        .maybeSingle();
-      
-      if (existing) {
-        if (existing.is_active) {
-          toast.success('You are already subscribed! 🎉');
-          setSubscribed(true);
-          setLoading(false);
-          return;
-        } else {
-          // Reactivate subscription
-          const { error: updateError } = await supabase
-            .from('newsletter_subscribers')
-            .update({ 
-              is_active: true, 
-              subscribed_at: new Date().toISOString()
-            })
-            .eq('email', email);
-          
-          if (updateError) throw updateError;
-          toast.success('Welcome back! You have been resubscribed 🎉');
-          setSubscribed(true);
-          setLoading(false);
-          return;
-        }
+      const response = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, name })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Subscription failed');
+
+      if (result.alreadySubscribed) {
+        toast.success('You are already subscribed! 🎉');
+      } else if (result.resubscribed) {
+        toast.success('Welcome back! You have been resubscribed 🎉');
+      } else {
+        toast.success('Successfully subscribed to our newsletter! 🎉');
       }
-      
-      // Insert new subscriber - using 'subscribed_from' instead of 'source'
-      const { error: insertError } = await supabase
-        .from('newsletter_subscribers')
-        .insert({
-          email: email,
-          name: name || null,
-          subscribed_from: 'newsletter_widget',
-          subscribed_at: new Date().toISOString(),
-          is_active: true,
-          user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.substring(0, 500) : null
-        });
-      
-      if (insertError) throw insertError;
-      
-      toast.success('Successfully subscribed to our newsletter! 🎉');
       setEmail('');
       setName('');
       setSubscribed(true);

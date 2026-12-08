@@ -59,7 +59,7 @@ export default function BecomeOrganization() {
         router.push('/organization/dashboard');
       } else {
         toast('Your organization application is pending review', { icon: '⏳' });
-        router.push('/workspace');
+        router.push('/workspace?choose=1');
       }
       return;
     }
@@ -169,7 +169,7 @@ export default function BecomeOrganization() {
       if (error) throw error;
       
       toast.success('Organization application submitted! Admin will review it soon.');
-      router.push('/workspace');
+      router.push('/workspace?choose=1');
       
     } catch (error) {
       console.error('Submission error:', error);

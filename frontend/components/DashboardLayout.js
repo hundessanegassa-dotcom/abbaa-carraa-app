@@ -7,6 +7,7 @@ import TopCitySelector from './TopCitySelector';
 import NotificationCenter from './NotificationCenter';
 import LoadingSpinner from './LoadingSpinner';
 import MobileMenuSheet from './MobileMenuSheet';
+import toast from 'react-hot-toast';
 
 export default function DashboardLayout({ 
   children, 
@@ -55,9 +56,19 @@ export default function DashboardLayout({
   };
 
   const handleLogout = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-    router.replace('/login');
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      ['pendingRole', 'redirectAfterLogin', 'abbaa_redirect_after_login', 'abbaa_vip_pending', 'abbaa_preferred_workspace'].forEach(key => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      });
+      setMobileMenuOpen(false);
+      await router.replace('/login');
+    } catch (error) {
+      console.error('Dashboard logout failed:', error);
+      toast.error(error.message || 'Could not log out. Please try again.');
+    }
   };
 
   const toggle3D = () => {
@@ -111,7 +122,7 @@ export default function DashboardLayout({
                 {user && (
                   <NotificationCenter 
                     userId={user.id}
-                    maxDisplay={25}
+                    maxDisplay={50}
                     showSounds={true}
                     autoHide={true}
                     autoHideDuration={5000}

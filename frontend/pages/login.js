@@ -19,6 +19,16 @@ export default function Login() {
   
   const { isInTelegram, user: telegramUser } = useTelegram();
 
+  // Preserve an explicitly selected partner role before OAuth or password login.
+  useEffect(() => {
+    if (!router.isReady) return;
+    const role = typeof router.query.role === 'string' ? router.query.role : '';
+    if (['agent', 'vendor', 'organization'].includes(role)) {
+      localStorage.setItem('pendingRole', role);
+      sessionStorage.setItem('pendingRole', role);
+    }
+  }, [router.isReady, router.query.role]);
+
   // Check if already logged in via Telegram
   useEffect(() => {
     const sessionToken = sessionStorage.getItem('telegram_session_token');
@@ -160,8 +170,14 @@ export default function Login() {
       }
 
       toast.success('Welcome back!');
+      const requestedRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole');
+      if (['agent', 'vendor', 'organization'].includes(requestedRole)) {
+        // Reuse the OAuth callback's role-specific agreement flow for password sign-ins.
+        // Never silently accept a partner agreement just because the individual terms were accepted.
+        router.replace('/auth/callback');
+        return;
+      }
       const requestedPath = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/' && redirect !== '/home' ? redirect : null;
-      const requestedRole = sessionStorage.getItem('pendingRole') || localStorage.getItem('pendingRole');
       let destination = requestedPath || '/workspace';
       if (data.session?.access_token) {
         try {

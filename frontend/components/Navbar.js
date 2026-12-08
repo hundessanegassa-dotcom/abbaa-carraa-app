@@ -167,11 +167,13 @@ export default function Navbar() {
   const handleLogout = async () => {
     try {
       setIsLoading(true);
+      setUserMenuOpen(false);
+      setMobileMenuOpen(false);
       // Let Supabase revoke the active session before touching local state.
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       if (typeof window !== 'undefined') {
-        ['pendingRole', 'redirectAfterLogin', 'abbaa_redirect_after_login', 'abbaa_vip_pending'].forEach(key => {
+        ['pendingRole', 'redirectAfterLogin', 'abbaa_redirect_after_login', 'abbaa_vip_pending', 'abbaa_preferred_workspace'].forEach(key => {
           localStorage.removeItem(key);
           sessionStorage.removeItem(key);
         });
@@ -214,6 +216,9 @@ export default function Navbar() {
 
   const getDashboardLink = () => {
     if (isAdmin) return '/admin/dashboard';
+    const preferredRole = typeof window !== 'undefined' ? localStorage.getItem('abbaa_preferred_workspace') : null;
+    const preferredLinks = { individual: '/dashboard', agent: '/agent/dashboard', vendor: '/vendor/dashboard', organization: '/organization/dashboard', shop: '/shop/dashboard' };
+    if (preferredRole && preferredLinks[preferredRole]) return preferredLinks[preferredRole];
     const accountType = getNormalizedUserType();
     if (isCreator || accountType === 'shop') return '/creator/dashboard';
     if (accountType === 'agent') return '/agent/dashboard';
@@ -258,13 +263,13 @@ export default function Navbar() {
       links.push({ text: 'Become Pool Creator', link: '/creator/apply', color: 'text-green-600' });
     }
     if (isIndividual && !hasAgentApplication) {
-      links.push({ text: '🤝 Become Agent', link: '/become-agent', color: 'text-yellow-600' });
+      links.push({ text: '🤝 Become Agent', link: '/login?role=agent', color: 'text-yellow-600' });
     }
     if (isIndividual && !hasVendorApplication) {
-      links.push({ text: '🏪 Become Vendor', link: '/become-vendor', color: 'text-purple-600' });
+      links.push({ text: '🏪 Become Vendor', link: '/login?role=vendor', color: 'text-purple-600' });
     }
     if (isIndividual && !hasOrgApplication) {
-      links.push({ text: '🏢 Become Organization', link: '/become-organization', color: 'text-cyan-600' });
+      links.push({ text: '🏢 Become Organization', link: '/login?role=organization', color: 'text-cyan-600' });
     }
     return links;
   };
