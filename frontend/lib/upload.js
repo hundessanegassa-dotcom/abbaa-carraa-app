@@ -168,7 +168,8 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
     webp: 'image/webp',
     gif: 'image/gif'
   };
-  const detectedType = file.type || extensionMime[extension] || '';
+  const supportedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/jpg'];
+  const detectedType = supportedMimeTypes.includes(file.type) ? file.type : (extensionMime[extension] || file.type || '');
   const isPDF = detectedType === 'application/pdf';
   const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/jpg'].includes(detectedType);
 
