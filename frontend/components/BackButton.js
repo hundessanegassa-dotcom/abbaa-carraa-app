@@ -4,8 +4,7 @@ export default function BackButton({ fallbackHref = '/' }) {
   const router = useRouter();
 
   const handleClick = () => {
-    const sameSiteReferrer = typeof document !== 'undefined' && document.referrer.startsWith(window.location.origin);
-    if (sameSiteReferrer && window.history.length > 1) {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
       router.back();
       return;
     }
