@@ -156,7 +156,25 @@ export default function Login() {
 
       toast.success('Welcome back!');
       const requestedPath = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/' && redirect !== '/home' ? redirect : null;
-      router.replace(requestedPath || '/workspace');
+      let destination = requestedPath || '/workspace';
+      // Resolve privileged workspaces from the server after authentication.
+      if (data.session?.access_token) {
+        try {
+          const workspaceResponse = await fetch('/api/workspaces', {
+            headers: { Authorization: 'Bearer ' + data.session.access_token },
+            cache: 'no-store'
+          });
+          if (workspaceResponse.ok) {
+            const workspaceData = await workspaceResponse.json();
+            const hasAdminWorkspace = workspaceData.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
+            const participantFlow = requestedPath && (requestedPath.startsWith('/pools/') || requestedPath.startsWith('/merkato-seat') || requestedPath.startsWith('/cities/'));
+            if (hasAdminWorkspace && !participantFlow) destination = '/admin/dashboard';
+          }
+        } catch (workspaceError) {
+          console.warn('Could not resolve workspace after login:', workspaceError);
+        }
+      }
+      router.replace(destination);
 
     } catch (error) {
       console.error('Partner login error:', error);
