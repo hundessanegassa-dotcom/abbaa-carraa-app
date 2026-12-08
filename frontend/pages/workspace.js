@@ -41,9 +41,13 @@ export default function Workspace() {
         const preferredWorkspace = localStorage.getItem('abbaa_preferred_workspace');
         const explicitChooser = router.query.choose === '1';
         if (!explicitChooser) {
-          const defaultWorkspace = (hasAdminWorkspace && result.roles.find(item => item.role === 'admin'))
-            || (preferredWorkspace && result.roles.find(item => item.role === preferredWorkspace))
-            || (result.roles.length === 1 && (result.applications || []).length === 0 ? result.roles[0] : null);
+          const hasApplications = (result.applications || []).length > 0;
+        const preferredSelection = preferredWorkspace && (preferredWorkspace !== 'individual' || !hasApplications)
+          ? result.roles.find(item => item.role === preferredWorkspace)
+          : null;
+        const defaultWorkspace = (hasAdminWorkspace && result.roles.find(item => item.role === 'admin'))
+          || preferredSelection
+          || (result.roles.length === 1 && !hasApplications ? result.roles[0] : null);
           if (defaultWorkspace?.href) {
             router.replace(defaultWorkspace.href);
             return;
