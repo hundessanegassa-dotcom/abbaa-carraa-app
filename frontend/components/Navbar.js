@@ -351,7 +351,7 @@ export default function Navbar() {
               {user && (
                 <NotificationCenter 
                   userId={user.id}
-                  maxDisplay={5}
+                  maxDisplay={25}
                   showSounds={true}
                   autoHide={true}
                   autoHideDuration={5000}
