@@ -24,11 +24,15 @@ export default function AuthCallback() {
       if (!response.ok) return null;
       const result = await response.json();
       const roles = result.roles || [];
+      const applications = result.applications || [];
       const preferredRole = localStorage.getItem('abbaa_preferred_workspace');
+      const preferredSelection = preferredRole && (preferredRole !== 'individual' || applications.length === 0)
+        ? roles.find(item => item.role === preferredRole)
+        : null;
       const selected = roles.find(item => item.role === 'admin')
-        || (preferredRole && roles.find(item => item.role === preferredRole))
-        || (roles.length === 1 ? roles[0] : null);
-      return selected?.href || null;
+        || preferredSelection
+        || (applications.length === 0 && roles.length === 1 ? roles[0] : null);
+      return selected?.href || (applications.length > 0 ? '/workspace?choose=1' : null);
     } catch (err) {
       console.warn('Could not resolve preferred workspace:', err);
       return null;
@@ -299,6 +303,26 @@ export default function AuthCallback() {
         }
 
         if (existingProfile?.agreement_accepted === true && pendingRole !== 'individual') {
+          const workspaceResponse = await fetch('/api/workspaces', {
+            headers: { Authorization: 'Bearer ' + session.access_token },
+            cache: 'no-store'
+          });
+          if (workspaceResponse.ok) {
+            const workspaceData = await workspaceResponse.json();
+            const activeRole = (workspaceData.roles || []).find(item => item.role === pendingRole);
+            if (activeRole?.href) {
+              localStorage.setItem('abbaa_preferred_workspace', pendingRole);
+              clearStoredData();
+              window.location.replace(activeRole.href);
+              return;
+            }
+            const pendingApplication = (workspaceData.applications || []).find(item => item.role === pendingRole);
+            if (pendingApplication?.agreementAccepted) {
+              clearStoredData();
+              window.location.replace('/workspace?choose=1');
+              return;
+            }
+          }
           await processPartnerUser(session, pendingRole, redirectUrl);
           return;
         }
