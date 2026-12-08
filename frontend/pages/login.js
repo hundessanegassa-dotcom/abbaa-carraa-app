@@ -81,8 +81,13 @@ export default function Login() {
         sessionStorage.setItem('redirectAfterLogin', requestedRedirect);
       }
       
-      localStorage.setItem('pendingRole', 'individual');
-      sessionStorage.setItem('pendingRole', 'individual');
+      // A partner-program selection is intentionally carried through OAuth.
+      // Default to Individual only when the visitor did not choose a role.
+      const selectedRole = localStorage.getItem('pendingRole') || sessionStorage.getItem('pendingRole');
+      if (!selectedRole) {
+        localStorage.setItem('pendingRole', 'individual');
+        sessionStorage.setItem('pendingRole', 'individual');
+      }
       
       // Keep the OAuth redirect URI fixed at /auth/callback. The requested
       // in-app destination is already persisted in same-origin storage; adding
@@ -156,8 +161,8 @@ export default function Login() {
 
       toast.success('Welcome back!');
       const requestedPath = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && redirect !== '/' && redirect !== '/home' ? redirect : null;
+      const requestedRole = sessionStorage.getItem('pendingRole') || localStorage.getItem('pendingRole');
       let destination = requestedPath || '/workspace';
-      // Resolve privileged workspaces from the server after authentication.
       if (data.session?.access_token) {
         try {
           const workspaceResponse = await fetch('/api/workspaces', {
@@ -166,14 +171,22 @@ export default function Login() {
           });
           if (workspaceResponse.ok) {
             const workspaceData = await workspaceResponse.json();
-            const hasAdminWorkspace = workspaceData.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
+            const selectedWorkspace = ['agent', 'vendor', 'organization'].includes(requestedRole)
+              ? workspaceData.roles?.find(item => item.role === requestedRole)
+              : null;
             const participantFlow = requestedPath && (requestedPath.startsWith('/pools/') || requestedPath.startsWith('/merkato-seat') || requestedPath.startsWith('/cities/'));
-            if (hasAdminWorkspace && !participantFlow) destination = '/admin/dashboard';
+            const hasAdminWorkspace = workspaceData.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard');
+            if (selectedWorkspace?.href) destination = selectedWorkspace.href;
+            else if (['agent', 'vendor', 'organization'].includes(requestedRole)) destination = '/become-' + requestedRole;
+            else if (hasAdminWorkspace && !participantFlow) destination = '/admin/dashboard';
           }
         } catch (workspaceError) {
           console.warn('Could not resolve workspace after login:', workspaceError);
+          if (['agent', 'vendor', 'organization'].includes(requestedRole)) destination = '/become-' + requestedRole;
         }
       }
+      localStorage.removeItem('pendingRole');
+      sessionStorage.removeItem('pendingRole');
       router.replace(destination);
 
     } catch (error) {
