@@ -245,7 +245,7 @@ export default function CreateShop() {
                 <p>4. You may choose your customer-facing pricing or commission strategy, including no additional commission. The platform fee is separate: 5% of the collection target approved by the Super Admin. The exact fee is locked on approval and becomes payable in full when verified collections reach that fee amount.</p>
                 <p>5. You must provide genuine products, honor winner selection and delivery obligations, cooperate with payment verification and disputes, and not manipulate seats, payments, or draw outcomes.</p>
                 <p>6. PrizeHub may suspend an offer for unpaid platform fees, suspected fraud, unsafe or unlawful offers, or failure to fulfill published commitments. Applicable law and dispute rights remain in force.</p>
-                <p className="font-semibold">These published Shop Owner Terms take effect when you accept them and govern your shop application and approved offers.</p>
+                <p className="font-semibold">These are the current Shop Owner Terms for platform operations. They remain subject to review by qualified Ethiopian legal counsel and do not limit any mandatory rights under Ethiopian law.</p>
               </div>
               <label className="flex items-start gap-3 text-sm text-gray-800">
                 <input type="checkbox" checked={agreementAccepted} onChange={e => setAgreementAccepted(e.target.checked)} required className="mt-1" />
