@@ -8,8 +8,7 @@ export default function MobileHeader({ title, showBackButton = true, fallbackHre
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleBack = () => {
-    const sameSiteReferrer = typeof document !== 'undefined' && document.referrer.startsWith(window.location.origin);
-    if (sameSiteReferrer && window.history.length > 1) {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
       router.back();
       return;
     }
