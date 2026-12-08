@@ -166,7 +166,7 @@ function MyApp({ Component, pageProps }) {
     '/organization/dashboard', '/admin/dashboard', '/vendor/apply', '/vendor/pools',
     '/vendor/register', '/vendor/settings', '/vendor/analytics', '/vendor/listings/create',
     '/vendor/deliveries', '/vendor/dashboard', '/settings', '/payment/merkato',
-    '/cities/seat', '/pools/[id]', '/cities/payment'
+    '/cities/seat', '/pools/[id]', '/cities/payment', '/create-shop', '/merkato-seat', '/merkato-vip', '/creator/apply', '/creator/pending', '/creator/dashboard', '/shop/dashboard'
   ];
   const pageHasOwnBackButton = pagesWithOwnBackButton.includes(router.pathname);
 
