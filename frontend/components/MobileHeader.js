@@ -3,16 +3,17 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import MobileMenuSheet from './MobileMenuSheet';
 
-export default function MobileHeader({ title, showBackButton = true }) {
+export default function MobileHeader({ title, showBackButton = true, fallbackHref = '/dashboard' }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleBack = () => {
-    if (typeof window !== 'undefined' && window.history.length > 1) {
+    const sameSiteReferrer = typeof document !== 'undefined' && document.referrer.startsWith(window.location.origin);
+    if (sameSiteReferrer && window.history.length > 1) {
       router.back();
       return;
     }
-    router.replace('/');
+    router.replace(fallbackHref);
   };
 
   return (
