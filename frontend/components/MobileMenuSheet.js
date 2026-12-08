@@ -6,7 +6,7 @@ export default function MobileMenuSheet({ isOpen, onClose }) {
   const router = useRouter();
 
   const menuItems = [
-    { name: 'Dashboard', icon: '▦', path: '/dashboard' },
+    { name: 'Dashboard', icon: '▦', path: '/workspace' },
     { name: 'Browse Prizes', icon: '◇', path: '/listings' },
     { name: 'Merkato VIP', icon: '◆', path: '/merkato-seat' },
     { name: 'City VIP', icon: '⌖', path: '/cities' },
