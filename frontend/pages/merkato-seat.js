@@ -344,16 +344,39 @@ export default function MerkatoSeat() {
             {Object.entries(vipPools).map(([key, pool]) => {
               const config = tierConfigs[key];
               const selected = selectedType === key;
+              const amount = Number(config?.contribution_amount || 0);
+              const seats = Number(config?.total_seats || 0);
+              const prize = Number(config?.cash_equivalent_value || config?.prize_amount || 0);
+              const winners = Number(config?.winner_count || 1);
               return (
-                <button key={key} type="button" disabled={!config} onClick={() => setSelectedType(key)}
-                  className={'rounded-2xl border p-4 text-left transition ' + (selected ? 'border-amber-500 bg-amber-50 shadow-md' : 'border-slate-200 bg-white hover:border-amber-300') + (!config ? ' opacity-50 cursor-not-allowed' : '')}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-2xl">{pool.icon}</span>
-                    <span className="text-[10px] font-bold uppercase text-slate-500">{config ? 'Active' : 'Unavailable'}</span>
+                <button key={key} type="button" disabled={!config || tierConfigsLoading} onClick={() => setSelectedType(key)}
+                  className={'group relative overflow-hidden rounded-2xl border p-5 text-left transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-amber-100 ' + (selected ? 'border-amber-500 bg-gradient-to-br from-amber-50 to-white shadow-lg ring-1 ring-amber-200' : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md') + (!config ? ' opacity-60 cursor-not-allowed' : '')}>
+                  <div className="absolute right-0 top-0 h-24 w-24 rounded-bl-full bg-amber-100/60 transition group-hover:bg-amber-200/60" />
+                  <div className="relative flex items-center justify-between gap-2">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-2xl text-white shadow-sm">{pool.icon}</span>
+                    <span className={'rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ' + (config ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500')}>{config ? 'Available' : 'Unavailable'}</span>
                   </div>
-                  <div className="mt-2 font-bold text-slate-900">{config?.name || pool.name}</div>
-                  <div className="mt-2 text-sm font-bold text-emerald-700">Entry ETB {Number(config?.contribution_amount || 0).toLocaleString()}</div>
-                  <div className="text-xs text-slate-600">{Number(config?.total_seats || 0).toLocaleString()} seats · Winner ETB {Number(config?.prize_amount || 0).toLocaleString()}</div>
+                  <div className="relative mt-4 text-lg font-extrabold tracking-tight text-slate-950">{config?.name || pool.name}</div>
+                  <div className="relative mt-1 text-xs text-slate-500">{pool.drawDate} · {winners} winner{winners === 1 ? '' : 's'}</div>
+                  <div className="relative mt-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Entry fee</div>
+                      <div className="mt-1 text-base font-extrabold text-emerald-900">ETB {amount.toLocaleString()}</div>
+                      <div className="text-[10px] text-emerald-700">per seat</div>
+                    </div>
+                    <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Prize per winner</div>
+                      <div className="mt-1 text-base font-extrabold text-amber-900">ETB {winners > 0 ? Math.round(prize / winners).toLocaleString() : prize.toLocaleString()}</div>
+                      <div className="text-[10px] text-amber-700">ETB {prize.toLocaleString()} total prize</div>
+                    </div>
+                  </div>
+                  <div className="relative mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+                    <span className="font-semibold text-slate-600">Total seats</span>
+                    <span className="font-extrabold tabular-nums text-slate-900">{seats.toLocaleString()}</span>
+                  </div>
+                  <div className="relative mt-3 flex items-center justify-between text-xs font-bold text-amber-800">
+                    <span>{selected ? 'Selected tier' : 'Choose this tier'}</span><span aria-hidden="true">→</span>
+                  </div>
                 </button>
               );
             })}
