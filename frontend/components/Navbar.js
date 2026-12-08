@@ -167,33 +167,15 @@ export default function Navbar() {
   const handleLogout = async () => {
     try {
       setIsLoading(true);
-      
-      if (typeof window !== 'undefined') {
-        localStorage.clear();
-        sessionStorage.clear();
-        localStorage.removeItem('pendingRole');
-        sessionStorage.removeItem('pendingRole');
-        localStorage.removeItem('redirectAfterLogin');
-        sessionStorage.removeItem('redirectAfterLogin');
-        localStorage.removeItem('abbaa_vip_pending');
-        
-        document.cookie.split(";").forEach(function(c) {
-          document.cookie = c
-            .replace(/^ +/, "")
-            .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
-        });
-        
-        const keys = Object.keys(localStorage);
-        keys.forEach(key => {
-          if (key.includes('supabase') || key.includes('sb-') || key.includes('abbaa')) {
-            localStorage.removeItem(key);
-          }
-        });
-      }
-      
+      // Let Supabase revoke the active session before touching local state.
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      
+      if (typeof window !== 'undefined') {
+        ['pendingRole', 'redirectAfterLogin', 'abbaa_redirect_after_login', 'abbaa_vip_pending'].forEach(key => {
+          localStorage.removeItem(key);
+          sessionStorage.removeItem(key);
+        });
+      }
       setUser(null);
       setUserRole(null);
       setUserType(null);
@@ -202,13 +184,11 @@ export default function Navbar() {
       setHasAgentApplication(false);
       setHasVendorApplication(false);
       setHasOrgApplication(false);
-      
       toast.success('Logged out successfully!');
-      window.location.href = '/login';
-      
+      await router.replace('/login');
     } catch (error) {
       console.error('Logout error:', error);
-      toast.error('Failed to logout');
+      toast.error(error.message || 'Failed to logout');
       setIsLoading(false);
     }
   };
