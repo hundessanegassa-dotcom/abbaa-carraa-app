@@ -58,8 +58,28 @@ export default function Navbar() {
         setUserRole(profile?.role || null);
         setUserType(profile?.user_type || null);
         
-        // Check if user is admin
-        const { isAdmin: adminStatus } = await checkAdminStatus();
+        // Resolve privileged workspace access through the server-authorized workspace API.
+        // The browser's direct SELECT on the admins table may be restricted by RLS.
+        let adminStatus = false;
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            const response = await fetch('/api/workspaces', {
+              headers: { Authorization: 'Bearer ' + session.access_token },
+              cache: 'no-store'
+            });
+            if (response.ok) {
+              const workspaceData = await response.json();
+              adminStatus = workspaceData.roles?.some(item => item.role === 'admin' && item.href === '/admin/dashboard') === true;
+            }
+          }
+        } catch (workspaceError) {
+          console.warn('Could not resolve administrator workspace:', workspaceError);
+        }
+        if (!adminStatus) {
+          const fallback = await checkAdminStatus();
+          adminStatus = fallback.isAdmin === true;
+        }
         setIsAdmin(adminStatus);
         
         // Check if user is a creator
