@@ -131,12 +131,17 @@ export default function TicketImage({
       });
       const result = await response.json();
       if (!response.ok || !result.imageUrl) throw new Error(result.error || 'Ticket is not available yet');
+      const imageResponse = await fetch(result.imageUrl);
+      if (!imageResponse.ok) throw new Error('The generated ticket image could not be read');
+      const ticketBlob = await imageResponse.blob();
+      const objectUrl = URL.createObjectURL(ticketBlob);
       const link = document.createElement('a');
-      link.href = result.imageUrl;
+      link.href = objectUrl;
       link.download = `PrizeHub-Ticket-${result.ticketNumber}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
       toast.success('Verified ticket PNG downloaded!');
       if (onDownload) onDownload();
     } catch (error) {

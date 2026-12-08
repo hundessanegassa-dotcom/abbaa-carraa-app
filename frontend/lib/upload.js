@@ -51,6 +51,10 @@ async function compressImage(file, maxWidth = 1200, maxHeight = 1200, quality = 
         // Convert to blob with quality
         canvas.toBlob(
           (blob) => {
+            if (!blob) {
+              reject(new Error('The selected image could not be prepared for upload. Please try a JPG or PNG file.'));
+              return;
+            }
             resolve(blob);
           },
           'image/jpeg',
@@ -153,12 +157,24 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
     throw new Error(`File must be less than ${maxSize}MB`);
   }
 
-  // For PDFs, skip compression
-  const isPDF = file.type === 'application/pdf';
-  const isImage = file.type.startsWith('image/');
+  // Some mobile browsers provide an empty MIME type. Use the filename extension
+  // as a safe fallback while still allowing only supported image/PDF formats.
+  const extension = String(file.name || '').split('.').pop().toLowerCase();
+  const extensionMime = {
+    pdf: 'application/pdf',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+    gif: 'image/gif'
+  };
+  const supportedMimeTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/jpg'];
+  const detectedType = supportedMimeTypes.includes(file.type) ? file.type : (extensionMime[extension] || file.type || '');
+  const isPDF = detectedType === 'application/pdf';
+  const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/jpg'].includes(detectedType);
 
   if (!isPDF && !isImage) {
-    throw new Error('Only images and PDF files are allowed');
+    throw new Error('Unsupported document format. Please upload a PDF, JPG, PNG, WEBP, or GIF file.');
   }
 
   // Compress image files
@@ -172,8 +188,12 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
     }
   }
 
-  // Get file extension
-  const fileExt = isPDF ? 'pdf' : 'jpg';
+  // Preserve the actual MIME type when a small image is uploaded without compression.
+  // Compressed images are JPEG blobs and therefore receive a .jpg extension.
+  const uploadMimeType = isPDF ? 'application/pdf' : (uploadFile.type || detectedType || 'image/jpeg');
+  const fileExt = isPDF ? 'pdf' : uploadMimeType === 'image/png' ? 'png'
+    : uploadMimeType === 'image/webp' ? 'webp'
+    : uploadMimeType === 'image/gif' ? 'gif' : 'jpg';
   
   // Shop banners are public prize/marketing images; identity and license files are private.
   const bucketName = folder === 'banners' ? 'pool-images' : 'applications';
@@ -187,7 +207,7 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
     .upload(fileName, uploadFile, {
       cacheControl: '3600',
       upsert: false,
-      contentType: isPDF ? 'application/pdf' : 'image/jpeg'
+      contentType: uploadMimeType
     });
 
   if (error) {

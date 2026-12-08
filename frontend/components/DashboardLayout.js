@@ -111,7 +111,7 @@ export default function DashboardLayout({
                 {user && (
                   <NotificationCenter 
                     userId={user.id}
-                    maxDisplay={5}
+                    maxDisplay={25}
                     showSounds={true}
                     autoHide={true}
                     autoHideDuration={5000}
