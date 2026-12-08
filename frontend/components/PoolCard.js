@@ -48,7 +48,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
 
   // Get the actual entry fee and prize amount
   const entryFee = entry_fee || contribution_amount || 10;
-  const prizeAmount = target_amount || 0;
+  const prizeAmount = cash_equivalent_value || target_amount || 0;
   const isActive = status === 'active';
   const isCompleted = status === 'completed';
 
@@ -109,7 +109,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
 
   return (
     <Link href={`/pools/${id}`} className="block h-full">
-      <div className={`bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 h-full flex flex-col border ${
+      <div className={`group bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 h-full flex flex-col border ${
         featured ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'
       }`}>
         
@@ -119,7 +119,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
             <img
               src={imageSrc}
               alt={prize_name || title || 'Prize'}
-              className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               loading="lazy"
               onError={() => setImageError(true)}
             />
@@ -212,7 +212,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
               </div>
               <div className="flex items-center gap-1">
                 <span>🎯</span>
-                <span>{seatCount.toLocaleString()} {'seats'}</span>
+                <span>{seatCount.toLocaleString()} {'total seats'}</span>
               </div>
             </div>
           )}
