@@ -81,7 +81,15 @@ export default function Workspace() {
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 text-2xl">🎟️</span>
               <span><strong className="block text-lg tracking-tight">Abbaa Carraa</strong><span className="text-xs text-slate-400">Ethiopia · Your account workspace</span></span>
             </a>
-            <button onClick={async () => { await supabase.auth.signOut(); router.replace('/login'); }} className="rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10">Sign out</button>
+            <button onClick={async () => {
+              const { error: signOutError } = await supabase.auth.signOut();
+              if (signOutError) { setError(signOutError.message || 'Could not sign out'); return; }
+              ['pendingRole', 'redirectAfterLogin', 'abbaa_redirect_after_login', 'abbaa_vip_pending', 'abbaa_preferred_workspace'].forEach(key => {
+                localStorage.removeItem(key);
+                sessionStorage.removeItem(key);
+              });
+              router.replace('/login');
+            }} className="rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10">Sign out</button>
           </div>
         </header>
 
