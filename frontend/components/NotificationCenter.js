@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 
 export default function NotificationCenter({
   userId,
-  maxDisplay = 50,
+  maxDisplay = 25,
   showSounds = true,
   autoHide = true,
   autoHideDuration = 5000,
@@ -288,7 +288,7 @@ export default function NotificationCenter({
       </button>
 
       {showDropdown && (
-        <div className="absolute right-0 mt-2 w-96 bg-white rounded-2xl shadow-2xl border border-gray-200 z-50 max-h-[80vh] flex flex-col">
+        <div className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 z-[80] max-h-[min(80vh,36rem)] overflow-hidden flex flex-col">
           <div className="sticky top-0 bg-white rounded-t-2xl border-b p-4">
             <div className="flex justify-between items-center">
               <div>
