@@ -56,16 +56,10 @@ export default async function handler(req, res) {
   const object = extractObject(req.body?.documentUrl, req.body?.bucket, req.body?.path);
   if (!object) return res.status(400).json({ error: 'Unsupported document reference' });
 
-  const { data: storedObject, error: objectError } = await supabaseAdmin
-    .schema('storage').from('objects')
-    .select('owner')
-    .eq('bucket_id', object.bucket)
-    .eq('name', object.path)
-    .maybeSingle();
-  if (objectError) throw objectError;
-  if (!storedObject) return res.status(404).json({ error: 'Document unavailable' });
-
-  const isOwner = storedObject.owner === userId;
+  // Storage metadata is not exposed through PostgREST's public/graphql_public schemas.
+  // Application documents are stored under the authenticated owner's UUID folder.
+  // Admin access is checked against the active-admin table below.
+  const isOwner = object.path.split('/')[0] === userId;
   if (!isOwner) {
     const { data: adminRecord, error: adminError } = await supabaseAdmin
       .from('admins').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
