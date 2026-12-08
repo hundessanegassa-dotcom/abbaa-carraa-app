@@ -6,6 +6,7 @@ import { useRouter } from 'next/router';
 import TopCitySelector from './TopCitySelector';
 import NotificationCenter from './NotificationCenter';
 import LoadingSpinner from './LoadingSpinner';
+import MobileMenuSheet from './MobileMenuSheet';
 
 export default function DashboardLayout({ 
   children, 
@@ -187,26 +188,7 @@ export default function DashboardLayout({
         </div>
       </div>
 
-      {/* Mobile menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden relative z-[60] bg-white border-b shadow-lg p-4 space-y-2 max-h-[70vh] overflow-y-auto">
-          <div className="pb-2 border-b border-gray-200 mb-2">
-            <p className="text-sm text-gray-600">Welcome, <span className="font-semibold">{userName}</span></p>
-          </div>
-          <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-green-600 transition">📊 Dashboard</Link>
-          <Link href="/listings" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-green-600 transition">🎁 Browse Prizes</Link>
-          <Link href="/profile" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-green-600 transition">👤 Profile</Link>
-          <Link href="/merkato-seat" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-yellow-600 transition">🏪 Merkato VIP</Link>
-          <Link href="/cities" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-blue-600 transition">🏙️ City VIP</Link>
-          <Link href="/notifications" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-purple-600 transition">🔔 Notifications</Link>
-          <Link href="/settings" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 hover:text-gray-900 transition">⚙️ Settings</Link>
-          <Link href="/workspace?choose=1" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-emerald-700 hover:text-emerald-800 transition">⇄ Switch workspace</Link>
-          {isAgent && (
-            <Link href="/agent/dashboard" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-yellow-600 hover:text-yellow-700 transition">🤝 Agent Dashboard</Link>
-          )}
-          <button onClick={async () => { setMobileMenuOpen(false); await handleLogout(); }} className="block w-full text-left py-2 text-red-600 hover:text-red-700 transition">🚪 Logout</button>
-        </div>
-      )}
+      <MobileMenuSheet isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
       {/* Main Content with 3D Effect */}
       <div 
