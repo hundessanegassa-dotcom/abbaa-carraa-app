@@ -197,11 +197,18 @@ export async function uploadCreatorDocument(file, folder, userId, options = {}) 
   
   // Shop banners are public prize/marketing images; identity and license files are private.
   const bucketName = folder === 'banners' ? 'pool-images' : 'applications';
+  if (!/^[0-9a-f-]{36}$/i.test(String(userId || ''))) {
+    throw new Error('Your account session is invalid. Sign in again before uploading documents.');
+  }
   const fileName = folder === 'banners'
-    ? `creators/${userId}/banners/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`
+    ? `${userId}/creators/banners/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`
     : `${userId}/${folder}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
   // Upload to the correct public-image or private-application bucket.
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session?.user?.id || session.user.id !== userId) {
+    throw new Error('Your sign-in session expired. Sign in again before uploading documents.');
+  }
   const { data, error } = await supabase.storage
     .from(bucketName)
     .upload(fileName, uploadFile, {
