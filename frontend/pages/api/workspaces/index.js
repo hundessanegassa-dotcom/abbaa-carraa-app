@@ -28,7 +28,13 @@ export default async function handler(req, res) {
         .order('accepted_at', { ascending: false }).limit(1).maybeSingle();
       if (acceptanceError) throw acceptanceError;
       if (approved && acceptance) roles.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/' + role + '/dashboard', active: true });
-      else applications.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/become-' + role, status: record.status || 'pending' });
+      else applications.push({
+        role,
+        label: role[0].toUpperCase()+role.slice(1),
+        href: '/become-' + role,
+        status: approved && !acceptance ? 'agreement required' : (record.status || 'pending'),
+        agreementAccepted: !!acceptance
+      });
     }
 
     const { data: shops, error: shopsError } = await admin.from('shops')
