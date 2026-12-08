@@ -1039,7 +1039,7 @@ export default function Home() {
                     {t('Create fully customized prize pools for your members, complete with your own personal bank account and Telebirr configurations for fast direct settlement.', 'Create fully customized prize pools for your members, complete with your own personal bank account and Telebirr configurations for fast direct settlement.')}
                   </p>
                 </div>
-                <Link href="/become-creator" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
+                <Link href="/create-shop" className="w-full text-center bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
                   <span>🏪</span> {t('Setup Your Shop', 'Setup Your Shop')} <span>→</span>
                 </Link>
               </div>
