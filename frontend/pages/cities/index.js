@@ -30,19 +30,23 @@ export default function CitiesIndex() {
         configData.forEach(c => {
           const cityId = c.city_id || (c.city_name ? c.city_name.toLowerCase().replace(/\s+/g, '-') : 'city');
           const meta = getCityData(cityId);
+          const poolType = c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly');
           combinedMap.set(cityId, {
             id: cityId,
             name: c.city_name || meta.name.split('|')[0].trim(),
             nameEn: meta.name.split('|')[1]?.trim() || cityId,
-            region: meta.region || 'Ethiopia',
-            icon: meta.icon || '🏙️',
+            region: c.region || meta.region || 'Ethiopia',
+            icon: c.icon || meta.icon || '🏙️',
             population: meta.population || 'N/A',
             description: c.description || meta.description || 'Join City VIP and win big!',
-            prize: `ETB ${((c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_prize']) || c.prize_amount || 1000000).toLocaleString()}`,
-            cashEquivalent: c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_cash_equivalent'] || c.cash_equivalent_value || c.daily_prize || 0,
-            fulfillmentDate: c[(c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')) + '_fulfillment_date'] || c.prize_fulfillment_date || null,
+            prize: `ETB ${Number(c[poolType + '_prize'] || c.prize_amount || 0).toLocaleString()}`,
+            cashEquivalent: Number(c[poolType + '_cash_equivalent'] || c.cash_equivalent_value || c[poolType + '_prize'] || 0),
+            entryFee: Number(c[poolType + '_entry'] || 0),
+            totalSeats: Number(c[poolType + '_total_seats'] || c.total_seats || 0),
+            winnerCount: Number(c[poolType + '_winner_count'] || 1),
+            fulfillmentDate: c[poolType + '_fulfillment_date'] || c.prize_fulfillment_date || null,
             bannerUrl: c.banner_url || null,
-            seatInventoryId: 'city_' + cityId + '_' + (c.pool_type || (c.daily_pool_enabled ? 'daily' : c.weekly_pool_enabled ? 'weekly' : 'monthly')),
+            seatInventoryId: 'city_' + cityId + '_' + poolType,
             color: meta.color || 'from-gray-700 to-gray-900'
           });
         });
@@ -61,7 +65,11 @@ export default function CitiesIndex() {
               icon: meta.icon || '🏙️',
               population: meta.population || 'N/A',
               description: p.description || meta.description || 'Join City VIP and win big!',
-              prize: `ETB ${(p.target_amount || 1000000).toLocaleString()}`,
+              prize: `ETB ${Number(p.cash_equivalent_value || p.target_amount || 0).toLocaleString()}`,
+              cashEquivalent: Number(p.cash_equivalent_value || p.target_amount || 0),
+              entryFee: Number(p.entry_fee || p.contribution_amount || 0),
+              totalSeats: Number(p.total_seats || 0),
+              winnerCount: Number(p.number_of_winners || 1),
               bannerUrl: p.banner_url || null,
               color: meta.color || 'from-gray-700 to-gray-900'
             });
@@ -193,29 +201,44 @@ export default function CitiesIndex() {
           ) : (
             <div id="cities" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
               {displayedCities.map((city) => (
-                <Link key={city.id} href={`/cities/${city.id}`}>
-                  <div className={`bg-gradient-to-r ${city.color} rounded-2xl overflow-hidden text-white hover:shadow-xl transition transform hover:scale-105 cursor-pointer h-full flex flex-col justify-between`}>
-                    {city.bannerUrl && <img src={city.bannerUrl} alt={city.name + ' City VIP banner'} className="w-full aspect-[16/5] object-cover" />}
-                    <div className="p-5">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="text-4xl">{city.icon}</div>
-                        <span className="text-[10px] bg-white/20 rounded-full px-2 py-0.5">{city.population}</span>
+                <Link key={city.id} href={`/cities/${city.id}`} className="group block h-full">
+                  <article className="h-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-300 hover:shadow-xl">
+                    <div className="relative h-36 overflow-hidden bg-gradient-to-br from-slate-800 via-blue-900 to-indigo-950">
+                      {city.bannerUrl ? (
+                        <img src={city.bannerUrl} alt={city.name + ' City VIP'} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-6xl text-white/90">{city.icon}</div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/10" />
+                      <div className="absolute left-4 top-4 rounded-full border border-white/25 bg-slate-950/45 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur">{city.region}</div>
+                      <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
+                        <div><h3 className="text-xl font-extrabold">{city.name}</h3><p className="text-xs text-white/80">{city.nameEn}</p></div>
+                        <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold backdrop-blur">City VIP</span>
                       </div>
-                      <h3 className="font-bold text-xl">{city.name}</h3>
-                      <p className="text-sm opacity-90 mb-1">{city.nameEn}</p>
-                      <p className="text-xs opacity-80 mt-2 line-clamp-2">{city.description}</p>
-                      <div className="mt-2 max-h-16 overflow-y-auto rounded bg-black/10 p-2 text-[9px] leading-4 font-mono break-words">{city.seatInventory?.length ? city.seatInventory.map(seat => `${seat.seat_number}${seat.status === 'taken' ? '●' : seat.status === 'reserved' ? '◐' : '○'}`).join(' · ') : 'Seat inventory pending initialization'}</div>
                     </div>
-                    <div className="mt-4 flex justify-between items-center">
-                      <span className="text-[10px] bg-white/20 rounded-full px-2 py-0.5">{city.prize}</span>
-                      <span className="text-sm font-semibold flex items-center gap-1">
-                        Join Now <span className="text-lg">→</span>
-                      </span>
+                    <div className="p-4">
+                      <p className="min-h-10 text-xs leading-5 text-slate-500 line-clamp-2">{city.description}</p>
+                      <div className="mt-4 grid grid-cols-2 gap-2">
+                        <div className="rounded-xl bg-emerald-50 p-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">Prize value</p>
+                          <p className="mt-1 text-sm font-extrabold text-emerald-900">{city.prize}</p>
+                        </div>
+                        <div className="rounded-xl bg-blue-50 p-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-blue-800">Entry fee</p>
+                          <p className="mt-1 text-sm font-extrabold text-blue-900">{city.entryFee ? 'ETB ' + city.entryFee.toLocaleString() : 'Admin configured'}</p>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
+                        <span className="text-slate-500">Total seats</span>
+                        <span className="font-bold text-slate-900">{city.totalSeats ? city.totalSeats.toLocaleString() : 'Set by Admin'}</span>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white transition group-hover:bg-blue-800">
+                        <span>View city program</span><span aria-hidden="true">→</span>
+                      </div>
                     </div>
-                  </div>
+                  </article>
                 </Link>
-              ))}
-            </div>
+              ))}            </div>
           )}
 
           {/* No Results */}
