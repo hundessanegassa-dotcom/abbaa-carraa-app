@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 
 export default function NotificationCenter({
   userId,
-  maxDisplay = 25,
+  maxDisplay = 50,
   showSounds = true,
   autoHide = true,
   autoHideDuration = 5000,
@@ -52,7 +52,9 @@ export default function NotificationCenter({
       setUnreadCount((data || []).filter(n => !n.is_read).length);
     } catch (error) {
       console.error('Error fetching notifications:', error);
-      setNotifications(getMockNotifications());
+      setNotifications([]);
+      setUnreadCount(0);
+      toast.error('Notifications could not be loaded. Refresh to try again.');
     } finally {
       setLoading(false);
     }
@@ -288,7 +290,7 @@ export default function NotificationCenter({
       </button>
 
       {showDropdown && (
-        <div className="absolute right-0 mt-2 w-[min(24rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 z-[80] max-h-[min(80vh,36rem)] overflow-hidden flex flex-col">
+        <div className="fixed right-2 top-16 sm:absolute sm:right-0 sm:top-auto sm:mt-2 w-[min(28rem,calc(100vw-1rem))] max-w-[calc(100vw-1rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 z-[110] max-h-[calc(100dvh-5.5rem)] sm:max-h-[min(80vh,36rem)] overflow-hidden flex flex-col">
           <div className="sticky top-0 bg-white rounded-t-2xl border-b p-4">
             <div className="flex justify-between items-center">
               <div>
@@ -319,27 +321,26 @@ export default function NotificationCenter({
               <button onClick={() => setSoundEnabled(!soundEnabled)} className={`text-xs px-2 py-1 rounded-full transition ${soundEnabled ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-400'}`}>{soundEnabled ? '🔊' : '🔇'}</button>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1">
             {loading ? (
               <div className="flex items-center justify-center py-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div></div>
             ) : filteredNotifications.length === 0 ? (
               <div className="text-center py-8"><div className="text-4xl mb-2">📭</div><p className="text-gray-500">No notifications</p><p className="text-xs text-gray-400">Stay tuned for updates!</p></div>
             ) : (
               filteredNotifications.map((notification) => (
-                <div key={notification.id} className={`p-3 rounded-xl cursor-pointer transition-all hover:shadow-md ${!notification.is_read ? 'bg-blue-50 border-l-4 border-blue-500' : 'bg-white hover:bg-gray-50'}`} onClick={() => handleNotificationClick(notification)}>
+                <div key={notification.id} className={`relative p-3 rounded-xl cursor-pointer transition-all hover:shadow-md ${!notification.is_read ? 'bg-blue-50 border-l-4 border-blue-500' : 'bg-white hover:bg-gray-50'}`} onClick={() => handleNotificationClick(notification)}>
                   <div className="flex items-start gap-3">
                     <div className="flex-shrink-0 mt-0.5"><span className="text-2xl">{getTypeIcon(notification.type)}</span></div>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start gap-2">
-                        <p className={`text-sm font-medium ${!notification.is_read ? 'text-gray-900' : 'text-gray-700'}`}>{notification.title}</p>
+                        <p className={`text-sm font-medium break-words ${!notification.is_read ? 'text-gray-900' : 'text-gray-700'}`}>{notification.title}</p>
                         <button onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }} className="text-gray-400 hover:text-red-500 text-xs flex-shrink-0">✕</button>
                       </div>
-                      <p className="text-sm text-gray-600 mt-0.5 line-clamp-2">{notification.message}</p>
+                      <p className="text-sm text-gray-600 mt-0.5 whitespace-pre-wrap break-words">{notification.message}</p>
                       <div className="flex justify-between items-center mt-2">
                         <span className={`text-[10px] px-2 py-0.5 rounded-full ${getTypeColor(notification.type)}`}>{notification.type}</span>
                         <span className="text-[10px] text-gray-400">{formatTime(notification.created_at)}</span>
                       </div>
-                      {!notification.is_read && <div className="absolute top-2 right-2 w-2 h-2 bg-blue-500 rounded-full"></div>}
                     </div>
                   </div>
                 </div>
