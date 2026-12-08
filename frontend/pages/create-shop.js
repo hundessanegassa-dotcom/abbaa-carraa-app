@@ -237,7 +237,7 @@ export default function CreateShop() {
             </div>
 
             <div className="rounded-xl border border-gray-200 p-4 space-y-3">
-              <h2 className="font-bold text-gray-900">Shop Owner Agreement — Version {AGREEMENT_VERSION}</h2>
+              <h2 className="font-bold text-gray-900">Published Shop Owner Agreement — Effective December 8, 2026</h2>
               <div className="max-h-48 overflow-y-auto rounded-lg bg-gray-50 p-3 text-sm text-gray-700 space-y-2">
                 <p>1. You are responsible for accurate shop identity, product descriptions, prize value, contribution amount, seat count, winner count, and all information published in your offer.</p>
                 <p>2. The offer's seat count, contribution amount, prize details, number of winners, cash-equivalent value, and fulfillment date are locked once participation begins. Material changes require the offer to be closed and a new offer to be published.</p>
@@ -245,7 +245,7 @@ export default function CreateShop() {
                 <p>4. You may choose your customer-facing pricing or commission strategy, including no additional commission. The platform fee is separate: 5% of the collection target approved by the Super Admin. The exact fee is locked on approval and becomes payable in full when verified collections reach that fee amount.</p>
                 <p>5. You must provide genuine products, honor winner selection and delivery obligations, cooperate with payment verification and disputes, and not manipulate seats, payments, or draw outcomes.</p>
                 <p>6. PrizeHub may suspend an offer for unpaid platform fees, suspected fraud, unsafe or unlawful offers, or failure to fulfill published commitments. Applicable law and dispute rights remain in force.</p>
-                <p className="font-semibold">This draft agreement requires review by qualified Ethiopian legal counsel before it is treated as a final legal instrument.</p>
+                <p className="font-semibold">These published Shop Owner Terms take effect when you accept them and govern your shop application and approved offers.</p>
               </div>
               <label className="flex items-start gap-3 text-sm text-gray-800">
                 <input type="checkbox" checked={agreementAccepted} onChange={e => setAgreementAccepted(e.target.checked)} required className="mt-1" />
