@@ -18,9 +18,26 @@ export default async function handler(req, res) {
       return res.status(200).json({ fees: data || [] });
     }
     const requestId = String(req.body?.requestId || '');
-    const proofUrl = String(req.body?.proofUrl || '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(requestId) || !/^https:\/\//i.test(proofUrl)) {
-      return res.status(400).json({ error: 'A valid fee request and HTTPS payment proof URL are required' });
+    const proofPath = String(req.body?.proofPath || '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(requestId) || !new RegExp('^' + user.id + '/partner-fees/[A-Za-z0-9._-]+
+    const { data, error } = await admin.rpc('submit_partner_pool_fee_payment', {
+      p_request_id: requestId, p_creator_user_id: user.id, p_proof_url: proofPath
+    });
+    if (error) {
+      const message = String(error.message || 'Fee submission failed');
+      if (/not found|already been paid|no Platform Fee|not payable/i.test(message)) {
+        return res.status(409).json({ error: message });
+      }
+      throw error;
+    }
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error('Partner fee submission failed:', error);
+    return res.status(503).json({ error: error.message || 'Platform Fee submission unavailable' });
+  }
+}
+).test(proofPath)) {
+      return res.status(400).json({ error: 'Upload a valid payment screenshot before submitting proof' });
     }
     const { data, error } = await admin.rpc('submit_partner_pool_fee_payment', {
       p_request_id: requestId, p_creator_user_id: user.id, p_proof_url: proofUrl
