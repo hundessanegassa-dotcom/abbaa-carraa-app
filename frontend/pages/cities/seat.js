@@ -10,7 +10,7 @@ import BackButton from '../../components/BackButton';
 
 export default function CitySeat() {
   const router = useRouter();
-  const { city, type, partnerPoolId } = router.query;
+  const { city, type } = router.query;
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState(null);
@@ -79,7 +79,7 @@ export default function CitySeat() {
     }
     setPoolInfo(vipPools[selectedType]);
     if (type !== selectedType && city) {
-      router.replace(`/cities/seat?city=${city}&type=${selectedType}${partnerPoolId ? `&partnerPoolId=${partnerPoolId}` : ''}`, undefined, { shallow: true });
+      router.replace(`/cities/seat?city=${city}&type=${selectedType}`, undefined, { shallow: true });
     }
   }, [selectedType, city]);
 
@@ -150,7 +150,7 @@ export default function CitySeat() {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + session.access_token
         },
-        body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType, periodStart: poolInfo?.periodStart, seatNumbers: seats, partnerPoolId: partnerPoolId || null })
+        body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType, periodStart: poolInfo?.periodStart, seatNumbers: seats })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Could not reserve selected seats');
