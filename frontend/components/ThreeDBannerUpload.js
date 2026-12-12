@@ -99,7 +99,7 @@ export default function ThreeDBannerUpload({
       
       // Upload to the owner-scoped program banner bucket.
       const { error: uploadError } = await supabase.storage
-        .from('program-banners')
+        .from('pool-images')
         .upload(fileName, compressedFile, {
           cacheControl: '3600',
           upsert: false,
@@ -110,7 +110,7 @@ export default function ThreeDBannerUpload({
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
-        .from('program-banners')
+        .from('pool-images')
         .getPublicUrl(fileName);
 
       // Update state
