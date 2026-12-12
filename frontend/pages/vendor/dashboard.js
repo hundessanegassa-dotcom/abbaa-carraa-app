@@ -100,7 +100,7 @@ export default function VendorDashboard() {
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
         .select('*')
-        .eq('vendor_id', userId)
+        .eq('created_by', userId)
         .order('created_at', { ascending: false });
 
       if (poolsError) throw poolsError;
@@ -504,36 +504,16 @@ export default function VendorDashboard() {
             </Link>
           </div>
 
-          {/* Commission Summary */}
+          {/* Partner Platform Fee Summary */}
           <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl shadow-sm border border-green-100">
             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <span>💰</span> Commission Summary
+              <span>💰</span> Partner Platform Fee
             </h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between py-2 border-b border-green-100">
-                <span className="text-gray-600">Total Collection</span>
-                <span className="font-bold">{stats.totalSales.toLocaleString()} ETB</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-green-100">
-                <span className="text-gray-600">Your Approved Commission Allocation</span>
-                <span className="font-bold text-purple-600">{stats.totalCommission.toLocaleString()} ETB</span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-gray-600">Pending Payout</span>
-                <span className="font-bold text-orange-600">{stats.pendingCommission.toLocaleString()} ETB</span>
-              </div>
-            </div>
-            <button 
-              onClick={() => setShowWithdrawModal(true)} 
-              disabled={stats.pendingCommission === 0}
-              className={`w-full mt-4 py-2 rounded-xl font-semibold text-sm transition ${
-                stats.pendingCommission > 0 
-                  ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700' 
-                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-              }`}
-            >
-              💵 Withdraw Earnings {stats.pendingCommission > 0 && `(${stats.pendingCommission.toLocaleString()} ETB)`}
-            </button>
+            <p className="text-sm text-gray-700">
+              Each Vendor-operated pool is subject to a 5% Platform Fee calculated from its Super Admin-approved total collection target.
+              The fee becomes due when verified participant collections reach the same ETB amount as the fee.
+              It is an amount payable by the pool creator, not commission income or a withdrawable balance.
+            </p>
           </div>
 
           {/* Tips */}
