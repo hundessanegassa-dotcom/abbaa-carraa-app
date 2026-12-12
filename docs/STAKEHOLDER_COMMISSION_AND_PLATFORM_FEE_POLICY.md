@@ -92,6 +92,16 @@ Independent Shops have a separate shop-owner agreement and fee ledger, but the s
 - The system must preserve the shop fee snapshot and historical shop_fee_ledger rows.
 - The shop fee is not a 2% fee and is not a 2% tax.
 
+### Independent Shop customer commission
+
+- An Independent Shop owner may choose no customer commission (0%) or set a customer commission starting at 1%, with no platform-imposed upper percentage limit.
+- When enabled, the rate is calculated on each seat's base contribution. The resulting ETB commission is added on top of the base seat contribution and is earned by the shop owner; it is never deducted from the advertised winner prize.
+- The exact percentage, ETB commission per seat, and total amount payable per seat (base contribution + customer commission) must be displayed clearly on the public shop page and again before the participant submits payment.
+- The chosen rate is snapshotted for the offer. Any later change must be disclosed and must not silently alter an existing reservation or payment.
+- This customer commission is separate from the shop owner's 5% Platform Fee. It does not reduce, replace, or count toward that fee. The 5% fee and its verified-collection trigger are calculated from the approved base collection target, excluding customer commission.
+
+**Illustration:** Base seat contribution ETB 1,000 and shop customer commission 10% means ETB 100 customer commission, so the participant pays ETB 1,100 per seat. The shop owner earns the additional ETB 100; the advertised winner prize remains protected. The shop's 5% Platform Fee is calculated separately from the approved base collection target.
+
 ## 6. Participant and payment rules
 
 - Participants pay the displayed contribution/entry amount using the pool's approved payment instructions.
@@ -110,7 +120,7 @@ Independent Shops have a separate shop-owner agreement and fee ledger, but the s
 | Agent — pool creator | Pays 5% of approved collection target for own pool; no referral earnings on own pool | Admin approves pool and verifies fee/payment; Agent may initiate own eligible draw |
 | Vendor | Pays 5% of approved collection target for own pool | Admin approves pool and verifies payments/fee; Vendor may initiate own eligible draw |
 | Organization | Pays 5% of approved collection target for own pool | Admin approves pool and verifies payments/fee; Organization may initiate own eligible draw |
-| Independent Shop owner | Pays 5% of approved shop collection target | Admin approves shop and verifies fee payment |
+| Independent Shop owner | Pays 5% of approved shop collection target; may separately earn optional 1%+ customer commission on top of each base seat contribution | Admin approves shop and verifies fee payment; customer-facing commission and total price must be disclosed |
 | Participant | Pays the displayed contribution; receives ticket only after payment verification | Admin verifies participant payment |
 | Winner | Receives the advertised prize or its approved cash equivalent | Admin oversees prize fulfillment |
 
@@ -136,6 +146,7 @@ The live database and audit branch were inspected. The following discrepancies r
 - The verified participant commission trigger allocates a portion of the gross collection to the fee using the stored rate; this calculation must be tested against the prize-plus-fee target and pool-specific snapshots before being accepted. Historical ledger entries must remain unchanged.
 - Agent referral commission currently calculates from the full referred contribution and does not enforce a cap against the available platform share. This must be corrected before payout.
 - The Independent Shop approval function previously used a separately configurable collection threshold. A migration has been committed to the audit branch to set the new approval's trigger equal to its 5% fee amount. That migration has not been applied to the live database.
+- The shop's optional customer commission is separate from the 5% Platform Fee. The creation API, UI, database constraint, public price disclosure, and payment summary must all support 0% (disabled) or any rate from 1% upward without an artificial 100% cap.
 - No Agent records, commission rows, or Independent Shop fee-ledger rows were present in the live query results at the time of this audit. A lack of rows is not proof that the workflows are fully tested.
 
 **Release condition:** Do not describe the commissioning system as production-ready until the corrected settings, fee calculations, triggers, referral caps, approval checks, payment verification, ledgers, and authenticated end-to-end workflows have been tested successfully.
