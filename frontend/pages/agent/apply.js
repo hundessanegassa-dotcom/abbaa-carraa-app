@@ -379,13 +379,13 @@ setUploadProgress(100);
                 </div>
               )}
               
-              {/* Commission Info */}
+              {/* Agent Referral Earnings information */}
               <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
-                <h3 className="font-bold text-yellow-800 mb-2">💰 Agent Commission Structure</h3>
+                <h3 className="font-bold text-yellow-800 mb-2">💰 Agent Referral Earnings</h3>
                 <ul className="text-sm text-yellow-700 space-y-1">
-                  <li>• Your referral commission rate is individually approved by the Super Admin and recorded in your Agent agreement</li>
-                  <li>• Commission is added on top of target amount (winner gets 100% of target)</li>
-                  <li>• Commission paid within 7 days of pool completion</li>
+                  <li>• Your Agent Referral Earnings rate is individually approved by the Super Admin and recorded in your Agent agreement</li>
+                  <li>• Agent Referral Earnings are paid from the platform share on eligible platform-operated pools; they are not added to participant charges</li>
+                  <li>• Only verified, attributed participant payments are eligible; payout timing follows the approved agreement and platform payment process</li>
                   <li>• Minimum payout: 500 ETB</li>
                 </ul>
               </div>
