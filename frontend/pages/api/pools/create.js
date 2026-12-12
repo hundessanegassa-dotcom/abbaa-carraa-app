@@ -130,7 +130,7 @@ export default async function handler(req, res) {
         .from('platform_settings').select('setting_value')
         .eq('setting_key', 'commission_rates').maybeSingle();
       if (commissionSettingError) throw commissionSettingError;
-      const configured = commissionSetting?.setting_value?.programs?.regular || { total: 20, creator: 0, platform: 20 };
+      const configured = commissionSetting?.setting_value?.programs?.[programType] || commissionSetting?.setting_value?.programs?.regular || { total: 20, creator: 0, platform: 20 };
       totalRate = Number(configured.total);
       if (!Number.isFinite(totalRate) || totalRate < 0 || totalRate > 100) {
         throw new Error('Saved Regular Pool Platform Fee setting is invalid. Ask the Super Admin to review it.');
