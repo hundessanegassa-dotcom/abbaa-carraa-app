@@ -178,6 +178,10 @@ export default async function handler(req, res) {
       approved_collection_target: isPartnerPool ? approvedCollectionTarget : null,
       partner_platform_fee_amount: isPartnerPool ? partnerPlatformFee : null,
       partner_fee_trigger_amount: isPartnerPool ? partnerPlatformFee : null,
+      bank_name: payoutDestination?.bank_name || null,
+      bank_account: payoutDestination?.bank_account || null,
+      bank_account_name: payoutDestination?.bank_account_name || null,
+      telebirr_account: payoutDestination?.telebirr_account || null,
       created_by: user.id,
       admin_commission_rate: totalRate,
       is_featured: false
