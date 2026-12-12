@@ -78,7 +78,8 @@ export default function PoolListings({
           'participant_count', 'seat_inventory_kind', 'seat_inventory_id'
         ].join(', ');
 
-        let query = supabase.from('pools').select(columns, { count: 'exact' });
+        let query = supabase.from('pools').select(columns, { count: 'exact' })
+          .or('lifecycle_status.is.null,lifecycle_status.in.(active,paused,completed,funded)');
 
         if (selectedCategory !== 'all') query = query.eq('category', selectedCategory);
         if (selectedCity !== 'all') query = query.eq('city', selectedCity);
@@ -112,11 +113,11 @@ export default function PoolListings({
         // so pool results and the loading indicator are not blocked by them.
         if (showStats && isFirstPage) {
           Promise.all([
-            supabase.from('pools').select('id', { count: 'exact', head: true }),
-            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
-            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('is_featured', true)
+            supabase.from('pools').select('id', { count: 'exact', head: true }).or('lifecycle_status.is.null,lifecycle_status.in.(active,paused,completed,funded)'),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'active').or('lifecycle_status.is.null,lifecycle_status.in.(active,paused,completed,funded)'),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'completed').or('lifecycle_status.is.null,lifecycle_status.in.(active,paused,completed,funded)'),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('status', 'pending').or('lifecycle_status.is.null,lifecycle_status.in.(active,paused,completed,funded)'),
+            supabase.from('pools').select('id', { count: 'exact', head: true }).eq('is_featured', true).or('lifecycle_status.is.null,lifecycle_status.in.(active,paused,completed,funded)')
           ]).then(([total, active, completed, pending, featured]) => {
             if (!cancelled) {
               setStats({
