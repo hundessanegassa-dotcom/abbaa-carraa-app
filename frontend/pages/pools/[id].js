@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import TicketImage from '../../components/TicketImage';
 import SeatSelector from '../../components/SeatSelector';
 import BackButton from '../../components/BackButton';
+import PoolQRCode from '../../components/PoolQRCode';
 
 export default function PoolDetails() {
   const router = useRouter();
@@ -447,6 +448,8 @@ export default function PoolDetails() {
               )}
             </div>
           </div>
+
+          <PoolQRCode poolId={pool.id} poolName={pool.prize_name} />
 
           {/* Unified Seat Selector */}
           {showSeatSelector && (
