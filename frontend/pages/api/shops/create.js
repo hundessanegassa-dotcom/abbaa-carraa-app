@@ -20,8 +20,8 @@ export default async function handler(req, res) {
     if (!['regular', 'city_vip', 'merkato_vip'].includes(offerType)) return res.status(400).json({ error: 'Invalid offer type' });
 
     const commissionRate = Number(body.customerCommissionRate || 0);
-    if (!Number.isFinite(commissionRate) || commissionRate < 0 || commissionRate > 100) {
-      return res.status(400).json({ error: 'Customer commission must be between 0 and 100 percent' });
+    if (!Number.isFinite(commissionRate) || commissionRate < 0 || (commissionRate > 0 && commissionRate < 1)) {
+      return res.status(400).json({ error: 'Choose 0% to disable customer commission, or a rate of at least 1%' });
     }
 
     const admin = getSupabaseAdmin();
