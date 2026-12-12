@@ -5,7 +5,7 @@ export default async function handler(req, res) {
     const admin = getSupabaseAdmin();
     const [configured, legacy] = await Promise.all([
       admin.from('merkato_vip_pools').select('*').eq('status', 'active').order('created_at', { ascending: false }),
-      admin.from('pools').select('*').eq('category', 'merkato_vip').eq('status', 'active').order('created_at', { ascending: false })
+      admin.from('pools').select('*').eq('category', 'merkato_vip').eq('status', 'active').or('lifecycle_status.is.null,lifecycle_status.in.(active,paused,completed,funded)').order('created_at', { ascending: false })
     ]);
     if (configured.error) throw configured.error;
     if (legacy.error) throw legacy.error;
