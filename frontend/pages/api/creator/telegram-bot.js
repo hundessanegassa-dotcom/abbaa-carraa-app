@@ -6,9 +6,10 @@ function decryptToken(row){const decipher=createDecipheriv('aes-256-gcm',encrypt
 async function isApprovedCreator(db,userId){
  const checks=await Promise.all([
   db.from('agents').select('id').eq('user_id',userId).eq('is_approved',true).eq('status','active').limit(1),
-  db.from('vendors').select('id').eq('user_id',userId).eq('verified',true).limit(1),
-  db.from('organizations').select('id').eq('user_id',userId).eq('verified',true).limit(1),
-  db.from('pool_creators').select('id').eq('user_id',userId).limit(1)
+  db.from('vendors').select('id').eq('user_id',userId).eq('is_approved',true).eq('verified',true).eq('status','active').limit(1),
+  db.from('organizations').select('id').eq('user_id',userId).eq('is_approved',true).eq('verified',true).eq('status','active').limit(1),
+  db.from('pool_creators').select('id').eq('user_id',userId).eq('verification_status','verified').limit(1),
+  db.from('shops').select('id').eq('owner_id',userId).eq('status','active').limit(1)
  ]);
  return checks.some(x=>!x.error&&x.data?.length);
 }
