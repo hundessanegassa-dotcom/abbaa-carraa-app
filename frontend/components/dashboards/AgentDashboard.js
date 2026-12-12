@@ -215,9 +215,9 @@ export default function AgentDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">💰</div>
-          <h3 className="font-bold text-gray-800">How Commission Works</h3>
-          <p className="text-xs text-gray-600 mt-2">Your commission rate and share are set by the Super Admin and recorded in your approved agreement.</p>
-          <p className="text-xs text-gray-500 mt-1">Only verified, eligible transactions are included in the commission ledger.</p>
+          <h3 className="font-bold text-gray-800">How Agent Referral Earnings Work</h3>
+          <p className="text-xs text-gray-600 mt-2">Your Agent Referral Earnings rate is individually approved by the Super Admin and recorded in your agreement. Eligible earnings are paid from the platform share, not added to participant charges.</p>
+          <p className="text-xs text-gray-500 mt-1">Only eligible, verified and attributed payments on platform-operated pools are included in the Agent Referral Earnings ledger.</p>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">📋</div>
@@ -225,7 +225,7 @@ export default function AgentDashboard() {
           <ul className="mt-2 text-xs text-gray-600 space-y-1">
             <li>✓ Pool completes → Winner selected</li>
             <li>✓ Prize delivered → You confirm</li>
-            <li>✓ Commission paid within <strong>14 days</strong></li>
+            <li>✓ Payout timing follows your approved agreement and the platform's payment-verification process</li>
           </ul>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
