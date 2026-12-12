@@ -2,11 +2,12 @@ import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paym
 
 async function getPoolCreatorRoles(admin, userId) {
   const roles = [];
+  const roleAgreements = {};
   const { data: adminRecord, error: adminError } = await admin.from('admins')
     .select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle();
   if (adminError) throw adminError;
   const isAdmin = Boolean(adminRecord);
-  if (isAdmin) return { isAdmin: true, roles: ['admin'] };
+  if (isAdmin) return { isAdmin: true, roles: ['admin'], roleAgreements };
 
   for (const role of ['agent','vendor','organization']) {
     const table = role === 'organization' ? 'organizations' : role === 'agent' ? 'agents' : 'vendors';
@@ -14,10 +15,10 @@ async function getPoolCreatorRoles(admin, userId) {
     if (error) throw error;
     if (data?.is_approved === true || data?.status === 'approved' || data?.status === 'active') {
       const { data: agreement, error: agreementError } = await admin.from('legal_acceptances')
-        .select('id').eq('user_id', userId).eq('agreement_type', role).eq('version', '1.1-draft-2026-11-30').eq('accepted', true)
+        .select('version').eq('user_id', userId).eq('agreement_type', role).eq('accepted', true)
         .order('accepted_at', { ascending: false }).limit(1).maybeSingle();
       if (agreementError) throw agreementError;
-      if (agreement) roles.push(role);
+      if (agreement?.version) { roles.push(role); roleAgreements[role] = agreement.version; }
     }
   }
   const { data: creator, error: creatorError } = await admin.from('pool_creators')
@@ -26,7 +27,7 @@ async function getPoolCreatorRoles(admin, userId) {
   if (creator && ['approved','verified'].includes(String(creator.verification_status || '').toLowerCase())) {
     roles.push('creator');
   }
-  return { isAdmin: false, roles };
+  return { isAdmin: false, roles, roleAgreements };
 }
 
 export default async function handler(req, res) {
@@ -212,6 +213,7 @@ export default async function handler(req, res) {
         fee_trigger_amount: partnerPlatformFee,
         payout_destination: payoutDestination,
         agreement_version: 'partner-pool-v1-2026-12-12',
+        role_agreement_version: access.roleAgreements?.[access.roles[0]] || null,
         status: 'pending'
       });
       if (queueError) {
