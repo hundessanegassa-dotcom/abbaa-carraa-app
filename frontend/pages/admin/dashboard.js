@@ -311,7 +311,7 @@ export default function AdminDashboard() {
           .insert({
             user_id: creator.user_id,
             title: '🎉 Your Creator Application is Approved!',
-            message: `Congratulations ${creator.full_name || 'Creator'}! Your application to become a pool creator has been approved. You can now create your own prize pools and earn commission!`,
+            message: `Congratulations ${creator.full_name || 'Creator'}! Your application to become a pool creator has been approved. You can now create approved independently operated pools under the 5% Platform Fee rule, subject to your accepted agreement and approved payment account.`,
             type: 'creator_approval',
             link_url: '/creator/dashboard',
             created_at: new Date().toISOString()
@@ -426,11 +426,11 @@ export default function AdminDashboard() {
         cache: 'no-store'
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to load commission settings');
+      if (!response.ok) throw new Error(result.error || 'Unable to load Platform Fee settings');
       setCommissionPrograms(result.programs);
     } catch (error) {
-      console.error('Commission settings load failed:', error);
-      toast.error(error.message || 'Unable to load commission settings');
+      console.error('Platform Fee settings load failed:', error);
+      toast.error(error.message || 'Unable to load Platform Fee settings');
     } finally {
       setCommissionSettingsLoading(false);
     }
@@ -465,11 +465,11 @@ export default function AdminDashboard() {
         body: JSON.stringify({ programs: commissionPrograms })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to save commission settings');
+      if (!response.ok) throw new Error(result.error || 'Unable to save Platform Fee settings');
       setCommissionPrograms(result.programs);
-      toast.success('Commission settings saved. New pools will use these rates.');
+      toast.success('Platform Fee settings saved. New platform-operated pools will use these rates.');
     } catch (error) {
-      toast.error(error.message || 'Unable to save commission settings');
+      toast.error(error.message || 'Unable to save Platform Fee settings');
     } finally {
       setCommissionSettingsSaving(false);
     }
