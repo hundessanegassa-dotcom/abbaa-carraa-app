@@ -1,3 +1,17 @@
+-- The existing checks omitted workflow states already written by the shop
+-- creation, approval, and fee-payment RPCs. Align the allowed states with those workflows.
+alter table public.shops
+  drop constraint if exists shops_status_check;
+alter table public.shops
+  add constraint shops_status_check
+  check (status = any (array['pending_approval'::text,'active'::text,'inactive'::text,'suspended'::text,'rejected'::text]));
+
+alter table public.shops
+  drop constraint if exists shops_platform_fee_status_check;
+alter table public.shops
+  add constraint shops_platform_fee_status_check
+  check (platform_fee_status = any (array['not_due'::text,'due'::text,'pending'::text,'paid'::text]));
+
 -- Remove the legacy 100% ceiling: owners may choose any non-negative rate,
 -- with 0 meaning disabled and positive rates starting at 1%.
 alter table public.shops
