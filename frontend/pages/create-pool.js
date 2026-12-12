@@ -215,7 +215,14 @@ export default function CreatePool() {
   const isAdmin = profile?.user_type === 'admin';
   const commission = targetAmount > 0 ? calculateCommission(targetAmount, isAdmin, 'regular', profile?.user_type, commissionRates) : null;
   const seatPlan = targetAmount > 0 && parseFloat(formData.contribution_amount) > 0
-    ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount), commissionRates.total)
+    ? (isAdmin
+      ? calculatePoolSeats(targetAmount, parseFloat(formData.contribution_amount), commissionRates.total)
+      : (() => {
+          const target = Number(formData.total_collection_target || 0);
+          const seats = target > 0 ? Math.ceil(target / parseFloat(formData.contribution_amount)) : 0;
+          const total = seats * parseFloat(formData.contribution_amount);
+          return { seats, totalCollection: total, requiredCollection: target, overage: Math.max(0, total - target) };
+        })())
     : { seats: 0, totalCollection: 0, requiredCollection: 0, overage: 0 };
   const totalCollection = seatPlan.totalCollection;
   const numberOfSeats = seatPlan.seats;
@@ -460,14 +467,6 @@ export default function CreatePool() {
                   <div className="flex justify-between">
                     <span>Gross commission ({commissionRates.total}%):</span>
                     <span className="font-bold text-yellow-600">ETB {commission?.grossCommission.toLocaleString() || '0'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Charity / tax:</span>
-                    <span className="font-bold text-blue-600">ETB {commission?.charityContribution.toLocaleString() || '0'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Creator commission:</span>
-                    <span className="font-bold text-indigo-600">ETB {commission?.creatorCommission.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Platform share ({commission?.platformRate}%):</span>
