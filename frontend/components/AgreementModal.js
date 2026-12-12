@@ -59,7 +59,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🤝 Agent Agreement',
           sections: [
-            { title: '1. Agent Commission Structure', content: 'Your individual referral commission rate is set and approved by the Super Admin and must be disclosed to you in a separate Agent Commission Agreement before referral commissions become payable. Commissions apply only to eligible, verified contributions attributed to your validated referral links. The total pool commission is set by the Super Admin and is added on top of the advertised winner prize. No referral earning is due on unverified, refunded, self-referred, or non-attributed contributions.' },
+            { title: '1. Agent Referral Earnings', content: 'Your individual Agent Referral Earnings rate is approved by the Super Admin and recorded in your Agent agreement. Earnings apply only to eligible, verified participant payments attributed to your valid referral link on platform-operated pools. They are paid from the platform share and are not added to participant charges. No earnings apply to unverified, refunded, self-referred, duplicate, or non-attributed payments, or to your own independently operated pool.' },
             { title: '2. Pool Creation Rules', content: 'You must accurately describe prizes. No misleading claims. All pools must have a valid end date and real prize.' },
             { title: '3. Prize Delivery and Cash Guarantee', content: 'PrizeHub is responsible for ensuring the winner receives the exact advertised product or its published cash-equivalent value on the fulfillment date shown on the pool before participation begins. You must keep prize descriptions and referral promotions accurate and must not promise a different amount or date.' },
             { title: '4. Agent Verification', content: 'You must provide valid Digital ID for verification. Your application is subject to admin approval.' },
@@ -70,7 +70,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🏪 Vendor Agreement',
           sections: [
-            { title: '1. Vendor Commission Structure', content: 'Your commission rate and calculation follow the current Super Admin-approved vendor agreement and are disclosed before the relevant sale.' },
+            { title: '1. Vendor Platform Fee', content: 'When you independently operate a pool, collections go to your approved payment account. You pay a Platform Fee equal to 5% of the approved collection target. The fee amount is also the verified-collection trigger. If unpaid when triggered, the pool pauses and new participation is blocked until an administrator verifies payment.' },
             { title: '2. Product Listing Rules', content: 'Products must be accurately described with real images. No counterfeit or prohibited items.' },
             { title: '3. Inventory Management', content: 'You must maintain accurate stock levels. Products out of stock will be automatically disabled.' },
             { title: '4. Delivery Obligation', content: 'You must deliver product to winner within 14 days of purchase. Provide tracking information.' },
@@ -82,7 +82,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
         return {
           title: '🏢 Organization Agreement',
           sections: [
-            { title: '1. Organization Commission Structure', content: 'Your commission eligibility and calculation follow the current Super Admin-approved organization agreement.' },
+            { title: '1. Organization Platform Fee', content: 'When your organization independently operates a pool, collections go to its approved payment account. You pay a Platform Fee equal to 5% of the approved collection target. The fee amount is also the verified-collection trigger. If unpaid when triggered, the pool pauses and new participation is blocked until an administrator verifies payment.' },
             { title: '2. Private Pool Rules', content: 'Pools marked as private are restricted to approved organization members only.' },
             { title: '3. Member Verification', content: 'You are responsible for verifying that all members joining your private pools are legitimate organization members.' },
             { title: '4. Prize Fulfillment Date', content: 'The winner must receive the published prize or its published cash-equivalent value on the fulfillment date shown before participation begins. You must not advertise a different date or reduce the advertised value.' },
@@ -98,7 +98,7 @@ export default function AgreementModal({ isOpen, onClose, onAccept, userRole }) 
             { title: '2. Winner Selection', content: 'Winners are selected randomly using a cryptographically secure system. The draw result is final and binding.' },
             { title: '3. Prize Delivery', content: 'The winner must provide the delivery details reasonably needed to receive the prize. PrizeHub will deliver the advertised product or pay the full published cash-equivalent value on the fulfillment date displayed on the pool before participation begins.' },
             { title: '4. Cash Equivalent Guarantee', content: 'You are entitled to receive the advertised product or the full cash-equivalent amount stated for your winning prize. PrizeHub pays that amount or delivers the product on the published fulfillment date. No extra charge is required to choose the cash equivalent.' },
-            { title: '5. No Commission', content: 'Individual participants do not earn commissions. You participate solely for a chance to win prizes.' },
+            { title: '5. No Agent Referral Earnings', content: 'Individual participants do not earn Agent Referral Earnings. They participate under the terms displayed for each approved pool.' },
             { title: '6. Profile Completion', content: 'You must complete your profile (phone, address) to qualify for prize delivery.' }
           ]
         };
