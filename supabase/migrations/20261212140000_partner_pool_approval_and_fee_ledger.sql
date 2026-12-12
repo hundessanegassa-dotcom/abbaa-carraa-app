@@ -61,3 +61,84 @@ create table if not exists public.partner_pool_fee_ledger (
 alter table public.partner_pool_fee_ledger enable row level security;
 revoke all on public.partner_pool_fee_ledger from anon, authenticated;
 grant select, insert, update, delete on public.partner_pool_fee_ledger to service_role;
+
+
+-- Enforce the pause at the database boundary so all regular-pool reservation
+-- paths (including direct RPC calls) are blocked while the partner fee is due.
+create or replace function public.guard_partner_pool_seat_reservation()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_pool public.pools%rowtype;
+begin
+  if new.status = 'reserved' and (tg_op = 'INSERT' or old.status is distinct from 'reserved') then
+    select * into v_pool from public.pools where id = new.pool_id for update;
+    if not found or coalesce(v_pool.offers_paused,false)
+       or coalesce(v_pool.partner_fee_status,'not_applicable') in ('due','pending') then
+      raise exception 'This pool is temporarily paused and cannot accept new reservations';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists guard_partner_pool_seat_reservation on public.pool_seats;
+create trigger guard_partner_pool_seat_reservation
+before insert or update of status on public.pool_seats
+for each row execute function public.guard_partner_pool_seat_reservation();
+
+-- A verified participant payment advances only the partner pool's base
+-- collection. At the fee trigger, pause reservations while keeping the pool
+-- itself active and publicly visible.
+create or replace function public.record_partner_pool_fee_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog','public'
+as $function$
+declare
+  v_request public.partner_pool_approval_requests%rowtype;
+  v_total numeric(14,2);
+begin
+  if new.payment_status is distinct from 'verified' then return new; end if;
+  if tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified' then return new; end if;
+
+  select r.* into v_request
+  from public.partner_pool_approval_requests r
+  where r.pool_id = new.pool_id and r.status = 'approved'
+  for update;
+
+  if not found or v_request.fee_status in ('due','pending','paid') then return new; end if;
+
+  v_total := round(coalesce(v_request.verified_collection,0) + coalesce(new.contribution_amount,0),2);
+  update public.partner_pool_approval_requests
+    set verified_collection = v_total, updated_at = now()
+    where id = v_request.id;
+
+  if v_request.fee_trigger_amount > 0 and v_total >= v_request.fee_trigger_amount then
+    update public.partner_pool_approval_requests
+      set fee_status = 'due', fee_due_at = now(), updated_at = now()
+      where id = v_request.id;
+
+    update public.partner_pool_fee_ledger
+      set status = 'due', collection_at_trigger = v_total, updated_at = now()
+      where pool_id = new.pool_id and status = 'not_due';
+
+    update public.pools
+      set offers_paused = true, partner_fee_status = 'due'
+      where id = new.pool_id;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists record_partner_pool_fee_trigger on public.regular_pool_participants;
+create trigger record_partner_pool_fee_trigger
+after insert or update of payment_status on public.regular_pool_participants
+for each row execute function public.record_partner_pool_fee_trigger();
+
+revoke all on function public.guard_partner_pool_seat_reservation() from public, anon, authenticated;
+revoke all on function public.record_partner_pool_fee_trigger() from public, anon, authenticated;
