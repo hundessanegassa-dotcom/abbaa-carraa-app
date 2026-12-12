@@ -247,7 +247,7 @@ export default function ShopPage() {
                 </div>
                 <div className="mt-4 border-t pt-4">
                   <p className="font-semibold">{selectedSeats.length} seat(s) selected • Total: ETB {(selectedSeats.length * totalSeatPrice).toLocaleString()}</p>
-                  <p className="mt-1 text-xs text-gray-600">Includes {customerCommissionRate.toLocaleString()}% shop owner customer commission (ETB {customerCommissionPerSeat.toLocaleString()} per seat). This amount is added on top of the base contribution and is shown before payment.
+                  <p className="mt-1 text-xs text-gray-600">Includes {customerCommissionRate.toLocaleString()}% shop owner customer commission (ETB {customerCommissionPerSeat.toLocaleString()} per seat). This amount is added on top of the base contribution and is shown before payment.</p>
                   <div className="mt-3">
                     {selectedSeats.length > 0 && <ShopManualPayment shop={shop} mode="tickets" seatNumbers={selectedSeats} onSuccess={() => { setShowDrawModal(false); setSelectedSeats([]); loadShop(); }} />}
                   </div>
