@@ -100,7 +100,7 @@ export default function VendorDashboard() {
       const { data: poolsData, error: poolsError } = await supabase
         .from('pools')
         .select('*')
-        .eq('vendor_id', userId)
+        .eq('created_by', userId)
         .order('created_at', { ascending: false });
 
       if (poolsError) throw poolsError;
@@ -134,33 +134,11 @@ export default function VendorDashboard() {
       const ordersCount = ordersData?.length || 0;
       const avgOrder = ordersCount > 0 ? totalSales / ordersCount : 0;
       
-      // Use the approved pool-level commission allocation; never infer a fixed rate from collections.
-      const totalCommission = (poolsData || []).reduce((sum, pool) => {
-        const savedAmount = Number(pool.creator_commission_amount);
-        if (Number.isFinite(savedAmount) && savedAmount >= 0) return sum + savedAmount;
-        const rate = Number(pool.creator_commission_rate || 0);
-        return sum + (Number(pool.target_amount || 0) * rate / 100);
-      }, 0);
-      const { data: commissions, error: commissionError } = await supabase
-        .from('commissions')
-        .select('commission_amount, status')
-        .eq('user_id', userId)
-        .eq('role', 'vendor');
-      if (commissionError) console.warn('Vendor commission payout history unavailable:', commissionError);
-      const paidCommission = (commissions || []).filter(c => c.status === 'paid')
-        .reduce((sum, c) => sum + Number(c.commission_amount || 0), 0);
-      const pendingCommission = Math.max(0, totalCommission - paidCommission);
-      
-      const { data: withdrawals } = await supabase
-        .from('withdrawal_requests')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('commission_type', 'vendor')
-        .order('requested_at', { ascending: false })
-        .limit(10);
-      
-      setWithdrawalHistory(withdrawals || []);
-      
+      // Vendors do not earn creator commission from partner-operated pools.
+      // Their separate obligation is the 5% Platform Fee on each approved pool target.
+      const totalCommission = 0;
+      const pendingCommission = 0;
+
       setStats({
         totalSales,
         orders: ordersCount,
@@ -292,7 +270,7 @@ export default function VendorDashboard() {
   return (
     <DashboardLayout 
       title="Vendor Dashboard" 
-      subtitle="Manage your products and approved prize pools; commission follows the approved pool terms"
+      subtitle="Manage your products and approved prize pools; partner pools are subject to the 5% Platform Fee"
       icon="🏪"
       bgGradient="from-purple-600 to-pink-600"
       user={user}
@@ -304,7 +282,7 @@ export default function VendorDashboard() {
       <div className="bg-gradient-to-r from-purple-50 to-pink-50 border-l-4 border-purple-500 rounded-xl p-5 mb-8">
         <h3 className="font-bold text-purple-800 text-lg mb-2">✨ Your Role: Vendor/Pool Creator</h3>
         <p className="text-purple-700 text-sm leading-relaxed">
-          As a Vendor, you create prize pools for participants to join. Any creator commission follows the Super Admin-approved rate recorded in each pool's terms.
+          As a Vendor, you may create prize pools after Super Admin approval. Each approved partner pool is subject to a 5% Platform Fee calculated from its approved collection target.
         </p>
         <div className="mt-3 bg-white/50 rounded-lg p-3 text-sm">
           <p className="font-semibold text-purple-800">🏪 How It Works:</p>
@@ -312,13 +290,13 @@ export default function VendorDashboard() {
             <li>You create a <strong>prize pool</strong> with a specific prize</li>
             <li>Participants <strong>buy seats</strong> in your pool</li>
             <li>When the pool is <strong>fully funded</strong>, a winner is selected</li>
-            <li>Your commission follows the approved pool terms and is recorded in the pool ledger</li>
+            <li>You pay a 5% Platform Fee based on the approved collection target; it becomes due when verified collections reach that same amount</li>
             <li>The <strong>winner receives the prize</strong> (cash or material)</li>
             <li>Non-winners receive <strong>discount codes</strong> for future purchases</li>
           </ul>
         </div>
         <div className="mt-3 bg-green-50 rounded-lg p-2 text-center text-xs text-green-700">
-          Commission amounts are calculated from the saved rate and pool terms; no fixed percentage is assumed here.
+          Partner pools do not generate creator commission earnings. The 5% Platform Fee is a separate amount payable by the pool creator.
         </div>
         {vendorDetails && vendorDetails.verified && (
           <div className="mt-3 inline-flex items-center gap-2 bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs">
@@ -375,9 +353,9 @@ export default function VendorDashboard() {
         </div>
         <div className="bg-gradient-to-br from-purple-500 to-pink-500 p-5 rounded-2xl shadow-sm text-center text-white">
           <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 text-lg">💸</div>
-          <p className="text-xs font-medium opacity-90">Approved Pool Commission</p>
-          <p className="text-xl font-bold mt-1">{stats.totalCommission.toLocaleString()} ETB</p>
-          <p className="text-xs opacity-75">Based on saved pool terms</p>
+          <p className="text-xs font-medium opacity-90">Partner Pool Platform Fee</p>
+          <p className="text-xl font-bold mt-1">5% of approved target</p>
+          <p className="text-xs opacity-75">Due when verified collections reach the same fee amount; not a creator earning.</p>
         </div>
       </div>
 
@@ -526,36 +504,16 @@ export default function VendorDashboard() {
             </Link>
           </div>
 
-          {/* Commission Summary */}
+          {/* Partner Platform Fee Summary */}
           <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-2xl shadow-sm border border-green-100">
             <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <span>💰</span> Commission Summary
+              <span>💰</span> Partner Platform Fee
             </h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between py-2 border-b border-green-100">
-                <span className="text-gray-600">Total Collection</span>
-                <span className="font-bold">{stats.totalSales.toLocaleString()} ETB</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-green-100">
-                <span className="text-gray-600">Your Approved Commission Allocation</span>
-                <span className="font-bold text-purple-600">{stats.totalCommission.toLocaleString()} ETB</span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-gray-600">Pending Payout</span>
-                <span className="font-bold text-orange-600">{stats.pendingCommission.toLocaleString()} ETB</span>
-              </div>
-            </div>
-            <button 
-              onClick={() => setShowWithdrawModal(true)} 
-              disabled={stats.pendingCommission === 0}
-              className={`w-full mt-4 py-2 rounded-xl font-semibold text-sm transition ${
-                stats.pendingCommission > 0 
-                  ? 'bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700' 
-                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-              }`}
-            >
-              💵 Withdraw Earnings {stats.pendingCommission > 0 && `(${stats.pendingCommission.toLocaleString()} ETB)`}
-            </button>
+            <p className="text-sm text-gray-700">
+              Each Vendor-operated pool is subject to a 5% Platform Fee calculated from its Super Admin-approved total collection target.
+              The fee becomes due when verified participant collections reach the same ETB amount as the fee.
+              It is an amount payable by the pool creator, not commission income or a withdrawable balance.
+            </p>
           </div>
 
           {/* Tips */}
@@ -573,29 +531,7 @@ export default function VendorDashboard() {
             </ul>
           </div>
 
-          {/* Withdrawal History */}
-          {withdrawalHistory.length > 0 && (
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-              <h3 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
-                <span>📜</span> Withdrawal History
-              </h3>
-              <div className="space-y-2">
-                {withdrawalHistory.slice(0, 3).map(w => (
-                  <div key={w.id} className="flex justify-between items-center text-sm py-2 border-b border-gray-100">
-                    <span>{new Date(w.requested_at).toLocaleDateString()}</span>
-                    <span className="font-bold">{w.amount?.toLocaleString()} ETB</span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs ${
-                      w.status === 'approved' ? 'bg-green-100 text-green-700' :
-                      w.status === 'rejected' ? 'bg-red-100 text-red-700' :
-                      'bg-yellow-100 text-yellow-700'
-                    }`}>
-                      {w.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+
         </div>
       </div>
 

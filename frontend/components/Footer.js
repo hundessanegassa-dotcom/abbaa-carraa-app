@@ -44,7 +44,7 @@ export default function Footer() {
               <FooterLink href="/contact?subject=Report%20a%20Problem#message-form">Report a Problem</FooterLink>
               <FooterLink href="/trust-safety#cash-equivalent">Cash Equivalent Information</FooterLink>
               <FooterLink href="/independent-shop-rules">Independent Shop Rules</FooterLink>
-              <FooterLink href="/platform-fees">Platform Fees & Commission</FooterLink>
+              <FooterLink href="/platform-fees">Platform Fees</FooterLink>
             </ul>
           </nav>
 

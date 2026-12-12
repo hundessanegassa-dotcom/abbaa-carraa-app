@@ -125,7 +125,7 @@ export default function AgentRegister() {
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-800 mb-2">Become an Agent</h1>
           <p className="text-gray-600">
-            Partner with Abbaa Carraa to list prizes, earn commissions, and grow your business
+            Partner with Abbaa Carraa to promote platform-operated pools or apply to operate your own approved pools.
           </p>
         </div>
 
@@ -133,18 +133,18 @@ export default function AgentRegister() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <div className="bg-white rounded-lg shadow p-4 text-center">
             <div className="text-2xl mb-2">💰</div>
-            <h3 className="font-bold">10% Commission</h3>
-            <p className="text-sm text-gray-600">Earn on every pool you create</p>
+            <h3 className="font-bold">Agent Referral Earnings</h3>
+            <p className="text-sm text-gray-600">Earn only on eligible, verified payments attributed to your referral link, at the rate approved by the Super Admin.</p>
           </div>
           <div className="bg-white rounded-lg shadow p-4 text-center">
             <div className="text-2xl mb-2">🎁</div>
-            <h3 className="font-bold">Offer Discounts</h3>
-            <p className="text-sm text-gray-600">Attract more participants</p>
+            <h3 className="font-bold">5% Platform Fee</h3>
+            <p className="text-sm text-gray-600">For independently operated pools, calculated on the approved collection target.</p>
           </div>
           <div className="bg-white rounded-lg shadow p-4 text-center">
             <div className="text-2xl mb-2">📈</div>
             <h3 className="font-bold">Grow Business</h3>
-            <p className="text-sm text-gray-600">Reach thousands of customers</p>
+            <p className="text-sm text-gray-600">Reach participants through approved referral links and listings.</p>
           </div>
         </div>
 

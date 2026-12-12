@@ -124,27 +124,20 @@ export default function AdminShopFees() {
           {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
 
           <section className="mt-6 rounded-2xl border bg-white p-6">
-            <h2 className="text-lg font-bold">Platform fee rule</h2>
+            <h2 className="text-lg font-bold">Platform fee and payment trigger</h2>
             <p className="mt-3 text-slate-700">
-              Independent shops pay a one-time <strong>5% fee on the collection target approved by the Super Admin</strong>.
-              The fee is 5% of the approved target. The Super Admin sets the verified-collection trigger separately; the trigger is not the fee amount. Customer-facing commission is separate.
+              Each approved Independent Shop pays a one-time <strong>5% Platform Fee on its Super Admin-approved total collection target</strong>.
+              The verified-collection trigger is the exact same ETB amount as that fee; it is not separately configurable.
+              Customer-facing commission is separate, and the fee is never deducted from the winner's prize.
             </p>
-            <p className="mt-2 text-sm text-slate-600">
-              When the fee becomes due, new seat sales pause until the shop submits a bank-transfer or Telebirr screenshot and an admin verifies it.
-            </p>
-          </section>
-
-          <section className="mt-6 rounded-2xl border bg-white p-6">
-            <h2 className="text-lg font-bold">Verified collection trigger</h2>
-            <p className="mt-2 text-sm text-slate-600">The 5% fee rate stays fixed. Set the verified collection amount that triggers the one-time fee. New approvals use this setting; already approved shops retain their locked trigger.</p>
-            <div className="mt-4 flex flex-wrap items-end gap-3">
-              <label className="min-w-56 flex-1 text-sm font-semibold text-slate-700">Collection trigger (ETB)
-                <input type="number" min="1" step="1" value={thresholdInput} onChange={event => setThresholdInput(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-4 py-2.5" />
-              </label>
-              <span className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">Platform fee: 5%</span>
-              <button type="button" disabled={savingConfig || !session} onClick={saveThreshold} className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{savingConfig ? 'Saving…' : 'Save threshold'}</button>
+            <div className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+              Example: an approved target of ETB 1,000,000 creates a Platform Fee of ETB 50,000.
+              The fee becomes due when verified collections reach ETB 50,000.
             </div>
-            <p className="mt-2 text-xs text-slate-500">Current default trigger: ETB {Number(feeConfig.collection_threshold || 100000).toLocaleString()}</p>
+            <p className="mt-3 text-sm text-slate-600">
+              At the trigger, the shop is paused for new reservations. It remains visible. The owner submits a bank-transfer or Telebirr screenshot; after Admin verification, the shop is automatically reactivated.
+            </p>
+            <p className="mt-2 text-xs text-slate-500">Previously approved shops retain their historical fee snapshots and ledger entries.</p>
           </section>
 
           <section className="mt-8 rounded-2xl border bg-white p-6">

@@ -25,6 +25,11 @@ export default async function handler(req, res) {
     let rpcArgs;
     if (programType === 'regular') {
       if (!/^[0-9a-f-]{36}$/i.test(String(poolId || ''))) return res.status(400).json({ error: 'A valid pool ID is required' });
+      const { data: pool, error: poolError } = await admin.from('pools').select('id,status,lifecycle_status').eq('id', poolId).maybeSingle();
+      if (poolError) throw poolError;
+      if (!pool || pool.status !== 'active' || (pool.lifecycle_status && pool.lifecycle_status !== 'active')) {
+        return res.status(409).json({ error: 'Only an approved, active pool can be drawn' });
+      }
       rpcName = 'execute_pool_draw';
       rpcArgs = { p_pool_id: poolId, p_admin_id: user.id };
     } else if (programType === 'city') {

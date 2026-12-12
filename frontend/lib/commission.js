@@ -1,52 +1,64 @@
 /**
- * Shared Abbaa Carraa commission calculations.
- * Pool commission is added on top of the advertised prize; the winner receives 100%.
- * Agent referral commission uses each Agent's individually Super Admin-approved rate.
- * No tax or charity deduction is applied to pool commission.
+ * Commission calculations for Abbaa Carraa.
+ * Platform-operated pools: Super Admin-configured Platform Fee belongs to the platform.
+ * Partner-operated pools and Independent Shops: separate 5% Platform Fee model.
+ * Independent Shop customer commission is a separate owner-selected surcharge.
  */
 function amount(value, label = 'Amount') {
   const parsed = Number(value);
   if (!Number.isFinite(parsed) || parsed < 0) throw new TypeError(label + ' must be a non-negative number');
   return parsed;
 }
-function validatedRates(configuredRates, isAdmin) {
-  const rates = configuredRates || { total: 20, creator: 10, platform: 10 };
-  const total = amount(rates.total ?? 20, 'Total commission rate');
-  const creator = isAdmin ? 0 : amount(rates.creator ?? 10, 'Creator commission rate');
-  const platform = isAdmin ? total : amount(rates.platform ?? (total - creator), 'Platform commission rate');
-  if (total > 100 || creator > 100 || platform > 100 || Math.abs(creator + platform - total) > 0.001) throw new TypeError('Commission settings are invalid');
-  return { total, creator, platform };
+function normalizedPlatformRate(configuredRates) {
+  const rate = amount(configuredRates?.total ?? configuredRates?.platform ?? 20, 'Platform Fee rate');
+  if (rate > 100) throw new TypeError('Platform Fee rate cannot exceed 100%');
+  return rate;
 }
-export function calculateCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none', configuredRates = null) {
-  const prize = amount(targetAmount, 'Prize amount');
-  const rates = validatedRates(configuredRates, isAdmin);
-  const grossCommission = Math.round(prize * rates.total) / 100;
-  const creatorCommission = Math.round(prize * rates.creator) / 100;
-  const platformCommission = Math.round((grossCommission - creatorCommission) * 100) / 100;
-  return { targetAmount: prize, winnerAmount: prize, grossCommission, charityContribution: 0, netCommission: grossCommission,
-    totalCommission: grossCommission, creatorCommission, platformCommission, totalCollection: prize + grossCommission,
-    creatorRate: rates.creator, platformRate: rates.platform, totalCommissionRate: rates.total, potentialReferralShare: 0,
-    charityRateOfCommission: 0, winnerPercentage: 100, creatorPercentage: rates.creator, platformPercentage: rates.platform,
-    programType, partnerRole, isAdmin: Boolean(isAdmin) };
+export function calculateCommission(prizeAmount, isAdmin = true, programType = 'regular', partnerRole = 'none', configuredRates = null) {
+  const prize = amount(prizeAmount, 'Advertised winner prize');
+  const rate = normalizedPlatformRate(configuredRates);
+  const platformFee = Math.round(prize * rate) / 100;
+  return {
+    targetAmount: prize, winnerAmount: prize, grossCommission: platformFee,
+    charityContribution: 0, netCommission: platformFee, totalCommission: platformFee,
+    creatorCommission: 0, platformCommission: platformFee,
+    totalCollection: prize + platformFee, creatorRate: 0, platformRate: rate,
+    totalCommissionRate: rate, potentialReferralShare: 0,
+    charityRateOfCommission: 0, winnerPercentage: 100, creatorPercentage: 0,
+    platformPercentage: rate, programType, partnerRole, isAdmin: Boolean(isAdmin)
+  };
 }
-/** Independent referral calculation; never subtract it from creator/platform pool commission. */
-export function calculateReferralCommission(contributionAmount, isReferred = false, approvedRate = 0) {
+export function calculatePartnerPlatformFee(approvedCollectionTarget) {
+  const target = amount(approvedCollectionTarget, 'Approved collection target');
+  const fee = Math.round(target * 5) / 100;
+  return { approvedCollectionTarget: target, platformFeeRate: 5, platformFeeAmount: fee, feeTriggerCollection: fee };
+}
+export function calculateShopCustomerCommission(baseSeatPrice, selectedRate = 0) {
+  const base = amount(baseSeatPrice, 'Base seat price');
+  const rate = amount(selectedRate, 'Customer commission rate');
+  if (rate > 0 && rate < 1) throw new TypeError('Customer commission must be 0% or at least 1%');
+  const surcharge = Math.round(base * rate) / 100;
+  return { baseSeatPrice: base, customerCommissionRate: rate, customerCommissionPerSeat: surcharge, participantSeatPrice: base + surcharge };
+}
+export function calculateReferralCommission(contributionAmount, isReferred = false, approvedRate = 0, availablePlatformShare = Infinity) {
   const paidAmount = amount(contributionAmount, 'Contribution amount');
   const rate = amount(approvedRate ?? 0, 'Approved referral rate');
+  const available = availablePlatformShare === Infinity ? Infinity : amount(availablePlatformShare, 'Available platform share');
   if (rate > 100) throw new TypeError('Approved referral rate cannot exceed 100%');
-  const influencerCommission = isReferred ? Math.round(paidAmount * rate) / 100 : 0;
-  return { contributionAmount: paidAmount, grossCommission: influencerCommission, charityContribution: 0,
-    netCommission: influencerCommission, totalCommission: influencerCommission, influencerCommission,
-    platformCommission: 0, influencerRate: isReferred ? rate : 0, platformRate: 0, charityRateOfCommission: 0 };
+  const requested = isReferred ? Math.round(paidAmount * rate) / 100 : 0;
+  const influencerCommission = Math.min(requested, available);
+  return { contributionAmount: paidAmount, requestedCommission: requested, grossCommission: influencerCommission,
+    charityContribution: 0, netCommission: influencerCommission, totalCommission: influencerCommission,
+    influencerCommission, platformCommission: 0, influencerRate: isReferred ? rate : 0,
+    platformRate: 0, capApplied: influencerCommission < requested, charityRateOfCommission: 0 };
 }
-export function formatCommission(targetAmount, isAdmin = false, programType = 'regular', partnerRole = 'none', configuredRates = null) {
+export function formatCommission(targetAmount, isAdmin = true, programType = 'regular', partnerRole = 'none', configuredRates = null) {
   const calc = calculateCommission(targetAmount, isAdmin, programType, partnerRole, configuredRates);
   return { winnerGets: 'ETB ' + calc.winnerAmount.toLocaleString(),
-    creatorGets: 'ETB ' + calc.creatorCommission.toLocaleString() + ' (' + calc.creatorRate.toFixed(2) + '% of prize)',
-    platformGets: 'ETB ' + calc.platformCommission.toLocaleString() + ' (' + calc.platformRate.toFixed(2) + '% of prize)',
+    creatorGets: 'ETB 0', platformGets: 'ETB ' + calc.platformCommission.toLocaleString() + ' (' + calc.platformRate.toFixed(2) + '% of prize)',
     charityGets: 'ETB 0', totalCollection: 'ETB ' + calc.totalCollection.toLocaleString(),
-    summary: calc.totalCommissionRate + '% commission is added on top of the advertised prize; winner receives the full prize.',
-    shortSummary: 'Agent referral earnings are separate and paid only on verified attributed contributions.' };
+    summary: calc.totalCommissionRate + '% Platform Fee is added on top of the advertised prize; winner receives the full prize.',
+    shortSummary: 'Eligible Agent referral earnings are separate and paid only from available platform share on verified attributed payments.' };
 }
 export function calculateSeats(targetAmount, contributionAmount) {
   const target = amount(targetAmount, 'Target amount'), contribution = amount(contributionAmount, 'Contribution amount');
@@ -56,8 +68,8 @@ export function calculateSeats(targetAmount, contributionAmount) {
     formattedSeats: seats + (seats === 1 ? ' seat' : ' seats'), formattedOverage: overage > 0 ? 'ETB ' + overage.toLocaleString() + ' extra' : 'Exact match' };
 }
 export function calculatePoolSeats(prizeAmount, contributionAmount, totalCommissionRate = 20) {
-  const prize = amount(prizeAmount, 'Prize amount'), contribution = amount(contributionAmount, 'Contribution amount'), rate = amount(totalCommissionRate, 'Commission rate');
-  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
+  const prize = amount(prizeAmount, 'Prize amount'), contribution = amount(contributionAmount, 'Contribution amount'), rate = amount(totalCommissionRate, 'Platform Fee rate');
+  if (rate > 100) throw new TypeError('Platform Fee rate cannot exceed 100%');
   const requiredCollection = prize * (1 + rate / 100);
   if (contribution <= 0) return { seats: 0, totalCollection: 0, prizeAmount: prize, requiredCollection, overage: 0, contributionAmount: contribution };
   const seats = Math.ceil(requiredCollection / contribution), totalCollection = seats * contribution;
@@ -72,24 +84,24 @@ export function calculateReferralBonus() {
   return { referrerBonus: 0, newUserDiscount: 0, referrerBonusRate: 0, newUserDiscountRate: 0, formattedReferrerBonus: 'ETB 0', formattedNewUserDiscount: 'ETB 0' };
 }
 export function calculatePlatformEarnings(totalVolume, totalCommissionRate = 20) {
-  const volume = amount(totalVolume, 'Total volume'), rate = amount(totalCommissionRate, 'Commission rate');
-  if (rate > 100) throw new TypeError('Commission rate cannot exceed 100%');
-  const grossCommission = volume * rate / (100 + rate);
-  return { totalVolume: volume, grossCommission, charityFund: 0, netCommission: grossCommission,
-    platformRateOfCollection: volume ? grossCommission / volume * 100 : 0, charityRateOfCommission: 0,
-    totalCommissionRate: rate, formattedPlatformRevenue: 'ETB ' + grossCommission.toLocaleString(), formattedCharityFund: 'ETB 0' };
+  const volume = amount(totalVolume, 'Total volume'), rate = amount(totalCommissionRate, 'Platform Fee rate');
+  if (rate > 100) throw new TypeError('Platform Fee rate cannot exceed 100%');
+  const fee = volume * rate / (100 + rate);
+  return { totalVolume: volume, grossCommission: fee, charityFund: 0, netCommission: fee,
+    platformRateOfCollection: volume ? fee / volume * 100 : 0, charityRateOfCommission: 0,
+    totalCommissionRate: rate, formattedPlatformRevenue: 'ETB ' + fee.toLocaleString(), formattedCharityFund: 'ETB 0' };
 }
 export function getRoleCommission(role) {
   const map = {
     individual: { asCreator: 0, asParticipant: 0, description: 'Individual participants do not earn pool commission.' },
-    agent: { asCreator: 0, asParticipant: 0, description: 'Agent referral commission follows the individual rate approved by the Super Admin and recorded in the agreement.' },
-    vendor: { asCreator: 0, asParticipant: 0, description: 'Vendor creator share follows the saved pool commission agreement.' },
-    organization: { asCreator: 0, asParticipant: 0, description: 'Organization creator share follows the saved pool commission agreement.' },
-    admin: { asCreator: 0, asParticipant: 0, description: 'Admin-created pool commission belongs entirely to the platform.' }
+    agent: { asCreator: 0, asParticipant: 0, description: 'Agent referral earnings follow the individually approved rate and are capped by the platform share available on the referred payment. Agent-created pools pay the 5% Platform Fee.' },
+    vendor: { asCreator: 0, asParticipant: 0, description: 'Vendor-operated pools pay a 5% Platform Fee on the approved collection target; vendors do not earn a creator commission share.' },
+    organization: { asCreator: 0, asParticipant: 0, description: 'Organization-operated pools pay a 5% Platform Fee on the approved collection target; organizations do not earn a creator commission share.' },
+    admin: { asCreator: 0, asParticipant: 0, description: 'Platform-operated pool Platform Fee belongs to the platform.' }
   };
   return map[role] || map.individual;
 }
-if (typeof window !== 'undefined') window.commissionUtils = { calculateCommission, calculateReferralCommission, formatCommission,
+if (typeof window !== 'undefined') window.commissionUtils = { calculateCommission, calculatePartnerPlatformFee, calculateShopCustomerCommission, calculateReferralCommission, formatCommission,
   calculateSeats, calculatePoolSeats, calculateWinnerPayout, calculateReferralBonus, calculatePlatformEarnings, getRoleCommission };
-export default { calculateCommission, calculateReferralCommission, formatCommission, calculateSeats, calculatePoolSeats,
+export default { calculateCommission, calculatePartnerPlatformFee, calculateShopCustomerCommission, calculateReferralCommission, formatCommission, calculateSeats, calculatePoolSeats,
   calculateWinnerPayout, calculateReferralBonus, calculatePlatformEarnings, getRoleCommission };

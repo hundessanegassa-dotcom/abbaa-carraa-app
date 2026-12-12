@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
 import ShopBannerUpload from '../components/ShopBannerUpload';
+import ShopImageUpload from '../components/ShopImageUpload';
 import toast from 'react-hot-toast';
 
 const AGREEMENT_VERSION = '2026-12-05-v1';
@@ -64,7 +65,16 @@ export default function CreateShop() {
       return;
     }
     if (!formData.bannerUrl) {
-      toast.error('Upload the offer banner before creating your shop');
+      toast.error('Upload the shop banner before creating your shop');
+      return;
+    }
+    if (!formData.shopImageUrl) {
+      toast.error('Upload a picture of the shop prize or product before creating your shop');
+      return;
+    }
+    const customerCommissionRate = Number(formData.customerCommissionRate || 0);
+    if (!Number.isFinite(customerCommissionRate) || customerCommissionRate < 0 || (customerCommissionRate > 0 && customerCommissionRate < 1)) {
+      toast.error('Choose 0% to disable customer commission, or a rate of at least 1%');
       return;
     }
     if (formData.offerType === 'city_vip' && !formData.city.trim()) {
@@ -121,6 +131,7 @@ export default function CreateShop() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <ShopBannerUpload currentUrl={formData.bannerUrl} onUploaded={url => setFormData(prev => ({ ...prev, bannerUrl: url }))} />
+            <ShopImageUpload currentUrl={formData.shopImageUrl} onUploaded={url => setFormData(prev => ({ ...prev, shopImageUrl: url }))} />
 
             <div>
               <label className={labelClass}>Shop Name *</label>
@@ -204,8 +215,8 @@ export default function CreateShop() {
               </div>
               <div>
                 <label className={labelClass}>Your optional customer commission (%)</label>
-                <input type="number" min="0" max="100" step="0.01" name="customerCommissionRate" value={formData.customerCommissionRate} onChange={handleChange} className={inputClass} />
-                <p className="text-xs text-gray-500">You choose this rate, including 0%. It is separate from the fixed platform fee.</p>
+                <input type="number" min="0" step="0.01" name="customerCommissionRate" value={formData.customerCommissionRate} onChange={handleChange} className={inputClass} />
+                <p className="text-xs text-gray-500">Choose 0% for no extra commission, or 1% and above with no platform-set maximum. It is added to each seat's base contribution and paid to you; it never reduces the winner's advertised prize. Participants will see the rate and full seat price before paying. Your separate Platform Fee remains 5% of the approved base collection target.</p>
               </div>
               <div>
                 <label className={labelClass}>Total Seats *</label>
@@ -241,8 +252,8 @@ export default function CreateShop() {
               <div className="max-h-48 overflow-y-auto rounded-lg bg-gray-50 p-3 text-sm text-gray-700 space-y-2">
                 <p>1. You are responsible for accurate shop identity, product descriptions, prize value, contribution amount, seat count, winner count, and all information published in your offer.</p>
                 <p>2. The offer's seat count, contribution amount, prize details, number of winners, cash-equivalent value, and fulfillment date are locked once participation begins. Material changes require the offer to be closed and a new offer to be published.</p>
-                <p>3. The winner receives the advertised product or the published cash-equivalent amount, without an extra charge, on the fulfillment date shown before participation starts.</p>
-                <p>4. You may choose your customer-facing pricing or commission strategy, including no additional commission. The platform fee is separate: 5% of the collection target approved by the Super Admin. The exact fee is locked on approval and becomes payable in full when verified collections reach that fee amount.</p>
+                <p>3. The winner receives the full advertised product or published cash-equivalent prize on the stated fulfillment date. Your optional customer commission is added to each participant's base seat contribution, is disclosed before payment, and is not deducted from the winner's prize.</p>
+                <p>4. You may set 0% customer commission or choose 1% and above without a platform-set maximum. The percentage and full ETB seat price must be shown to participants before payment. This customer commission is separate from the Platform Fee: 5% of the Super Admin-approved base collection target, payable when verified base collections reach that same fee amount.</p>
                 <p>5. You must provide genuine products, honor winner selection and delivery obligations, cooperate with payment verification and disputes, and not manipulate seats, payments, or draw outcomes.</p>
                 <p>6. PrizeHub may suspend an offer for unpaid platform fees, suspected fraud, unsafe or unlawful offers, or failure to fulfill published commitments. Applicable law and dispute rights remain in force.</p>
                 <p className="font-semibold">These are the current Shop Owner Terms for platform operations. They remain subject to review by qualified Ethiopian legal counsel and do not limit any mandatory rights under Ethiopian law.</p>
@@ -254,7 +265,7 @@ export default function CreateShop() {
             </div>
 
             <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Submitting does not publish the shop. A Super Admin must approve the offer and lock the 5% platform fee before it becomes visible or accepts participants.</p>
-            <button type="submit" disabled={loading || !agreementAccepted || !formData.bannerUrl} className="w-full bg-gradient-to-r from-green-600 to-teal-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50">
+            <button type="submit" disabled={loading || !agreementAccepted || !formData.bannerUrl || !formData.shopImageUrl} className="w-full bg-gradient-to-r from-green-600 to-teal-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50">
               {loading ? 'Submitting...' : '🚀 Accept Agreement & Submit for Approval'}
             </button>
           </form>

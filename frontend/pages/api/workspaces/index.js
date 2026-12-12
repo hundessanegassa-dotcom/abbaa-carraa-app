@@ -23,8 +23,8 @@ export default async function handler(req, res) {
         continue;
       }
       const approved = record.is_approved === true || record.verified === true || record.status === 'approved' || record.status === 'active';
-      const { data: acceptance, error: acceptanceError } = await admin.from('legal_acceptances').select('id')
-        .eq('user_id', user.id).eq('agreement_type', role).eq('version', '1.1-draft-2026-11-30').eq('accepted', true)
+      const { data: acceptance, error: acceptanceError } = await admin.from('legal_acceptances').select('id,version')
+        .eq('user_id', user.id).eq('agreement_type', role).eq('accepted', true)
         .order('accepted_at', { ascending: false }).limit(1).maybeSingle();
       if (acceptanceError) throw acceptanceError;
       if (approved && acceptance) roles.push({ role, label: role[0].toUpperCase()+role.slice(1), href: '/' + role + '/dashboard', active: true });
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     }
 
     const { data: shops, error: shopsError } = await admin.from('shops')
-      .select('id,shop_name,shop_username,status,offers_paused,platform_fee_status,rejection_reason,approved_at')
+      .select('id,shop_name,shop_username,status,offers_paused,platform_fee_status,rejection_reason,approved_at,customer_commission_rate,contribution_amount,total_collected,fee_cycle_collected')
       .eq('owner_id', user.id).order('created_at', { ascending: false });
     if (shopsError) throw shopsError;
     if (shops?.length) roles.push({ role: 'shop', label: 'Independent Shops', href: '/shop/dashboard', active: true, count: shops.length });

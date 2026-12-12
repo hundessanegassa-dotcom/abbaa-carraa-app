@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { supabase } from '../../lib/supabase';
 import toast from 'react-hot-toast';
 
 const DEFAULT_PROGRAMS = {
-  regular: { total: 20, creator: 10, platform: 10 },
+  regular: { total: 20, creator: 0, platform: 20 },
   merkato_vip: { total: 20, creator: 0, platform: 20 },
   city_vip: { total: 20, creator: 0, platform: 20 }
 };
@@ -27,7 +28,7 @@ export default function AdminSettingsPage() {
         if (sessionError) throw sessionError;
         if (!session?.access_token) { router.replace('/login'); return; }
 
-        // The commission-settings API performs the authoritative Super Admin check.
+        // The platform-fee settings API performs the authoritative Super Admin check.
         // Do not gate this page on /api/workspaces: that endpoint also queries unrelated
         // agent/vendor/shop/legal tables and can fail even when the admin account is valid.
         const profileResult = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
@@ -57,7 +58,7 @@ export default function AdminSettingsPage() {
       cache: 'no-store'
     });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Unable to load commission settings');
+    if (!response.ok) throw new Error(result.error || 'Unable to load Platform Fee settings');
     if (isActive()) setPrograms(result.programs);
   }
 
@@ -68,12 +69,10 @@ export default function AdminSettingsPage() {
       const next = { ...current, [key]: { ...current[key] } };
       if (field === 'total') {
         next[key].total = Math.max(0, Math.min(100, numeric));
-        if (key === 'regular') next[key].creator = Math.min(next[key].creator, next[key].total);
-      } else {
-        next[key].creator = Math.max(0, Math.min(next[key].total, numeric));
+        if (key === 'regular') next[key].creator = 0;
       }
-      if (key !== 'regular') next[key].creator = 0;
-      next[key].platform = Math.round((next[key].total - next[key].creator) * 100) / 100;
+      next[key].creator = 0;
+      next[key].platform = next[key].total;
       return next;
     });
   }
@@ -92,24 +91,24 @@ export default function AdminSettingsPage() {
         body: JSON.stringify({ programs })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to save commission settings');
+      if (!response.ok) throw new Error(result.error || 'Unable to save Platform Fee settings');
       setPrograms(result.programs);
-      toast.success('Commission settings saved. New pools will use these rates.');
+      toast.success('Platform Fee settings saved. New platform-operated pools will use these rates.');
     } catch (error) {
-      console.error('Save commission settings failed:', error);
-      toast.error(error.message || 'Unable to save commission settings');
+      console.error('Save Platform Fee settings failed:', error);
+      toast.error(error.message || 'Unable to save Platform Fee settings');
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <AdminLayout title="Administrator Settings" subtitle="Manage platform-wide commission and operating settings" icon="⚙️" user={user} profile={profile} activeTab="settings">
+    <AdminLayout title="Administrator Settings" subtitle="Manage platform-wide Platform Fee and operating settings" icon="⚙️" user={user} profile={profile} activeTab="settings">
       {loading ? (
         <div className="bg-white rounded-xl p-8 text-center text-gray-500">Loading administrator settings…</div>
       ) : loadError ? (
         <div className="max-w-3xl rounded-xl border border-red-200 bg-red-50 p-6 text-red-800">
-          <h2 className="font-bold text-lg">Commission settings could not be loaded</h2>
+          <h2 className="font-bold text-lg">Platform Fee settings could not be loaded</h2>
           <p className="mt-2 text-sm">{loadError}</p>
           <button onClick={() => router.reload()} className="mt-4 rounded-lg bg-red-700 px-4 py-2 font-semibold text-white">Retry</button>
         </div>
@@ -118,8 +117,8 @@ export default function AdminSettingsPage() {
           <section className="bg-white rounded-xl shadow-md p-5 sm:p-6">
             <div className="flex flex-wrap justify-between items-start gap-3">
               <div>
-                <h2 className="font-bold text-xl text-gray-900">💰 Program Commission Settings</h2>
-                <p className="text-sm text-gray-600 mt-1">Set the commission added on top of the advertised winner prize. Changes apply to newly created pools.</p>
+                <h2 className="font-bold text-xl text-gray-900">💰 Program Platform Fee Settings</h2>
+                <p className="text-sm text-gray-600 mt-1">Set the Platform Fee added on top of the advertised winner prize for platform-operated programs. The full fee belongs to the platform; eligible Agent referral earnings are paid separately from the platform share. Changes apply to new pools.</p>
               </div>
               <button onClick={() => loadSettings()} className="text-sm text-blue-700 underline">Refresh settings</button>
             </div>
@@ -131,29 +130,20 @@ export default function AdminSettingsPage() {
               ].map(([key, label]) => (
                 <div key={key} className="rounded-xl border border-gray-200 p-4">
                   <h3 className="font-semibold text-gray-900 mb-3">{label}</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <label className="text-sm text-gray-600">Total commission (%)
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="text-sm text-gray-600">Total Platform Fee (%)
                       <input type="number" min="0" max="100" step="0.01" value={programs[key].total} onChange={event => updateProgram(key, 'total', event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
                     </label>
-                    {key === 'regular' ? (
-                      <label className="text-sm text-gray-600">Creator share (%)
-                        <input type="number" min="0" max={programs[key].total} step="0.01" value={programs[key].creator} onChange={event => updateProgram(key, 'creator', event.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
-                      </label>
-                    ) : (
-                      <div className="text-sm text-gray-600">Creator share (%)
-                        <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">0.00%</div>
-                      </div>
-                    )}
-                    <div className="text-sm text-gray-600">Platform share (%)
-                      <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">{Number(programs[key].platform).toFixed(2)}%</div>
+                    <div className="text-sm text-gray-600">Platform allocation
+                      <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">100% of the configured fee</div>
                     </div>
                   </div>
-                  <p className="text-xs text-gray-500 mt-2">{key === 'regular' ? 'Creator share plus platform share always equals total commission. Admin-created pools allocate the full commission to the platform.' : 'VIP pools are admin-managed; the full commission is allocated to the platform.'}</p>
+                  <p className="text-xs text-gray-500 mt-2">Platform-operated pools allocate the entire configured Platform Fee to the platform. Eligible Agent referral earnings are paid separately from this platform share.</p>
                 </div>
               ))}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <p className="text-xs text-gray-500">Existing pool terms and commission ledger records are not changed.</p>
-                <button onClick={saveSettings} disabled={saving} className="bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold px-6 py-3 rounded-lg">{saving ? 'Saving…' : 'Save Commission Settings'}</button>
+                <p className="text-xs text-gray-500">Existing pool terms and historical financial ledger records are not changed.</p>
+                <button onClick={saveSettings} disabled={saving} className="bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold px-6 py-3 rounded-lg">{saving ? 'Saving…' : 'Save Platform Fee Settings'}</button>
               </div>
             </div>
           </section>
@@ -161,7 +151,7 @@ export default function AdminSettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-bold text-lg text-gray-900">Independent Shop Fees</h2>
-                <p className="mt-1 text-sm text-gray-600">The platform fee is fixed at 5%. Configure the verified-collection trigger and review shop fee payments.</p>
+                <p className="mt-1 text-sm text-gray-600">The Platform Fee is 5% of the approved target; the verified-collection trigger is the same amount. Review submitted payments here.</p>
               </div>
               <Link href="/admin/shop-fees" className="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-700">Manage Shop Fees</Link>
             </div>

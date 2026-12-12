@@ -17,7 +17,7 @@ const categories = [
     questions: [
       ['How do I join?', 'Create or sign in to your account, open an approved listing, read its rules and financial details, choose an available seat or participation option, and follow the payment instructions.'],
       ['Which payment methods are accepted?', 'The currently approved methods are Telebirr and bank transfer. For a bank transfer, upload a screenshot for administrator verification. A payment is not confirmed until it is verified.'],
-      ['Are there extra fees?', 'Any applicable commission or fee and the complete total payable must be shown before you confirm payment. See the Platform Fees & Commission Policy.'],
+      ['Are there extra fees?', 'Any applicable Platform Fee and the complete total payable must be shown before you confirm payment. See the Platform Fees policy.'],
       ['When can I download my ticket?', 'Ticket availability depends on the payment status and the rules of the selected program. A payment awaiting verification is not the same as an approved payment.']
     ]
   },
@@ -33,7 +33,7 @@ const categories = [
     title: 'Independent Shops',
     questions: [
       ['Who operates an Independent Shop?', 'Each shop is operated by the owner or business identified on its shop page. Review the owner identity, verification status, contact channel, and shop-specific rules before joining.'],
-      ['What is the Independent Shop platform fee?', 'The platform fee is 5% of the collection target approved by the Super Admin. The full fee becomes payable when verified collections reach the fee amount. It is separate from any customer commission or discount the shop owner sets.'],
+      ['What is the Platform Fee for an independent shop or partner-created pool?', 'The Platform Fee is 5% of the approved collection target. The same amount is the verified-collection trigger. If the fee is unpaid when that collection level is reached, the pool or shop pauses and new participation is blocked until an administrator verifies payment.'],
       ['What happens if a shop is paused?', 'New participation and payments are blocked while the shop is paused. Existing participants retain access to their tickets and records, and the owner remains responsible for existing draw, prize, delivery, and communication obligations.'],
       ['Must I accept the shop rules?', 'Yes. Participants must read and acknowledge the platform-wide Independent Shop Rules before their first payment to a shop. Material rule updates require renewed acceptance before another payment.']
     ]
@@ -42,9 +42,9 @@ const categories = [
     title: 'Creators, fees and support',
     questions: [
       ['Can I create a pool or shop?', 'Users may apply for an eligible creator role. Applications and individual pools or shops are subject to Super Admin review and approval.'],
-      ['How are commissions set?', 'Regular Pools, City VIP, and Merkato VIP use Super Admin-configured commission rules. The approved rate and calculation must be shown clearly. Creator, agent, vendor, and organization entitlements depend on the current approved agreement and ledger.'],
+      ['How are Platform Fees and Agent Referral Earnings handled?', 'For platform-operated Regular Pools, City VIP, and Merkato VIP, the Super Admin sets the Platform Fee and it is shown before payment. Approved Agents may earn referral earnings on verified payments attributed to their referral links; these earnings come from the platform share and do not increase participant charges. Independently operated Agent, Vendor, Organization, and Shop pools use the separate 5% Platform Fee rule.'],
       ['How do I report a problem?', 'Use the Report a Problem link in the footer or contact support. The dedicated tracking, confidential-reporting, and appeal workflow is being finalized; do not send sensitive evidence through an unverified channel.'],
-      ['Where can I read the rules?', 'See the Terms & Conditions, Privacy Policy, Trust & Safety, Independent Shop Rules, and Platform Fees & Commission Policy linked in the footer.']
+      ['Where can I read the rules?', 'See the Terms & Conditions, Privacy Policy, Trust & Safety, Independent Shop Rules, and Platform Fees policy linked in the footer.']
     ]
   }
 ];

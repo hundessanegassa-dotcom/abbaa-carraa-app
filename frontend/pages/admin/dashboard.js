@@ -311,7 +311,7 @@ export default function AdminDashboard() {
           .insert({
             user_id: creator.user_id,
             title: '🎉 Your Creator Application is Approved!',
-            message: `Congratulations ${creator.full_name || 'Creator'}! Your application to become a pool creator has been approved. You can now create your own prize pools and earn commission!`,
+            message: `Congratulations ${creator.full_name || 'Creator'}! Your application to become a pool creator has been approved. You can now create approved independently operated pools under the 5% Platform Fee rule, subject to your accepted agreement and approved payment account.`,
             type: 'creator_approval',
             link_url: '/creator/dashboard',
             created_at: new Date().toISOString()
@@ -426,11 +426,11 @@ export default function AdminDashboard() {
         cache: 'no-store'
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to load commission settings');
+      if (!response.ok) throw new Error(result.error || 'Unable to load Platform Fee settings');
       setCommissionPrograms(result.programs);
     } catch (error) {
-      console.error('Commission settings load failed:', error);
-      toast.error(error.message || 'Unable to load commission settings');
+      console.error('Platform Fee settings load failed:', error);
+      toast.error(error.message || 'Unable to load Platform Fee settings');
     } finally {
       setCommissionSettingsLoading(false);
     }
@@ -465,11 +465,11 @@ export default function AdminDashboard() {
         body: JSON.stringify({ programs: commissionPrograms })
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to save commission settings');
+      if (!response.ok) throw new Error(result.error || 'Unable to save Platform Fee settings');
       setCommissionPrograms(result.programs);
-      toast.success('Commission settings saved. New pools will use these rates.');
+      toast.success('Platform Fee settings saved. New platform-operated pools will use these rates.');
     } catch (error) {
-      toast.error(error.message || 'Unable to save commission settings');
+      toast.error(error.message || 'Unable to save Platform Fee settings');
     } finally {
       setCommissionSettingsSaving(false);
     }
@@ -1393,7 +1393,7 @@ export default function AdminDashboard() {
       let approvedRate = null;
       if (approved) {
         const enteredRate = window.prompt(
-          'Enter this Agent\'s approved referral commission rate (0–100%). This rate will be saved to the Agent agreement.',
+          'Enter this Agent\'s approved Agent Referral Earnings rate (0–100%). This rate will be saved to the Agent agreement.',
           '0'
         );
         if (enteredRate === null) return;
@@ -1416,12 +1416,12 @@ export default function AdminDashboard() {
         user_id: agent.user_id,
         title: approved ? '🎉 Agent Application Approved!' : 'Agent Application Update',
         message: approved
-          ? `Congratulations ${agent.full_name}! Your Agent application is approved. Your referral commission rate is ${approvedRate.toFixed(2)}% on eligible verified attributed contributions.`
+          ? `Congratulations ${agent.full_name}! Your Agent application is approved. Your Agent Referral Earnings rate is ${approvedRate.toFixed(2)}% on eligible, verified payments attributed to your referral link on platform-operated pools.`
           : `Dear ${agent.full_name}, your Agent application has been reviewed. ${rejectionReason ? `Reason: ${rejectionReason}` : 'Please contact support.'}`,
         type: approved ? 'agent_approval' : 'agent_rejection',
         created_at: new Date().toISOString()
       });
-      toast.success(approved ? 'Agent approved with the agreed commission rate.' : 'Agent rejected');
+      toast.success(approved ? 'Agent approved with the agreed Agent Referral Earnings rate.' : 'Agent rejected');
       await loadPendingApprovals();
       await loadStats();
     } catch (error) {
@@ -1577,7 +1577,7 @@ export default function AdminDashboard() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Withdrawal processing failed');
-      toast.success(approved ? 'Withdrawal approved and commissions settled' : 'Withdrawal rejected; balance released');
+      toast.success(approved ? 'Withdrawal approved and Agent Referral Earnings settled' : 'Withdrawal rejected; balance released');
       await loadWithdrawalRequests();
     } catch (error) {
       console.error('Withdrawal processing failed:', error);
@@ -2005,8 +2005,8 @@ export default function AdminDashboard() {
                 <h3 className="font-bold text-lg mb-4">💰 Financial Summary</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Total Volume:</span><span className="font-bold">ETB {stats.total_volume.toLocaleString()}</span></div>
-                  <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Commission Ledger Paid:</span><span className="font-bold text-blue-600">ETB {stats.platform_revenue.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">Pending Commission:</span><span className="font-bold text-yellow-600">ETB {stats.pending_commission.toLocaleString()}</span></div>
+                  <div className="flex justify-between border-b pb-2"><span className="text-gray-600">Agent Referral Earnings Paid:</span><span className="font-bold text-blue-600">ETB {stats.platform_revenue.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">Pending Agent Referral Earnings:</span><span className="font-bold text-yellow-600">ETB {stats.pending_commission.toLocaleString()}</span></div>
                 </div>
               </div>
               
@@ -2015,7 +2015,7 @@ export default function AdminDashboard() {
                 <div className="grid grid-cols-3 gap-4 text-center">
                   <div><p className="text-2xl font-bold text-red-600">{myStats.total_pools}</p><p className="text-xs text-gray-500">My Pools</p></div>
                   <div><p className="text-2xl font-bold text-green-600">{myStats.active_pools}</p><p className="text-xs text-gray-500">Active</p></div>
-                  <div><p className="text-2xl font-bold text-yellow-600">ETB {myStats.total_commission.toLocaleString()}</p><p className="text-xs text-gray-500">Commission</p></div>
+                  <div><p className="text-2xl font-bold text-yellow-600">ETB {myStats.total_commission.toLocaleString()}</p><p className="text-xs text-gray-500">Agent Referral Earnings</p></div>
                 </div>
               </div>
               
@@ -2072,7 +2072,7 @@ export default function AdminDashboard() {
                         <th className="px-4 py-3 text-left">Prize</th>
                         <th className="px-4 py-3 text-left">Target</th>
                         <th className="px-4 py-3 text-left">Raised</th>
-                        <th className="px-4 py-3 text-left">Your Commission</th>
+                        <th className="px-4 py-3 text-left">Platform Fee</th>
                         <th className="px-4 py-3 text-left">Status</th>
                         <th className="px-4 py-3 text-left">Action</th>
                       </tr>
@@ -2880,12 +2880,12 @@ export default function AdminDashboard() {
             <section className="bg-white rounded-xl shadow-md p-6">
               <div className="flex flex-wrap justify-between items-start gap-3 mb-2">
                 <div>
-                  <h2 className="font-bold text-xl">💰 Program Commission Settings</h2>
-                  <p className="text-sm text-gray-600 mt-1">Set the total commission added on top of each advertised prize. Creator and platform shares are configurable separately.</p>
+                  <h2 className="font-bold text-xl">💰 Program Platform Fee Settings</h2>
+                  <p className="text-sm text-gray-600 mt-1">Set the Platform Fee added on top of each advertised prize for platform-operated pools. Eligible Agent Referral Earnings are paid from the platform share.</p>
                 </div>
                 <button onClick={loadCommissionSettings} disabled={commissionSettingsLoading} className="text-sm text-blue-700 underline disabled:opacity-50">Refresh settings</button>
               </div>
-              {commissionSettingsLoading ? <p className="text-sm text-gray-500 py-4">Loading commission settings…</p> : (
+              {commissionSettingsLoading ? <p className="text-sm text-gray-500 py-4">Loading Platform Fee settings…</p> : (
                 <div className="space-y-4 mt-5">
                   {[
                     ['regular', 'Regular Pools'],
@@ -2895,7 +2895,7 @@ export default function AdminDashboard() {
                     <div key={key} className="rounded-xl border border-gray-200 p-4">
                       <h3 className="font-semibold text-gray-900 mb-3">{label}</h3>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <label className="text-sm text-gray-600">Total commission (%)
+                        <label className="text-sm text-gray-600">Total Platform Fee (%)
                           <input type="number" min="0" max="100" step="0.01" value={commissionPrograms[key].total} onChange={e => updateCommissionSetting(key, 'total', e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 p-2 text-gray-900" />
                         </label>
                         {key === 'regular' ? (
@@ -2911,13 +2911,13 @@ export default function AdminDashboard() {
                           <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">{commissionPrograms[key].platform.toFixed(2)}%</div>
                         </div>
                       </div>
-                      <p className="text-xs text-gray-500 mt-2">{key === 'regular' ? 'Creator share + platform share always equals total commission. Admin-created pools allocate the full commission to the platform.' : 'VIP pools are admin-managed; the full commission is allocated to the platform.'}</p>
+                      <p className="text-xs text-gray-500 mt-2">{key === 'regular' ? 'The legacy creator-share field is retained for compatibility. Agent Referral Earnings are handled separately and paid from the platform share.' : 'VIP pools are platform-operated; the full Platform Fee is allocated to the platform.'}</p>
                     </div>
                   ))}
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                     <p className="text-xs text-gray-500">Changes apply only to newly created pools. Existing pool terms and ledger records remain unchanged.</p>
                     <button onClick={saveCommissionSettings} disabled={commissionSettingsSaving} className="bg-green-700 hover:bg-green-800 disabled:opacity-50 text-white font-semibold px-6 py-3 rounded-lg">
-                      {commissionSettingsSaving ? 'Saving…' : 'Save Commission Settings'}
+                      {commissionSettingsSaving ? 'Saving…' : 'Save Platform Fee Settings'}
                     </button>
                   </div>
                 </div>
@@ -3129,7 +3129,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1">Start Date</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.start_date} onChange={(e) => setNewPool({...newPool, start_date: e.target.value})} /></div><div><label className="block text-sm font-medium mb-1">End Date *</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.end_date} onChange={(e) => setNewPool({...newPool, end_date: e.target.value})} /></div></div>
               <div><label className="block text-sm font-medium mb-1">Pool Image</label><input type="file" accept="image/*" onChange={handlePoolImageUpload} disabled={uploading} className="w-full border rounded-lg p-2" />{uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}{newPool.image_url && <div className="mt-2"><img src={newPool.image_url} alt="Preview" className="w-32 h-32 object-cover rounded-lg" /></div>}</div>
               <div className="flex items-center gap-3"><input type="checkbox" id="is_featured" checked={newPool.is_featured} onChange={(e) => setNewPool({...newPool, is_featured: e.target.checked})} className="w-5 h-5" /><label htmlFor="is_featured" className="text-sm font-medium">⭐ Feature this pool on homepage</label></div>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">The Super Admin sets the total commission for each program. Commission is added on top of the advertised winner prize, not deducted from it. Any eligible creator or referral share is calculated from the approved rate and recorded after verified contributions.</p></div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">The Super Admin sets the Platform Fee for each platform-operated program. It is added on top of the advertised winner prize, not deducted from it. Eligible Agent Referral Earnings are paid from the platform share and do not increase participant charges.</p></div>
               <div className="flex gap-3 pt-4"><button onClick={createAdminPool} disabled={loading || uploading} className="flex-1 bg-gradient-to-r from-red-600 to-rose-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition">{loading ? 'Creating...' : '✨ Create Featured Pool'}</button><button onClick={() => setShowPoolModal(false)} className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50">Cancel</button></div>
             </div>
           </div>

@@ -96,7 +96,7 @@ export default function Register() {
       name: 'Become an Agent', 
       nameAm: 'ወኪል ይሁኑ',
       icon: '🤝', 
-      description: 'Earn a share of eligible, verified referral commission after charity allocation',
+      description: 'Earn Agent Referral Earnings from eligible, verified referrals on platform-operated pools, funded from the platform share',
       descriptionAm: 'በተረጋገጡ ሪፈራል ተሳትፎዎች ላይ ከበጎ አድራጎት ቅናሽ በኋላ የኮሚሽን ድርሻ ያግኙ',
       color: 'from-yellow-500 to-orange-500',
       programType: 'all',
@@ -457,8 +457,8 @@ export default function Register() {
               <div className="flex items-center gap-3">
                 <span className="text-2xl">💰</span>
                 <div className="flex-1">
-                  <p className="font-semibold text-gray-800 text-sm">Partner Commission Structure</p>
-                  <p className="text-xs text-gray-600">Agent referrals earn a share of eligible, verified referral commission after charity allocation. Vendor and organization compensation follows their separate agreements.</p>
+                  <p className="font-semibold text-gray-800 text-sm">Partner Operating and Fee Rules</p>
+                  <p className="text-xs text-gray-600">Approved Agents may receive Agent Referral Earnings from eligible, verified referrals on platform-operated pools. Independently operated Agent, Vendor, and Organization pools use a 5% Platform Fee on the approved target.</p>
                   <div className="grid grid-cols-3 gap-2 mt-2">
                     <div className="bg-green-50 rounded p-2 text-center">
                       <p className="text-xs font-bold text-green-700">Agents</p>

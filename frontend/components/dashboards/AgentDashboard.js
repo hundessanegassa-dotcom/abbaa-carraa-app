@@ -155,7 +155,7 @@ export default function AgentDashboard() {
   return (
     <DashboardLayout 
       title={`Welcome, Agent ${profile?.full_name?.split(' ')[0] || ''}! 🤝`} 
-      subtitle="Manage approved pools, track verified commissions, and deliver prizes" 
+      subtitle="Manage approved pools, track Agent Referral Earnings, and deliver prizes" 
       icon="🤝" 
       bgGradient="from-yellow-600 to-orange-600" 
       user={user} 
@@ -181,12 +181,12 @@ export default function AgentDashboard() {
           <p className="text-base font-bold text-green-600">ETB {stats.total_raised.toLocaleString()}</p>
         </div>
         <div className="bg-white rounded-2xl shadow-md p-4 text-center">
-          <p className="text-gray-500 text-xs">Commission Earned</p>
+          <p className="text-gray-500 text-xs">Agent Referral Earnings</p>
           <p className="text-base font-bold text-yellow-600">ETB {stats.total_commission.toLocaleString()}</p>
           {stats.pending_commission > 0 && <p className="text-xs text-orange-500">{stats.pending_commission.toLocaleString()} pending</p>}
         </div>
         <div className="bg-white rounded-2xl shadow-md p-4 text-center">
-          <p className="text-gray-500 text-xs">Paid Commission</p>
+          <p className="text-gray-500 text-xs">Paid Agent Referral Earnings</p>
           <p className="text-2xl font-bold text-green-600">ETB {stats.paid_commission.toLocaleString()}</p>
         </div>
       </div>
@@ -197,15 +197,15 @@ export default function AgentDashboard() {
           <div className="text-3xl">🤝</div>
           <div>
             <h3 className="font-bold text-yellow-800 text-base">Your Agent Dashboard</h3>
-            <p className="text-sm text-yellow-700 mt-1">Approved referral rate: <strong>{agentData?.approved_commission_rate == null ? 'Pending Super Admin approval' : `${Number(agentData.approved_commission_rate).toFixed(2)}%`}</strong></p>
+            <p className="text-sm text-yellow-700 mt-1">Approved Agent Referral Earnings rate: <strong>{agentData?.approved_commission_rate == null ? 'Pending Super Admin approval' : `${Number(agentData.approved_commission_rate).toFixed(2)}%`}</strong></p>
             <p className="text-sm text-yellow-700 mt-1">
-              As an <strong>Agent</strong>, you can create approved prize pools and earn eligible commissions according to your Super Admin-approved agreement.
+              As an <strong>Agent</strong>, you can promote platform-operated pools and earn eligible Agent Referral Earnings under your Super Admin-approved agreement. Independently operated Agent pools use the 5% Platform Fee rule.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Create pools with your own prizes</div>
-              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Track commissions under your approved terms</div>
+              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Track Agent Referral Earnings under your approved terms</div>
               <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Deliver prizes to winners</div>
-              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Track your earnings and pending commissions</div>
+              <div className="flex items-center gap-2 text-xs text-yellow-700"><span className="w-5 h-5 bg-yellow-100 rounded-full flex items-center justify-center">✓</span>Track your Agent Referral Earnings and pending payouts</div>
             </div>
           </div>
         </div>
@@ -215,9 +215,9 @@ export default function AgentDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">💰</div>
-          <h3 className="font-bold text-gray-800">How Commission Works</h3>
-          <p className="text-xs text-gray-600 mt-2">Your commission rate and share are set by the Super Admin and recorded in your approved agreement.</p>
-          <p className="text-xs text-gray-500 mt-1">Only verified, eligible transactions are included in the commission ledger.</p>
+          <h3 className="font-bold text-gray-800">How Agent Referral Earnings Work</h3>
+          <p className="text-xs text-gray-600 mt-2">Your Agent Referral Earnings rate is individually approved by the Super Admin and recorded in your agreement. Eligible earnings are paid from the platform share, not added to participant charges.</p>
+          <p className="text-xs text-gray-500 mt-1">Only eligible, verified and attributed payments on platform-operated pools are included in the Agent Referral Earnings ledger.</p>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
           <div className="text-2xl mb-1">📋</div>
@@ -225,7 +225,7 @@ export default function AgentDashboard() {
           <ul className="mt-2 text-xs text-gray-600 space-y-1">
             <li>✓ Pool completes → Winner selected</li>
             <li>✓ Prize delivered → You confirm</li>
-            <li>✓ Commission paid within <strong>14 days</strong></li>
+            <li>✓ Payout timing follows your approved agreement and the platform's payment-verification process</li>
           </ul>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-md border text-center">
@@ -253,6 +253,10 @@ export default function AgentDashboard() {
           <div className="text-xl">🎓</div>
           <p className="text-xs font-semibold text-gray-700">Training</p>
         </Link>
+        <Link href="/partner-fees" className="bg-white rounded-xl p-3 shadow-md border text-center hover:shadow-lg transition">
+          <div className="text-xl">🧾</div>
+          <p className="text-xs font-semibold text-gray-700">Platform Fees</p>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -277,7 +281,7 @@ export default function AgentDashboard() {
                         <div className="flex-1">
                           <h3 className="font-bold text-gray-800 text-sm">{pool.prize_name}</h3>
                           <p className="text-xs text-gray-500">Target: ETB {pool.target_amount?.toLocaleString()}</p>
-                          <p className="text-xs text-green-600">Approved referral rate: {approvedRate.toFixed(2)}% on eligible verified attributed contributions</p>
+                          <p className="text-xs text-green-600">Approved Agent Referral Earnings rate: {approvedRate.toFixed(2)}% on eligible verified attributed contributions</p>
                         </div>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] ${
                           pool.status === 'active' ? 'bg-green-100 text-green-800' : 

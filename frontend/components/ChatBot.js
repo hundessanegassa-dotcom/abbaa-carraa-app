@@ -25,12 +25,12 @@ export default function ChatBot() {
 
   const knowledgeBase = {
     // General
-    "how to create a pool": "📦 To create a pool:\n1. Login to your account\n2. Click 'Create Pool' button\n3. Enter prize name, target amount, and entry fee\n4. Upload an image (optional)\n5. Set end date\n6. Click 'Create Prize Pool'\n\nCommission rates are configured by the Super Admin and follow your approved agreement.",
-    "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal payable is calculated from the approved listing and Super Admin-configured commission. All applicable charges are shown before payment.",
+    "how to create a pool": "📦 To create a pool:\n1. Login to your account\n2. Click 'Create Pool' button\n3. Enter prize name, target amount, and entry fee\n4. Upload an image (optional)\n5. Set end date\n6. Click 'Create Prize Pool'\n\nThe applicable Platform Fee is shown before payment. Independently operated partner pools and shops pay a 5% Platform Fee on the approved collection target; the same amount is the payment trigger.",
+    "create pool": "📦 To create a pool, go to the 'Create Pool' page from your dashboard. You'll need:\n- Prize/Product name\n- Description\n- Target amount (Winner gets this)\n- Entry fee per seat\n- End date\n\nTotal payable is calculated from the approved listing and applicable Platform Fee. All charges are shown before payment. Independently operated Agent, Vendor, Organization, and Shop pools pay a 5% Platform Fee on the approved target.",
     
-    // Commission
-    "how does commission work": "💰 Pool commission rates and any creator or agent split are configured by the Super Admin and governed by your approved agreement. Commission is added on top of the listed winner prize, not deducted from it. Referral earnings are eligible only for verified attributed contributions after the relevant pool reaches its target. The current rate and calculation are shown in your dashboard.",
-    "commission": "💰 Approved referral commission follows the current Super Admin-configured rate and written agreement. It applies only to verified attributed contributions and becomes eligible after the relevant pool reaches its target. It is not an extra undisclosed checkout charge.",
+    // Platform Fees and Agent Referral Earnings
+    "how does platform fee work": "💰 For platform-operated pools, the Super Admin sets the Platform Fee and it is added on top of the advertised winner prize. Approved Agents may receive Agent Referral Earnings on eligible, verified payments attributed to their referral links; these earnings come from the platform share and do not increase participant charges. Independently operated Agent, Vendor, Organization, and Shop pools pay a 5% Platform Fee on the approved target. The same amount is the payment trigger; unpaid fees pause new participation until an administrator verifies payment.", 
+    "commission": "💰 Agent Referral Earnings follow the individual rate approved by the Super Admin and written in the Agent agreement. They apply only to eligible, verified payments attributed to the Agent on platform-operated pools and are paid from the platform share, not added to participant charges.", 
     
     // Cash Policy
     "what is cash policy": "💵 Cash Equivalent Guarantee:\n\nIf you win a prize pool and the physical product is unavailable, you will receive the FULL cash equivalent of the target amount. Paid within 14 days of draw completion via Telebirr or bank transfer.",
@@ -38,18 +38,18 @@ export default function ChatBot() {
     "cash policy": "💵 Cash Equivalent Guarantee ensures winners always receive value - either the physical prize or cash.",
     
     // Become Agent
-    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools and receive commissions according to your approved agreement.",
-    "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. Commission eligibility and rates follow your approved agreement.",
-    "agent": "🤝 Agents may create approved pools and earn eligible commissions under their approved agreement.",
+    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you may promote platform-operated pools and receive eligible Agent Referral Earnings under your approved agreement. Independently operated Agent pools use the 5% Platform Fee rule.",
+    "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. Agent Referral Earnings eligibility and rates follow your approved agreement.",
+    "agent": "🤝 Agents may promote platform-operated pools and receive eligible Agent Referral Earnings. Independently operated Agent pools use the separate 5% Platform Fee rule.",
     
     // Become Vendor
     "how to become a vendor": "🏪 To become a Vendor:\n1. Click 'Become a Vendor' on the homepage\n2. Complete the registration form\n3. Submit your business license\n4. Wait for verification\n5. Once verified, list approved products under your vendor agreement.",
-    "become vendor": "🏪 Vendors list products for pool winners to purchase. Any commission follows the approved vendor agreement. Apply through the 'Become a Vendor' page.",
-    "vendor": "🏪 Vendor commissions follow the current approved vendor agreement.",
+    "become vendor": "🏪 Vendors list products for pool winners to purchase. Independently operated Vendor pools use a 5% Platform Fee on the approved collection target. Apply through the 'Become a Vendor' page.",
+    "vendor": "🏪 Vendor-operated pools use a 5% Platform Fee on the approved collection target.",
     
     // Become Organization
     "how to become an organization": "🏢 To become an Organization:\n1. Click 'Become an Organization' on the homepage\n2. Fill out the organization registration\n3. Provide business documents\n4. Wait for verification\n5. Create approved pools for your members under your organization agreement.",
-    "become organization": "🏢 Organizations create approved pools for their members. Any commission follows the approved agreement. Apply through the 'Become an Organization' page.",
+    "become organization": "🏢 Organizations create approved pools for their members. Independently operated Organization pools use a 5% Platform Fee on the approved collection target. Apply through the 'Become an Organization' page.",
     "organization": "🏢 Organizations create approved pools for members under their approved agreement.",
     
     // Payment Methods
@@ -88,10 +88,10 @@ export default function ChatBot() {
     
     // Support
     "contact support": "📞 Contact us:\n• Phone: 0930330323\n• Email: hundessanegassa@gmail.com\n• Or use this chat! We're here 24/7.",
-    "help": "💚 I'm here to help! Ask me about:\n• Creating pools\n• Commission rates\n• Registration\n• Payments\n• Withdrawals\n• Becoming Agent/Vendor/Organization\n• Trust & Safety and participant rules",
+    "help": "💚 I'm here to help! Ask me about:\n• Creating pools\n• Platform Fee rules\n• Registration\n• Payments\n• Withdrawals\n• Becoming Agent/Vendor/Organization\n• Trust & Safety and participant rules",
     
     // Default / Fallback
-    "default": "💚 Thank you for your question! Here's how I can help:\n\n• How to create a pool?\n• How does commission work?\n• How to become an agent/vendor/organization?\n• Payment methods\n• Withdrawal process\n• Trust & Safety and participant rules\n\nOr type your specific question!"
+    "default": "💚 Thank you for your question! Here's how I can help:\n\n• How to create a pool?\n• How does the Platform Fee work?\n• How to become an agent/vendor/organization?\n• Payment methods\n• Withdrawal process\n• Trust & Safety and participant rules\n\nOr type your specific question!"
   };
 
   const getResponse = (userInput) => {
@@ -106,7 +106,7 @@ export default function ChatBot() {
     
     // Check for greetings
     if (input.match(/^(hi|hello|hey|selam|እንደምን|ታዲያስ)/i)) {
-      return "👋 Hello! Welcome to Abbaa Carraa Ethio!\n\n💚 How can I help you today?\n\n• Create a pool\n• Commission info\n• Registration help\n• Payment methods\n• Withdrawal process\n• Become agent/vendor/organization\n• Trust & Safety and participant rules";
+      return "👋 Hello! Welcome to Abbaa Carraa Ethio!\n\n💚 How can I help you today?\n\n• Create a pool\n• Platform Fee information\n• Registration help\n• Payment methods\n• Withdrawal process\n• Become agent/vendor/organization\n• Trust & Safety and participant rules";
     }
     
     // Check for thanks
@@ -147,7 +147,7 @@ export default function ChatBot() {
 
   const quickQuestions = [
     { text: "How to create a pool?", emoji: "📦" },
-    { text: "How does commission work?", emoji: "💰" },
+    { text: "How does the Platform Fee work?", emoji: "💰" },
     { text: "What is cash policy?", emoji: "💵" },
     { text: "How to become an agent?", emoji: "🤝" },
     { text: "How to become a vendor?", emoji: "🏪" },

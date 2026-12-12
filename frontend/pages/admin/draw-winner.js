@@ -129,7 +129,7 @@ export default function DrawWinner() {
   const loadRegularPools = async () => {
     try {
       const { data, error } = await supabase.from('pools').select('*')
-        .eq('status', 'active').is('winner_id', null).order('created_at', { ascending: false });
+        .eq('status', 'active').or('lifecycle_status.is.null,lifecycle_status.eq.active').is('winner_id', null).order('created_at', { ascending: false });
       if (error) throw error;
       setRegularPools(data || []);
     } catch (error) {

@@ -10,6 +10,7 @@ export default function AgentAnalytics() {
   const [pools, setPools] = useState([]);
   const [totalViews, setTotalViews] = useState(0);
   const [totalCommission, setTotalCommission] = useState(0);
+  const [pendingReferralEarnings, setPendingReferralEarnings] = useState(0);
   const [monthlyStats, setMonthlyStats] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,12 +29,23 @@ export default function AgentAnalytics() {
       setPools(data || []);
       setTotalViews((data?.length || 0) * 150);
       
-      const { data: commissions } = await supabase
-        .from('commissions')
-        .select('amount, status')
-        .eq('user_id', user.id);
-      const total = commissions?.reduce((sum, c) => sum + (c.amount || 0), 0) || 0;
-      setTotalCommission(total);
+      const { data: agent } = await supabase
+        .from('agents')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (agent?.id) {
+        const { data: earnings, error: earningsError } = await supabase
+          .from('commissions')
+          .select('commission_amount, status')
+          .eq('agent_id', agent.id);
+        if (earningsError) throw earningsError;
+        const total = (earnings || []).reduce((sum, row) => sum + Number(row.commission_amount || 0), 0);
+        const pending = (earnings || []).filter(row => row.status === 'pending')
+          .reduce((sum, row) => sum + Number(row.commission_amount || 0), 0);
+        setTotalCommission(total);
+        setPendingReferralEarnings(pending);
+      }
 
       // Monthly pool creation stats
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
@@ -92,8 +104,8 @@ export default function AgentAnalytics() {
           <h3 className="font-bold mb-4">💰 Earnings Summary</h3>
           <div className="space-y-3">
             <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Total Raised:</span><span className="font-bold text-green-600">ETB {totalRaised.toLocaleString()}</span></div>
-            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Commission Earned:</span><span className="font-bold text-yellow-600">ETB {totalCommission.toLocaleString()}</span></div>
-            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Pending Commission:</span><span className="font-bold text-orange-600">ETB {(totalCommission * 0.3).toFixed(0)}</span></div>
+            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Agent Referral Earnings:</span><span className="font-bold text-yellow-600">ETB {totalCommission.toLocaleString()}</span></div>
+            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Pending Agent Referral Earnings:</span><span className="font-bold text-orange-600">ETB {pendingReferralEarnings.toLocaleString()}</span></div>
             <div className="flex justify-between items-center pt-2"><span className="text-gray-600">Estimated Views:</span><span className="font-bold text-blue-600">{totalViews.toLocaleString()}</span></div>
           </div>
         </div>

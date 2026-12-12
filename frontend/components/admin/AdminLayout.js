@@ -241,6 +241,8 @@ export default function AdminLayout({
     { id: 'draw', label: '🎲 Draw Management', icon: '🎲', href: '/admin/draw-winner' },
     { id: 'shop-approvals', label: '🏪 Shop Approvals', icon: '🏪', href: '/admin/shop-approvals' },
     { id: 'shop-fees', label: '🏪 Shop Platform Fees', icon: '🏪', href: '/admin/shop-fees' },
+    { id: 'partner-pools', label: '🧾 Partner Pool Approvals', icon: '🧾', href: '/admin/partner-pools' },
+    { id: 'partner-pool-fees', label: '💳 Partner Pool Fees', icon: '💳', href: '/admin/partner-pool-fees' },
     { id: 'shop-payments', label: '💳 Shop Payments', icon: '💳', href: '/admin/shop-payments' },
     { id: 'analytics', label: '📈 Analytics', icon: '📈', href: '/admin/analytics' },
     { id: 'users', label: '👥 Users', icon: '👥', href: '/admin/users' },

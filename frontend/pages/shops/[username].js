@@ -65,6 +65,11 @@ export default function ShopPage() {
 
   if (!shop) return null;
 
+  const customerCommissionRate = Number(shop.customer_commission_rate || 0);
+  const baseSeatPrice = Number(shop.contribution_amount || 0);
+  const customerCommissionPerSeat = Math.round(baseSeatPrice * customerCommissionRate) / 100;
+  const totalSeatPrice = baseSeatPrice + customerCommissionPerSeat;
+
   return (
     <>
       <Head>
@@ -115,14 +120,25 @@ export default function ShopPage() {
                 </div>
               </div>
 
+              {shop.shop_image_url && (
+                <div className="mt-5 rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
+                  <img src={shop.shop_image_url} alt={shop.prize_name || shop.shop_name + ' product'} className="w-full max-h-[420px] object-contain" />
+                  <p className="px-3 py-2 text-xs text-gray-500">Featured product / prize picture</p>
+                </div>
+              )}
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div className="rounded-lg bg-gray-50 p-3">
                   <p className="text-gray-500">Offer type</p>
                   <p className="font-semibold">{shop.offer_type === 'city_vip' ? 'City VIP' : shop.offer_type === 'merkato_vip' ? 'Merkato VIP' : 'Regular seats'}</p>
                 </div>
                 <div className="rounded-lg bg-gray-50 p-3">
-                  <p className="text-gray-500">Contribution per seat</p>
-                  <p className="font-semibold">ETB {Number(shop.contribution_amount || 0).toLocaleString()}</p>
+                  <p className="text-gray-500">Base contribution per seat</p>
+                  <p className="font-semibold">ETB {baseSeatPrice.toLocaleString()}</p>
+                  <p className="mt-2 text-gray-500">Shop owner customer commission</p>
+                  <p className="font-semibold">{customerCommissionRate.toLocaleString()}% · ETB {customerCommissionPerSeat.toLocaleString()} per seat</p>
+                  <p className="mt-2 text-gray-500">Total participant payment per seat</p>
+                  <p className="font-semibold text-green-700">ETB {totalSeatPrice.toLocaleString()}</p>
+                  <p className="mt-1 text-xs text-gray-500">The optional customer commission is added to the base seat price and does not reduce the winner's advertised prize. The shop's separate 5% Platform Fee is not included in this participant price.</p>
                 </div>
                 <div className="rounded-lg bg-gray-50 p-3">
                   <p className="text-gray-500">Total seats / winners</p>
@@ -230,7 +246,8 @@ export default function ShopPage() {
                   })}
                 </div>
                 <div className="mt-4 border-t pt-4">
-                  <p className="font-semibold">{selectedSeats.length} seat(s) selected • ETB {(selectedSeats.length * Number(shop.contribution_amount || 0)).toLocaleString()}</p>
+                  <p className="font-semibold">{selectedSeats.length} seat(s) selected • Total: ETB {(selectedSeats.length * totalSeatPrice).toLocaleString()}</p>
+                  <p className="mt-1 text-xs text-gray-600">Includes {customerCommissionRate.toLocaleString()}% shop owner customer commission (ETB {customerCommissionPerSeat.toLocaleString()} per seat). This amount is added on top of the base contribution and is shown before payment.</p>
                   <div className="mt-3">
                     {selectedSeats.length > 0 && <ShopManualPayment shop={shop} mode="tickets" seatNumbers={selectedSeats} onSuccess={() => { setShowDrawModal(false); setSelectedSeats([]); loadShop(); }} />}
                   </div>

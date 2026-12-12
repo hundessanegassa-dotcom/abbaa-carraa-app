@@ -272,12 +272,12 @@ export default function OrganizationDashboard() {
         <h3 className="font-bold text-blue-800 text-lg mb-2">✨ Your Role: Organization Organizer</h3>
         <p className="text-blue-700 text-sm leading-relaxed">
           As an Organization Organizer, you can <strong className="font-bold">create private prize pools</strong> exclusively for your organization members. 
-          Any commission is governed by the Super Admin-approved rate and your organization agreement. The applicable rate is disclosed in the approved pool terms before members pay.
+          Each organization-operated pool requires separate Super Admin approval. The organization pays a 5% Platform Fee based on the approved collection target.
         </p>
         <div className="mt-3 bg-white/50 rounded-lg p-3 text-sm">
           <p className="font-semibold text-blue-800">💰 Commission and prize policy</p>
           <p className="mt-1 text-xs text-blue-700">
-            The Super Admin configures the total commission rate for each program. Any approved creator share is recorded separately from the platform share. Commission is added on top of the advertised winner prize; it is not deducted from the winner's prize. The approved rate and amounts are shown before participants pay.
+            Your organization does not earn a creator commission share. Each approved organization-operated pool is subject to a 5% Platform Fee on its approved collection target. The fee is due when verified participant collections reach the same ETB amount as the fee. The fee is not deducted from the winner's prize.
           </p>
         </div>
         {orgDetails && (
@@ -332,9 +332,9 @@ export default function OrganizationDashboard() {
         </div>
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 text-center hover:shadow-md transition">
           <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">💸</div>
-          <p className="text-sm text-gray-500 font-medium">Commission Policy</p>
-          <p className="mt-2 text-sm font-semibold text-purple-700">Super Admin configured</p>
-          <p className="text-xs text-gray-400">Final amount follows the approved pool ledger</p>
+          <p className="text-sm text-gray-500 font-medium">Partner Platform Fee</p>
+          <p className="mt-2 text-sm font-semibold text-purple-700">5% of approved target</p>
+          <p className="text-xs text-gray-400">Payable when verified collections reach the fee amount</p>
         </div>
         <div className="bg-gradient-to-br from-blue-500 to-cyan-500 p-5 rounded-2xl shadow-sm text-center text-white">
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 text-xl">🎯</div>
@@ -532,7 +532,7 @@ export default function OrganizationDashboard() {
               <span>💰</span> Commission Policy
             </h3>
             <p className="text-sm text-gray-700">
-              The Super Admin sets the total commission rate for each approved program. The applicable rate and any organization share are recorded in the approved pool terms and ledger. Commission is added on top of the advertised winner prize, never deducted from it.
+              Your organization does not receive a creator commission share. Each organization-operated pool is subject to a 5% Platform Fee based on its approved total collection target. The fee becomes due when verified participant collections reach the same ETB amount as the fee. It is paid separately and does not reduce the winner's prize.
             </p>
           </div>
 

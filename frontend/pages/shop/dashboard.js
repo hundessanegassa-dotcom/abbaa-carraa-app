@@ -45,6 +45,8 @@ export default function ShopDashboard() {
                   <p className="text-sm text-slate-500 mt-1">/{shop.shop_username}</p>
                   <p className="mt-4 text-sm">Status: <strong>{shop.status}</strong></p>
                   <p className="text-sm">Platform fee: <strong>{shop.platform_fee_status || 'not due'}</strong></p>
+                  <p className="text-sm">Your customer commission: <strong>{Number(shop.customer_commission_rate || 0).toLocaleString()}%</strong></p>
+                  <p className="text-sm">Extra earned per verified seat: <strong>ETB {(Number(shop.contribution_amount || 0) * Number(shop.customer_commission_rate || 0) / 100).toLocaleString()}</strong></p>
                   {shop.status === 'pending_approval' && <p className="mt-2 rounded bg-amber-50 p-3 text-sm text-amber-900">Your shop is awaiting Super Admin review. It is not visible to the public and cannot accept participants until approved.</p>}
                   {shop.status === 'rejected' && <p className="mt-2 rounded bg-red-50 p-3 text-sm text-red-800">This shop was not approved. Reason: {shop.rejection_reason || 'Please contact support for details.'}</p>}
                   {shop.offers_paused && shop.status === 'active' && <p className="mt-2 text-sm text-amber-800 bg-amber-50 p-2 rounded">New seat sales are paused until the platform fee is verified.</p>}

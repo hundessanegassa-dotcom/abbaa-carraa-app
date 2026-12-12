@@ -45,6 +45,16 @@ export default async function handler(req,res){
     for(const key of ['prize_name','description','image_url','banner_url','end_date','category','city','status']){
       if(body[key]!==undefined)patch[key]=body[key];
     }
+    if(body.status!==undefined){
+      patch.lifecycle_status=body.status;
+      if(body.status==='paused'){
+        patch.non_fee_hold=true;
+        patch.offers_paused=true;
+      }else{
+        patch.non_fee_hold=false;
+        patch.offers_paused=['due','pending'].includes(pool.partner_fee_status)||pool.partner_fee_pause_active===true;
+      }
+    }
     if(!hasParticipants){
       const prize=Number(body.target_amount??pool.target_amount);
       const contribution=Number(body.contribution_amount??body.entry_fee??pool.contribution_amount??pool.entry_fee);
