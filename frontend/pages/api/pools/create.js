@@ -107,7 +107,7 @@ export default async function handler(req, res) {
       const bankAccount = String(body.bank_account || '').trim();
       const bankAccountName = String(body.bank_account_name || '').trim();
       const telebirr = String(body.telebirr_account || '').trim();
-      if ((!bankAccount || !bankName || !bankAccountName) && !/^\\+?251\\d{9}$/.test(telebirr.replace(/[\\s-]/g, ''))) {
+      if ((!bankAccount || !bankName || !bankAccountName) && !/^\+?251\d{9}$/.test(telebirr.replace(/[\s-]/g, ''))) {
         return res.status(400).json({ error: 'Provide a bank name, account number and account name, or a valid Telebirr number for the pool payout destination.' });
       }
       approvedCollectionTarget = requestedTarget;
