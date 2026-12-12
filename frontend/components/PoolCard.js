@@ -75,7 +75,7 @@ export default function PoolCard({ pool, featured = false, language = 'am', show
   // Get image source
   const getImageSrc = () => {
     if (imageError) return null;
-    return banner_url || prize_image || image_url || null;
+    return prize_image || image_url || banner_url || null;
   };
 
   const imageSrc = getImageSrc();
