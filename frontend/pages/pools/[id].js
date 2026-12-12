@@ -43,9 +43,11 @@ export default function PoolDetails() {
   }, []);
 
   // Pool calculations
-  const winnerPrize = pool?.target_amount || 0;
-  const entryFee = pool?.entry_fee || pool?.ticket_price || 10;
-  const totalCollection = winnerPrize * 1.2;
+  const winnerPrize = Number(pool?.target_amount || 0);
+  const entryFee = Number(pool?.contribution_amount || pool?.entry_fee || pool?.ticket_price || 10);
+  const totalCollection = Number(pool?.required_collection || (winnerPrize + Number(pool?.gross_commission_amount || 0)) || winnerPrize * 1.2);
+  const platformFee = Number(pool?.gross_commission_amount || pool?.platform_commission_amount || 0);
+  const isPoolPaused = pool?.status !== 'active' || pool?.lifecycle_status !== 'active' || pool?.offers_paused === true || pool?.non_fee_hold === true || ['due','pending'].includes(pool?.partner_fee_status);
   const totalSeats = pool?.total_seats || Math.max(10, Math.floor(totalCollection / entryFee) || 10);
   const currentAmount = pool?.current_amount || 0;
   const progress = (currentAmount / totalCollection) * 100;
@@ -427,12 +429,18 @@ export default function PoolDetails() {
               </div>
 
               <div className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 mb-6">
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Total Collection (Prize + 20% Commission):</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
-                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">👑 Platform/Agent Commission (20% of collection):</span><span className="font-bold text-orange-600">ETB {(totalCollection * 0.2).toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">💰 Approved total collection target:</span><span className="font-bold text-gray-800">ETB {totalCollection.toLocaleString()}</span></div>
+                <div className="flex justify-between items-center mb-2"><span className="text-gray-600 text-sm">Platform Fee (shown separately; not deducted from prize):</span><span className="font-bold text-orange-600">ETB {platformFee.toLocaleString()}</span></div>
                 <div className="flex justify-between items-center"><span className="text-gray-600 text-sm">🎯 Winner Receives:</span><span className="font-bold text-green-600">ETB {winnerPrize.toLocaleString()}</span></div>
               </div>
 
-              {pool.status === 'active' && !showSeatSelector && !showPayment && !showTicket && (
+              {pool.status === 'active' && isPoolPaused && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-center text-amber-900">
+                  <strong>Temporarily paused</strong>
+                  <p className="mt-1 text-sm">This pool is visible, but new seat reservations are unavailable until the required hold is cleared.</p>
+                </div>
+              )}
+              {pool.status === 'active' && !isPoolPaused && !showSeatSelector && !showPayment && !showTicket && (
                 <button onClick={handleJoinNow} disabled={availableSeatsCount === 0} className="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl font-semibold text-lg transition disabled:opacity-50">
                   {availableSeatsCount === 0 ? 'No Seats Available' : `🎯 Select Seat & Join Pool (ETB ${entryFee.toLocaleString()} per seat)`}
                 </button>
