@@ -16,7 +16,7 @@ export default function AgentPending() {
               <li>✓ Our team will review your application within 24-48 hours</li>
               <li>✓ You will receive an email notification once approved</li>
               <li>✓ After approval, you can start creating listings and prize pools</li>
-              <li>✓ Your individual referral commission rate will be disclosed in your approved Agent agreement</li>
+              <li>✓ Your individual Agent Referral Earnings rate will be disclosed in your approved Agent agreement</li>
             </ul>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
