@@ -30,9 +30,20 @@ export default async function handler(req,res) {
       if(!user) return res.status(401).json({error:'Sign in to reply.'});
       const body=typeof req.body?.body==='string'?req.body.body.trim():'';
       if(!body||body.length>8000) return res.status(400).json({error:'Reply must be between 1 and 8,000 characters.'});
-      const {data:topic,error}=await db.from('forum_topics').select('id,status').eq('id',topicId).maybeSingle();
+      const {data:topic,error}=await db.from('forum_topics').select('id,category_id,status').eq('id',topicId).maybeSingle();
       if(error) throw error;
       if(!topic||topic.status!=='published') return res.status(409).json({error:'This discussion is not accepting replies.'});
+      const {data:category,error:categoryError}=await db.from('forum_categories').select('access_level').eq('id',topic.category_id).maybeSingle();
+      if(categoryError) throw categoryError;
+      if(category?.access_level==='partner'){
+        const checks=await Promise.all([
+          db.from('agents').select('id').eq('user_id',user.id).eq('is_approved',true).eq('status','active').limit(1),
+          db.from('vendors').select('id').eq('user_id',user.id).eq('verified',true).limit(1),
+          db.from('organizations').select('id').eq('user_id',user.id).eq('verified',true).limit(1),
+          db.from('pool_creators').select('id').eq('user_id',user.id).limit(1)
+        ]);
+        if(!checks.some(x=>!x.error&&x.data?.length)) return res.status(403).json({error:'Approved partner access required.'});
+      }
       const {error:insertError}=await db.from('forum_posts').insert({topic_id:topicId,author_user_id:user.id,body,status:'published'});
       if(insertError) throw insertError;
       return res.status(201).json({success:true});
