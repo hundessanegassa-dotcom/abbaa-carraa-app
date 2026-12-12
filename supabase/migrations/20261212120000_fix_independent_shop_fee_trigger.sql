@@ -102,3 +102,76 @@ begin
   );
 end;
 $function$;
+
+
+-- Count only the base seat contribution toward the shop's approved collection target.
+-- The optional customer commission is recorded separately and never accelerates the 5% fee trigger.
+create or replace function public.record_shop_collection_and_platform_fee()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public'
+as $function$
+declare
+  v_shop public.shops%rowtype;
+  v_verified_total numeric(14,2);
+  v_base_collection numeric(14,2);
+  v_locked_fee numeric(14,2);
+  v_trigger_amount numeric(14,2);
+begin
+  if new.payment_status is distinct from 'verified' then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and old.payment_status is not distinct from 'verified' then
+    return new;
+  end if;
+
+  select * into v_shop
+  from public.shops
+  where id = new.shop_id
+  for update;
+
+  if not found then
+    raise exception 'Shop not found for verified ticket';
+  end if;
+
+  -- base_amount is the fee-bearing collection; contribution_amount includes
+  -- the optional customer commission surcharge and must not be used here.
+  v_base_collection := round(coalesce(new.base_amount, new.contribution_amount, 0), 2);
+  v_verified_total := coalesce(v_shop.total_collected, 0) + v_base_collection;
+  v_locked_fee := coalesce(v_shop.platform_fee_amount, 0);
+  v_trigger_amount := coalesce(nullif(v_shop.platform_fee_threshold, 0), v_locked_fee);
+
+  update public.shops
+  set total_collected = v_verified_total,
+      fee_cycle_collected = v_verified_total,
+      updated_at = now()
+  where id = new.shop_id;
+
+  if v_shop.platform_fee_status in ('paid','due','pending') then
+    return new;
+  end if;
+
+  if v_locked_fee > 0
+     and v_trigger_amount > 0
+     and v_verified_total >= v_trigger_amount then
+    update public.shops
+    set platform_fee_due = v_locked_fee,
+        platform_fee_amount = v_locked_fee,
+        platform_fee_status = 'due',
+        offers_paused = true,
+        updated_at = now()
+    where id = new.shop_id;
+
+    insert into public.shop_fee_ledger(
+      shop_id, fee_amount, fee_rate, fee_threshold, collection_amount, status
+    )
+    values (
+      new.shop_id, v_locked_fee, 5, v_trigger_amount, v_verified_total, 'due'
+    )
+    on conflict do nothing;
+  end if;
+
+  return new;
+end;
+$function$;
