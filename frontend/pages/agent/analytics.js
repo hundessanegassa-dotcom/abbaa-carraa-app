@@ -92,8 +92,8 @@ export default function AgentAnalytics() {
           <h3 className="font-bold mb-4">💰 Earnings Summary</h3>
           <div className="space-y-3">
             <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Total Raised:</span><span className="font-bold text-green-600">ETB {totalRaised.toLocaleString()}</span></div>
-            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Commission Earned:</span><span className="font-bold text-yellow-600">ETB {totalCommission.toLocaleString()}</span></div>
-            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Pending Commission:</span><span className="font-bold text-orange-600">ETB {(totalCommission * 0.3).toFixed(0)}</span></div>
+            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Agent Referral Earnings:</span><span className="font-bold text-yellow-600">ETB {totalCommission.toLocaleString()}</span></div>
+            <div className="flex justify-between items-center pb-2 border-b"><span className="text-gray-600">Pending Agent Referral Earnings:</span><span className="font-bold text-orange-600">ETB {(totalCommission * 0.3).toFixed(0)}</span></div>
             <div className="flex justify-between items-center pt-2"><span className="text-gray-600">Estimated Views:</span><span className="font-bold text-blue-600">{totalViews.toLocaleString()}</span></div>
           </div>
         </div>
