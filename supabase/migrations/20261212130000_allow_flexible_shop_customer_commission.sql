@@ -1,10 +1,7 @@
 -- Independent Shop customer commission is optional: 0 disables it; 1% and above is allowed.
 -- There is no platform-imposed upper percentage cap. This is separate from the 5% shop Platform Fee.
 -- Existing customer commission values are preserved.
-
-alter table public.shops
-  alter column customer_commission_rate type numeric
-  using customer_commission_rate::numeric;
+-- Do not alter the column type: production view public_shop_listings depends on it.
 
 alter table public.shops
   drop constraint if exists shops_customer_commission_rate_check;
