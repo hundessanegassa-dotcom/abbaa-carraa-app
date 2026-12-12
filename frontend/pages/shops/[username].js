@@ -115,6 +115,12 @@ export default function ShopPage() {
                 </div>
               </div>
 
+              {shop.shop_image_url && (
+                <div className="mt-5 rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
+                  <img src={shop.shop_image_url} alt={shop.prize_name || shop.shop_name + ' product'} className="w-full max-h-[420px] object-contain" />
+                  <p className="px-3 py-2 text-xs text-gray-500">Featured product / prize picture</p>
+                </div>
+              )}
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div className="rounded-lg bg-gray-50 p-3">
                   <p className="text-gray-500">Offer type</p>
