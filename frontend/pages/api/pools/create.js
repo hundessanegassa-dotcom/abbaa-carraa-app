@@ -62,8 +62,13 @@ export default async function handler(req, res) {
         }] : []);
     const fulfillmentDate = String(body.prize_fulfillment_date || '');
     const endDate = body.end_date ? String(body.end_date) : null;
-    const bannerUrl = String(body.banner_url || '');
+    const imageUrl = String(body.image_url || '').trim();
+    const bannerUrl = String(body.banner_url || '').trim();
+    if (!imageUrl) return res.status(400).json({ error: 'A pool prize picture is required before publishing' });
     if (!bannerUrl) return res.status(400).json({ error: 'A pool banner is required before publishing' });
+    if (!imageUrl.startsWith('https://') || !bannerUrl.startsWith('https://')) {
+      return res.status(400).json({ error: 'Pool picture and banner must be uploaded securely before publishing' });
+    }
     if (!prizeDescription) return res.status(400).json({ error: 'Describe the exact prize before publishing' });
     if (!endDate || Number.isNaN(new Date(endDate).getTime()) || new Date(endDate) < new Date()) {
       return res.status(400).json({ error: 'Choose a valid pool end date in the future' });
@@ -130,7 +135,7 @@ export default async function handler(req, res) {
       current_amount: 0,
       category: String(body.category || 'general').slice(0, 80),
       city: String(body.city || '').slice(0, 120),
-      image_url: String(body.image_url || ''),
+      image_url: imageUrl,
       banner_url: bannerUrl,
       end_date: endDate,
       status: 'active',
