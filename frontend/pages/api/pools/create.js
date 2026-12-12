@@ -171,6 +171,12 @@ export default async function handler(req, res) {
       end_date: endDate,
       status: isPartnerPool ? 'pending_approval' : 'active',
       lifecycle_status: isPartnerPool ? 'pending_approval' : 'active',
+      offers_paused: false,
+      pool_creator_role: isPartnerPool ? access.roles[0] : 'admin',
+      partner_fee_status: isPartnerPool ? 'not_due' : 'not_applicable',
+      approved_collection_target: isPartnerPool ? approvedCollectionTarget : null,
+      partner_platform_fee_amount: isPartnerPool ? partnerPlatformFee : null,
+      partner_fee_trigger_amount: isPartnerPool ? partnerPlatformFee : null,
       created_by: user.id,
       admin_commission_rate: totalRate,
       is_featured: false
