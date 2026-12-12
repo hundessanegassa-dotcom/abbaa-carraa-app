@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabase';
 import ShopBannerUpload from '../components/ShopBannerUpload';
+import ShopImageUpload from '../components/ShopImageUpload';
 import toast from 'react-hot-toast';
 
 const AGREEMENT_VERSION = '2026-12-05-v1';
@@ -64,7 +65,11 @@ export default function CreateShop() {
       return;
     }
     if (!formData.bannerUrl) {
-      toast.error('Upload the offer banner before creating your shop');
+      toast.error('Upload the shop banner before creating your shop');
+      return;
+    }
+    if (!formData.shopImageUrl) {
+      toast.error('Upload a picture of the shop prize or product before creating your shop');
       return;
     }
     if (formData.offerType === 'city_vip' && !formData.city.trim()) {
@@ -121,6 +126,7 @@ export default function CreateShop() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <ShopBannerUpload currentUrl={formData.bannerUrl} onUploaded={url => setFormData(prev => ({ ...prev, bannerUrl: url }))} />
+            <ShopImageUpload currentUrl={formData.shopImageUrl} onUploaded={url => setFormData(prev => ({ ...prev, shopImageUrl: url }))} />
 
             <div>
               <label className={labelClass}>Shop Name *</label>
@@ -254,7 +260,7 @@ export default function CreateShop() {
             </div>
 
             <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Submitting does not publish the shop. A Super Admin must approve the offer and lock the 5% platform fee before it becomes visible or accepts participants.</p>
-            <button type="submit" disabled={loading || !agreementAccepted || !formData.bannerUrl} className="w-full bg-gradient-to-r from-green-600 to-teal-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50">
+            <button type="submit" disabled={loading || !agreementAccepted || !formData.bannerUrl || !formData.shopImageUrl} className="w-full bg-gradient-to-r from-green-600 to-teal-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition disabled:opacity-50">
               {loading ? 'Submitting...' : '🚀 Accept Agreement & Submit for Approval'}
             </button>
           </form>
