@@ -37,7 +37,8 @@ alter table public.pools
   add column if not exists partner_fee_status text not null default 'not_applicable',
   add column if not exists approved_collection_target numeric(14,2),
   add column if not exists partner_platform_fee_amount numeric(14,2),
-  add column if not exists partner_fee_trigger_amount numeric(14,2);
+  add column if not exists partner_fee_trigger_amount numeric(14,2),
+  add column if not exists bank_account_name text;
 
 create table if not exists public.partner_pool_fee_ledger (
   id uuid primary key default gen_random_uuid(),
