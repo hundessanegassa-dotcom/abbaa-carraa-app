@@ -3,9 +3,10 @@ import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paym
 async function hasPartnerAccess(db, userId) {
   const checks = [
     db.from('agents').select('id').eq('user_id', userId).eq('is_approved', true).eq('status', 'active').limit(1),
-    db.from('vendors').select('id').eq('user_id', userId).eq('verified', true).limit(1),
-    db.from('organizations').select('id').eq('user_id', userId).eq('verified', true).limit(1),
-    db.from('pool_creators').select('id').eq('user_id', userId).limit(1)
+    db.from('vendors').select('id').eq('user_id', userId).eq('is_approved', true).eq('verified', true).eq('status', 'active').limit(1),
+    db.from('organizations').select('id').eq('user_id', userId).eq('is_approved', true).eq('verified', true).eq('status', 'active').limit(1),
+    db.from('pool_creators').select('id').eq('user_id', userId).eq('verification_status', 'verified').limit(1),
+    db.from('shops').select('id').eq('owner_id', userId).eq('status', 'active').limit(1)
   ];
   const results = await Promise.all(checks);
   return results.some((r) => !r.error && Array.isArray(r.data) && r.data.length > 0);
