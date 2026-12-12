@@ -253,6 +253,10 @@ export default function AgentDashboard() {
           <div className="text-xl">🎓</div>
           <p className="text-xs font-semibold text-gray-700">Training</p>
         </Link>
+        <Link href="/partner-fees" className="bg-white rounded-xl p-3 shadow-md border text-center hover:shadow-lg transition">
+          <div className="text-xl">🧾</div>
+          <p className="text-xs font-semibold text-gray-700">Platform Fees</p>
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
