@@ -91,7 +91,7 @@ alter table public.shops
   drop constraint if exists shops_customer_commission_rate_check;
 alter table public.shops
   add constraint shops_customer_commission_rate_check
-  check (customer_commission_rate >= 0 and customer_commission_rate <= 100);
+  check (customer_commission_rate >= 0);
 
 create table if not exists public.shop_owner_agreements (
   id uuid primary key default gen_random_uuid(),
