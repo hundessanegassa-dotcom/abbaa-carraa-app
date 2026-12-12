@@ -1,54 +1,40 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
 
-async function requireAdmin(admin, userId) {
-  const { data: adminRecord, error } = await admin.from('admins')
+async function requireSuperAdmin(admin, userId) {
+  const { data, error } = await admin.from('admins')
     .select('role').eq('user_id', userId).eq('is_active', true).maybeSingle();
   if (error) throw error;
-  return adminRecord?.role === 'super_admin';
-}
-
-function validPositiveNumber(value) {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+  return data?.role === 'super_admin';
 }
 
 export default async function handler(req, res) {
   try {
+    if (!['GET', 'PATCH'].includes(req.method)) {
+      return res.status(405).json({ error: 'Method not allowed' });
+    }
     const user = await getAuthenticatedUser(req);
     if (!user) return res.status(401).json({ error: 'Sign in required' });
     const admin = getSupabaseAdmin();
-    if (!(await requireAdmin(admin, user.id))) return res.status(403).json({ error: 'Super Admin access required' });
+    if (!(await requireSuperAdmin(admin, user.id))) {
+      return res.status(403).json({ error: 'Super Admin access required' });
+    }
 
     if (req.method === 'GET') {
-      const { data, error } = await admin.from('platform_settings')
-        .select('setting_value')
-        .eq('setting_key', 'independent_shop_fee_config')
-        .maybeSingle();
-      if (error) throw error;
-      const config = data?.setting_value || { fee_rate: 5, collection_threshold: 100000 };
       return res.status(200).json({
         fee_rate: 5,
-        collection_threshold: Number(config.collection_threshold || 100000),
+        trigger_rule: 'The verified-collection trigger equals the locked 5% fee amount calculated from the approved total collection target.',
+        configurable: false,
         locked: true
       });
     }
 
-    if (req.method === 'PATCH') {
-      const threshold = Number(req.body?.collection_threshold);
-      if (!validPositiveNumber(threshold)) {
-        return res.status(400).json({ error: 'Enter a collection threshold greater than zero.' });
-      }
-      const { error } = await admin.from('platform_settings').upsert({
-        setting_key: 'independent_shop_fee_config',
-        setting_value: { fee_rate: 5, collection_threshold: threshold },
-        description: 'Independent Shop platform fee remains 5% of approved collection target; Super Admin-configurable verified collection trigger.',
-        updated_at: new Date().toISOString(),
-        updated_by: user.id
-      }, { onConflict: 'setting_key' });
-      if (error) throw error;
-      return res.status(200).json({ success: true, fee_rate: 5, collection_threshold: threshold, locked: true });
-    }
-
-    return res.status(405).json({ error: 'Method not allowed' });
+    // The fee trigger must never be independently configurable. Each new
+    // approval snapshots its 5% fee and uses that same amount as the trigger.
+    return res.status(409).json({
+      error: 'The collection trigger is fixed to the approved 5% Platform Fee amount and cannot be configured separately.',
+      fee_rate: 5,
+      configurable: false
+    });
   } catch (error) {
     console.error('Shop fee config failed:', error);
     return res.status(503).json({ error: 'Shop fee configuration service unavailable' });
