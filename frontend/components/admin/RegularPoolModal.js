@@ -303,7 +303,7 @@ export default function RegularPoolModal({ isOpen, onClose, onSuccess, mode, poo
               </div>
               <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200 rounded-xl p-4">
                 <p className="font-semibold text-yellow-800 mb-1">Pool financial terms</p>
-                <p className="text-sm text-yellow-700">The Super Admin-configured commission is added on top of the winner prize. No tax or charity deduction is applied. Eligible Agent referral commission is separate and follows the Agent’s approved rate after verified attributed contributions.</p>
+                <p className="text-sm text-yellow-700">The Super Admin-configured Platform Fee is added on top of the winner prize. Eligible Agent Referral Earnings on platform-operated pools are paid from the platform share and do not increase participant charges.</p>
               </div>
               <div className="flex gap-3">
                 <button onClick={onClose} className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold">Cancel</button>
