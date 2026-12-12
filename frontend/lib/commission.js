@@ -103,5 +103,5 @@ export function getRoleCommission(role) {
 }
 if (typeof window !== 'undefined') window.commissionUtils = { calculateCommission, calculatePartnerPlatformFee, calculateShopCustomerCommission, calculateReferralCommission, formatCommission,
   calculateSeats, calculatePoolSeats, calculateWinnerPayout, calculateReferralBonus, calculatePlatformEarnings, getRoleCommission };
-export default { calculateCommission, calculatePartnerPlatformFee, calculateShopCustomerCommission, calculateShopCustomerCommission, calculateReferralCommission, formatCommission, calculateSeats, calculatePoolSeats,
+export default { calculateCommission, calculatePartnerPlatformFee, calculateShopCustomerCommission, calculateReferralCommission, formatCommission, calculateSeats, calculatePoolSeats,
   calculateWinnerPayout, calculateReferralBonus, calculatePlatformEarnings, getRoleCommission };
