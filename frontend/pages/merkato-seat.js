@@ -9,7 +9,7 @@ import SeatSelector from '../components/SeatSelector';
 
 export default function MerkatoSeat() {
   const router = useRouter();
-  const { type } = router.query;
+  const { type, partnerPoolId } = router.query;
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState('');
@@ -68,7 +68,7 @@ export default function MerkatoSeat() {
     // Do not show stale hard-coded prices while the active admin-configured tier loads.
     setPoolInfo(null);
     if (type !== selectedType) {
-      router.replace(`/merkato-seat?type=${selectedType}`, undefined, { shallow: true });
+      router.replace(`/merkato-seat?type=${selectedType}${partnerPoolId ? `&partnerPoolId=${partnerPoolId}` : ''}`, undefined, { shallow: true });
     }
   }, [selectedType]);
 
@@ -146,7 +146,7 @@ export default function MerkatoSeat() {
           'Content-Type': 'application/json',
           Authorization: 'Bearer ' + session.access_token
         },
-        body: JSON.stringify({ poolType: selectedType, poolId: poolInfo?.poolId, seatNumbers: seats })
+        body: JSON.stringify({ poolType: selectedType, poolId: poolInfo?.poolId, seatNumbers: seats, partnerPoolId: partnerPoolId || null })
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Could not reserve selected seats');
