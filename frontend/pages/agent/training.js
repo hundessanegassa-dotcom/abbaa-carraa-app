@@ -5,7 +5,7 @@ export default function Training() {
     { title: 'How to Create Successful Pools', duration: '5 min', icon: '🎯' },
     { title: 'Marketing Your Pools', duration: '8 min', icon: '📢' },
     { title: 'Managing Prize Delivery', duration: '6 min', icon: '🚚' },
-    { title: 'Maximizing Your Commission', duration: '10 min', icon: '💰' },
+    { title: 'Growing Your Agent Referral Earnings', duration: '10 min', icon: '💰' },
   ];
 
   return (
