@@ -1069,7 +1069,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Partner Program Detailed Commission Grid */}
+        {/* Partner Program and Platform Fee Details */}
         <div id="partner-program" className="home-section bg-slate-50 py-16 border-t border-slate-200 scroll-mt-20">
           <div className="container mx-auto px-6 max-w-5xl">
             <h2 className="text-3xl font-extrabold text-center text-gray-900 mb-2">🤝 {t('Partner Program', 'Partner Program')}</h2>
@@ -1084,7 +1084,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Agents', 'Verified Agents')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Merkato VIP, City VIP & Regular Pools', 'Merkato VIP, City VIP & Regular Pools')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('Share your referral link to promote platform-operated programs. Agent Referral Earnings apply only to eligible, verified payments attributed to your link and are paid from the platform share, not added to participant charges. Your rate is approved by the Super Admin and recorded in your Agent agreement.', 'Share your unique referral link to promote eligible programs. Referral commission, eligibility and payout timing follow the current Super Admin-approved rate and your signed partner agreement.')}
+                  {t('Share your referral link to promote platform-operated programs. Agent Referral Earnings apply only to eligible, verified payments attributed to your link and are paid from the platform share, not added to participant charges. Your rate is approved by the Super Admin and recorded in your Agent agreement.', 'Share your unique referral link to promote eligible programs. Agent Referral Earnings apply only to eligible, verified payments attributed to your referral link and are funded from the platform share.')}
                 </p>
                 <button onClick={() => handleRoleSelection('agent')} className="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Agent', 'Register Agent')}
