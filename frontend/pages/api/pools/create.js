@@ -44,6 +44,8 @@ export default async function handler(req, res) {
     if (!access.isAdmin && access.roles.length === 0) return res.status(403).json({ error: 'An approved partner role and accepted agreement are required to create pools' });
 
     const body = req.body || {};
+    const programType = String(body.program_type || body.programType || 'regular');
+    if (!['regular', 'city_vip', 'merkato_vip'].includes(programType)) return res.status(400).json({ error: 'Choose a valid pool program' });
     const prizeName = String(body.prize_name || '').trim();
     const prizeDescription = String(body.prize_description || body.description || '').trim();
     const prize = Number(body.target_amount);
@@ -167,6 +169,7 @@ export default async function handler(req, res) {
       prize_structure: prizeStructure,
       current_amount: 0,
       category: String(body.category || 'general').slice(0, 80),
+      program_type: programType,
       city: String(body.city || '').slice(0, 120),
       image_url: imageUrl,
       banner_url: bannerUrl,
