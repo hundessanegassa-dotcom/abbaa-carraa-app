@@ -16,9 +16,10 @@ export default async function handler(req,res) {
         if(!user) return res.status(401).json({error:'Sign in required.'});
         const [a,v,o,c]=await Promise.all([
           db.from('agents').select('id').eq('user_id',user.id).eq('is_approved',true).eq('status','active').limit(1),
-          db.from('vendors').select('id').eq('user_id',user.id).eq('verified',true).limit(1),
-          db.from('organizations').select('id').eq('user_id',user.id).eq('verified',true).limit(1),
-          db.from('pool_creators').select('id').eq('user_id',user.id).limit(1)
+          db.from('vendors').select('id').eq('user_id',user.id).eq('is_approved',true).eq('verified',true).eq('status','active').limit(1),
+          db.from('organizations').select('id').eq('user_id',user.id).eq('is_approved',true).eq('verified',true).eq('status','active').limit(1),
+          db.from('pool_creators').select('id').eq('user_id',user.id).eq('verification_status','verified').limit(1),
+          db.from('shops').select('id').eq('owner_id',user.id).eq('status','active').limit(1)
         ]);
         if(![a,v,o,c].some(x=>!x.error&&x.data?.length)) return res.status(403).json({error:'Approved partner access required.'});
       }
