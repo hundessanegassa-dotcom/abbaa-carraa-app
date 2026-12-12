@@ -19,32 +19,17 @@ export default async function handler(req, res) {
     }
     const requestId = String(req.body?.requestId || '');
     const proofPath = String(req.body?.proofPath || '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(requestId) || !new RegExp('^' + user.id + '/partner-fees/[A-Za-z0-9._-]+
+    const prefix = user.id + '/partner-fees/';
+    const filename = proofPath.startsWith(prefix) ? proofPath.slice(prefix.length) : '';
+    if (!/^[0-9a-f-]{36}$/i.test(requestId) || !/^[A-Za-z0-9._-]{1,180}$/.test(filename)) {
+      return res.status(400).json({ error: 'Upload a valid payment screenshot before submitting proof' });
+    }
     const { data, error } = await admin.rpc('submit_partner_pool_fee_payment', {
       p_request_id: requestId, p_creator_user_id: user.id, p_proof_url: proofPath
     });
     if (error) {
       const message = String(error.message || 'Fee submission failed');
-      if (/not found|already been paid|no Platform Fee|not payable/i.test(message)) {
-        return res.status(409).json({ error: message });
-      }
-      throw error;
-    }
-    return res.status(200).json(data);
-  } catch (error) {
-    console.error('Partner fee submission failed:', error);
-    return res.status(503).json({ error: error.message || 'Platform Fee submission unavailable' });
-  }
-}
-).test(proofPath)) {
-      return res.status(400).json({ error: 'Upload a valid payment screenshot before submitting proof' });
-    }
-    const { data, error } = await admin.rpc('submit_partner_pool_fee_payment', {
-      p_request_id: requestId, p_creator_user_id: user.id, p_proof_url: proofUrl
-    });
-    if (error) {
-      const message = String(error.message || 'Fee submission failed');
-      if (/not found|already been paid|no Platform Fee|not payable/i.test(message)) {
+      if (/not found|already been paid|no Platform Fee|not payable|payment screenshot was not found/i.test(message)) {
         return res.status(409).json({ error: message });
       }
       throw error;
