@@ -16,7 +16,7 @@ export default function CreatePool() {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 10, platform: 10 });
+  const [commissionRates, setCommissionRates] = useState({ total: 20, creator: 0, platform: 20 });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -417,11 +417,11 @@ export default function CreatePool() {
                     <span className="font-bold text-yellow-600">ETB {commission?.grossCommission.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Charity:</span>
+                    <span>Charity / tax:</span>
                     <span className="font-bold text-blue-600">ETB {commission?.charityContribution.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Creator share ({commission?.creatorRate}%):</span>
+                    <span>Creator commission:</span>
                     <span className="font-bold text-indigo-600">ETB {commission?.creatorCommission.toLocaleString() || '0'}</span>
                   </div>
                   <div className="flex justify-between">
@@ -435,7 +435,7 @@ export default function CreatePool() {
                     </div>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. No tax or charity deduction is included in this pool calculation. Eligible referral earnings are calculated separately from verified contributions.</p>
+                <p className="text-xs text-gray-500 mt-2">Winner receives the full advertised prize. No tax or charity deduction is included in this pool calculation. Eligible Agent referral earnings are separate and capped by the platform share available on each verified payment. Partner-operated pools instead pay the separate 5% Platform Fee.</p>
                 <p className="text-xs text-gray-500 mt-1">Required pool collection: ETB {(commission?.totalCollection || 0).toLocaleString()} before seat-rounding; seat plan: ETB {totalCollection.toLocaleString()} ({seatPlan.overage.toLocaleString()} ETB rounding difference).</p>
               </div>
             )}
