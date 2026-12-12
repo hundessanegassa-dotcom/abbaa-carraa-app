@@ -14,6 +14,8 @@ export default async function handler(req, res) {
     const poolType = String(req.body?.poolType || '');
     const poolId = String(req.body?.poolId || '');
     const seatNumbers = req.body?.seatNumbers;
+    const partnerPoolId = req.body?.partnerPoolId ? String(req.body.partnerPoolId) : null;
+    if (partnerPoolId && !uuidPattern.test(partnerPoolId)) return res.status(400).json({ error: 'Invalid partner pool reference' });
     if (!['daily', 'weekly', 'monthly'].includes(poolType) || !uuidPattern.test(poolId) ||
         !Array.isArray(seatNumbers) || seatNumbers.length < 1 ||
         seatNumbers.length > 50 || seatNumbers.some(n => !Number.isInteger(n) || n < 1) ||
@@ -26,7 +28,8 @@ export default async function handler(req, res) {
       p_pool_id: poolId,
       p_pool_type: poolType,
       p_user_id: user.id,
-      p_seat_numbers: seatNumbers
+      p_seat_numbers: seatNumbers,
+      p_partner_pool_id: partnerPoolId
     });
     if (error) {
       const message = String(error.message || '');
