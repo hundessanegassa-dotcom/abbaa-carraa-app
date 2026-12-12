@@ -699,7 +699,7 @@ export default function Home() {
             <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl p-4 border-2 border-blue-200">
               <h2 className="text-[10px] md:text-sm font-bold text-blue-700 uppercase tracking-wider mb-2">🤝 {t('Partner Program', 'Partner Program')}</h2>
               <p className="text-xs md:text-sm text-gray-600 mb-3">
-                {t('Join our partner program and start earning commissions today!', 'Join our partner program and start earning commissions today!')}
+                {t('Join our partner program and learn how Platform Fees and Agent Referral Earnings work.', 'Join our partner program and learn how Platform Fees and Agent Referral Earnings work.')}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button onClick={() => handleRoleSelection('agent')} className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1">
@@ -805,7 +805,7 @@ export default function Home() {
                       </button>
                       <Link href="/become-creator" className="w-full text-left px-4 py-3 text-gray-700 hover:text-black hover:bg-gray-50 transition flex items-center gap-3">
                         <span className="text-xl">🏪</span>
-                        <div><div className="font-medium">{t('Become Creator', 'Become Creator')}</div><div className="text-xs text-gray-500">{t('Earn eligible commission under approved rates', 'Earn eligible commission under approved rates')}</div></div>
+                        <div><div className="font-medium">{t('Become Creator', 'Become Creator')}</div><div className="text-xs text-gray-500">{t('Create independently operated pools under the 5% Platform Fee rule', 'Create independently operated pools under the 5% Platform Fee rule')}</div></div>
                       </Link>
                       <div className="border-t border-gray-200 my-1"></div>
                       <div className="px-4 py-2 text-xs text-gray-500">{t('Partner Program', 'Partner Program')}</div>
@@ -933,7 +933,7 @@ export default function Home() {
               {t('Explore Our Programs', 'Explore Our Programs')}
             </h2>
             <p className="text-center text-gray-500 max-w-lg mx-auto mb-12 text-sm sm:text-base">
-              {t('Participate, save, and win with PrizeHub Ethiopia or build your own audience and earn commission.', 'Participate, save, and win with PrizeHub Ethiopia or build your own audience and earn commission.')}
+              {t('Participate in approved programs, or apply to become a partner and promote eligible pools through Agent Referral Earnings.', 'Participate in approved programs, or apply to become a partner and promote eligible pools through Agent Referral Earnings.')}
             </p>
 
             <div className="home-program-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1012,7 +1012,7 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Card 4: Join Partner Program and earn commissions */}
+              {/* Card 4: Join Partner Program */}
               <div className="home-program-card bg-white p-7 sm:p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col justify-between">
                 <div>
                   <div className="text-4xl mb-4">🤝</div>
@@ -1024,7 +1024,7 @@ export default function Home() {
                   </p>
                 </div>
                 <button onClick={() => { scrollToSection('partner-program'); }} className="w-full bg-white text-green-700 border-2 border-green-500 hover:bg-green-50 py-3 rounded-2xl font-bold transition text-sm flex items-center justify-center gap-2">
-                  <span>🤝</span> {t('Learn Commission Program', 'Learn Commission Program')} <span>→</span>
+                  <span>🤝</span> {t('Learn Partner Program', 'Learn Partner Program')} <span>→</span>
                 </button>
               </div>
 
@@ -1072,9 +1072,9 @@ export default function Home() {
         {/* Partner Program Detailed Commission Grid */}
         <div id="partner-program" className="home-section bg-slate-50 py-16 border-t border-slate-200 scroll-mt-20">
           <div className="container mx-auto px-6 max-w-5xl">
-            <h2 className="text-3xl font-extrabold text-center text-gray-900 mb-2">🤝 {t('Commission & Partner Roles', 'Commission & Partner Roles')}</h2>
+            <h2 className="text-3xl font-extrabold text-center text-gray-900 mb-2">🤝 {t('Partner Program', 'Partner Program')}</h2>
             <p className="text-center text-gray-500 mb-12 text-sm sm:text-base">
-              {t('Transparent direct commission tracking for certified PrizeHub Ethiopia partners.', 'Transparent direct commission tracking for certified PrizeHub Ethiopia partners.')}
+              {t('Clear Platform Fee terms for independent operators and referral-earnings tracking for approved Agents.', 'Clear Platform Fee terms for independent operators and referral-earnings tracking for approved Agents.')}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -1084,7 +1084,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Agents', 'Verified Agents')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Merkato VIP, City VIP & Regular Pools', 'Merkato VIP, City VIP & Regular Pools')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('Share your referral link to promote eligible programs. Eligible referral commissions apply only to verified attributed contributions after the pool reaches its target. Current rates and splits are set by the Super Admin and shown in your approved agreement.', 'Share your unique referral link to promote eligible programs. Referral commission, eligibility and payout timing follow the current Super Admin-approved rate and your signed partner agreement.')}
+                  {t('Share your referral link to promote platform-operated programs. Agent Referral Earnings apply only to eligible, verified payments attributed to your link and are paid from the platform share, not added to participant charges. Your rate is approved by the Super Admin and recorded in your Agent agreement.', 'Share your unique referral link to promote eligible programs. Referral commission, eligibility and payout timing follow the current Super Admin-approved rate and your signed partner agreement.')}
                 </p>
                 <button onClick={() => handleRoleSelection('agent')} className="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Agent', 'Register Agent')}
@@ -1097,7 +1097,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Verified Vendors', 'Verified Vendors')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Regular Pools property asset creation', 'Regular Pools property asset creation')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.', 'List eligible assets under the approved payment arrangements. Your creator commission share is set in the Super Admin-approved pool terms.')}
+                  {t('Create independently operated pools using your own approved payment account. A 5% Platform Fee applies to the approved collection target and becomes due when verified collections reach that same amount.', 'Create independently operated pools using your own approved payment account. A 5% Platform Fee applies to the approved collection target and becomes due when verified collections reach that same amount.')}
                 </p>
                 <button onClick={() => handleRoleSelection('vendor')} className="w-full bg-purple-500 hover:bg-purple-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Vendor', 'Register Vendor')}
@@ -1110,7 +1110,7 @@ export default function Home() {
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{t('Organization Organizers', 'Organization Organizers')}</h3>
                 <p className="text-xs text-gray-400 mb-4 uppercase tracking-wider font-semibold">{t('Internal staff saving & reward pools', 'Internal staff saving & reward pools')}</p>
                 <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-                  {t('Establish special internal pools for your corporate or association members. Managed under official platform bank details with custom organizer commissions.', 'Establish special internal pools for your corporate or association members. Managed under official platform bank details with custom organizer commissions.')}
+                  {t('Create approved pools for your organization under your own approved payment account. A 5% Platform Fee applies to the approved collection target and becomes due when verified collections reach that same amount.', 'Create approved pools for your organization under your own approved payment account. A 5% Platform Fee applies to the approved collection target and becomes due when verified collections reach that same amount.')}
                 </p>
                 <button onClick={() => handleRoleSelection('organization')} className="w-full bg-cyan-500 hover:bg-cyan-600 text-white py-2.5 rounded-xl text-xs font-bold transition">
                   {t('Register Organizer', 'Register Organizer')}
