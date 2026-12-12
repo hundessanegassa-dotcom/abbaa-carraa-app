@@ -24,7 +24,14 @@ export default async function handler(req, res) {
         .select('*, pool:pools(id,name,prize_name,status,created_by), request:partner_pool_approval_requests(creator_role,payout_destination,fee_proof_url,verified_collection)')
         .in('status', ['due', 'pending']).order('updated_at', { ascending: true }).limit(100);
       if (error) throw error;
-      return res.status(200).json({ fees: data || [] });
+      const fees = await Promise.all((data || []).map(async item => {
+        const proofPath = item.request?.fee_proof_url || item.proof_url;
+        if (!proofPath) return item;
+        const { data: signed, error: signedError } = await admin.storage.from('payment-proofs').createSignedUrl(proofPath, 3600);
+        if (signedError) { console.error('Partner fee proof signing failed:', signedError); return { ...item, request: { ...item.request, fee_proof_url: null } }; }
+        return { ...item, request: { ...item.request, fee_proof_url: signed?.signedUrl || null } };
+      }));
+      return res.status(200).json({ fees });
     }
     const ledgerId = String(req.body?.ledgerId || '');
     const decision = String(req.body?.decision || '');
