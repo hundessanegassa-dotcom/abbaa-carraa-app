@@ -211,8 +211,6 @@ export default async function handler(req, res) {
       platform_fee_amount: isPartnerPool ? partnerPlatformFee : grossCommission
     });
 
-    if (error) throw error;
-    return res.status(201).json({ success: true, pool: data, total_collection: requiredCollection, total_seats: totalSeats });
   } catch (error) {
     console.error('Pool creation API failed:', error);
     return res.status(error.status || 503).json({ error: error.message || 'Pool creation is unavailable' });
