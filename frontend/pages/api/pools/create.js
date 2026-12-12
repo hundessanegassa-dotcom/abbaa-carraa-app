@@ -99,6 +99,7 @@ export default async function handler(req, res) {
     let payoutDestination = null;
 
     if (isPartnerPool) {
+      if (body.partner_agreement_accepted !== true) return res.status(400).json({ error: 'Accept the Partner Pool Agreement before submitting this pool.' });
       const requestedTarget = Number(body.total_collection_target);
       if (!Number.isFinite(requestedTarget) || requestedTarget <= 0 || requestedTarget < prize) {
         return res.status(400).json({ error: 'Enter an approved total collection target that is at least the total advertised prize value.' });
@@ -185,6 +186,18 @@ export default async function handler(req, res) {
     if (error) throw error;
 
     if (isPartnerPool) {
+      const { error: agreementError } = await admin.from('legal_acceptances').insert({
+        user_id: user.id,
+        agreement_type: 'partner_pool',
+        version: 'partner-pool-v1-2026-12-12',
+        accepted: true,
+        accepted_at: new Date().toISOString(),
+        signature_type: 'checkbox'
+      });
+      if (agreementError) {
+        await admin.from('pools').delete().eq('id', data.id).eq('created_by', user.id);
+        throw agreementError;
+      }
       const { error: queueError } = await admin.from('partner_pool_approval_requests').insert({
         pool_id: data.id,
         creator_user_id: user.id,
