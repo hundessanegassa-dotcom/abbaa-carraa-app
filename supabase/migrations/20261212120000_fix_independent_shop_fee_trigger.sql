@@ -1,3 +1,11 @@
+-- Remove the legacy 100% ceiling: owners may choose any non-negative rate,
+-- with 0 meaning disabled and positive rates starting at 1%.
+alter table public.shops
+  drop constraint if exists shops_customer_commission_rate_check;
+alter table public.shops
+  add constraint shops_customer_commission_rate_check
+  check (customer_commission_rate >= 0);
+
 -- Align new Independent Shop approvals with the approved 5% fee trigger.
 -- The fee amount and collection trigger must be identical: 5% of the approved
 -- collection target. Existing approved shop snapshots and ledgers are untouched.
