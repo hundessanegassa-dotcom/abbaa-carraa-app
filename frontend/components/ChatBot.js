@@ -38,7 +38,7 @@ export default function ChatBot() {
     "cash policy": "💵 Cash Equivalent Guarantee ensures winners always receive value - either the physical prize or cash.",
     
     // Become Agent
-    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you can create pools and receive commissions according to your approved agreement.",
+    "how to become an agent": "🤝 To become an Agent:\n1. Click 'Become an Agent' on the homepage\n2. Fill out the application form\n3. Submit your business details\n4. Wait for admin approval (24-48 hours)\n5. Once approved, you may promote platform-operated pools and receive eligible Agent Referral Earnings under your approved agreement. Independently operated Agent pools use the 5% Platform Fee rule.",
     "become agent": "🤝 Apply to become an agent through the 'Become an Agent' page. Agent Referral Earnings eligibility and rates follow your approved agreement.",
     "agent": "🤝 Agents may promote platform-operated pools and receive eligible Agent Referral Earnings. Independently operated Agent pools use the separate 5% Platform Fee rule.",
     
