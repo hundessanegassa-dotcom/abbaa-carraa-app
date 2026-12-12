@@ -72,6 +72,11 @@ export default function CreateShop() {
       toast.error('Upload a picture of the shop prize or product before creating your shop');
       return;
     }
+    const customerCommissionRate = Number(formData.customerCommissionRate || 0);
+    if (!Number.isFinite(customerCommissionRate) || customerCommissionRate < 0 || (customerCommissionRate > 0 && customerCommissionRate < 1)) {
+      toast.error('Choose 0% to disable customer commission, or a rate of at least 1%');
+      return;
+    }
     if (formData.offerType === 'city_vip' && !formData.city.trim()) {
       toast.error('Select the city for this City VIP offer');
       return;
