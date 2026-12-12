@@ -35,7 +35,13 @@ export default function CreatePool() {
     winner_prizes_text: '',
     winner_cash_values_text: '',
     prize_description: '',
-    end_date: ''
+    end_date: '',
+    total_collection_target: '',
+    bank_name: '',
+    bank_account: '',
+    bank_account_name: '',
+    telebirr_account: '',
+    partner_agreement_accepted: false
   });
 
   useEffect(() => {
@@ -153,6 +159,13 @@ export default function CreatePool() {
       return;
     }
 
+    if (profile?.user_type !== 'admin') {
+      if (!Number.isFinite(Number(formData.total_collection_target)) || Number(formData.total_collection_target) < targetAmount) {
+        toast.error('Enter a total collection target at least equal to the advertised prize value'); setSubmitting(false); return;
+      }
+      if (!formData.partner_agreement_accepted) { toast.error('Accept the Partner Pool Agreement before submitting'); setSubmitting(false); return; }
+      if ((!formData.bank_name || !formData.bank_account || !formData.bank_account_name) && !formData.telebirr_account) { toast.error('Provide your bank payout details or Telebirr number'); setSubmitting(false); return; }
+    }
     const finalCity = formData.city;
     if (!finalCity || finalCity.trim() === '') {
       toast.error('Please select or enter a city');
@@ -305,6 +318,28 @@ export default function CreatePool() {
               </div>
             </div>
 
+            {profile?.user_type !== 'admin' && (
+              <section className="rounded-xl border border-blue-200 bg-blue-50 p-4 space-y-3">
+                <h3 className="font-bold text-blue-950">Partner pool collection and payout details</h3>
+                <p className="text-sm text-blue-900">Enter the full collection target separately from the winner's prize. The Platform Fee is 5% of this target, and becomes due when verified base collections reach that same fee amount.</p>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Total collection target (ETB) *</label>
+                  <input type="number" min={targetAmount} step="0.01" name="total_collection_target" value={formData.total_collection_target} onChange={handleChange} required className="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="e.g. 1000000"/>
+                  {Number(formData.total_collection_target)>0 && <p className="mt-1 text-xs text-blue-900">5% Platform Fee: ETB {(Number(formData.total_collection_target)*0.05).toLocaleString()} · fee trigger: ETB {(Number(formData.total_collection_target)*0.05).toLocaleString()} verified collections.</p>}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input name="bank_name" value={formData.bank_name} onChange={handleChange} placeholder="Bank name" className="w-full rounded-lg border px-3 py-2"/>
+                  <input name="bank_account" value={formData.bank_account} onChange={handleChange} placeholder="Bank account number" className="w-full rounded-lg border px-3 py-2"/>
+                  <input name="bank_account_name" value={formData.bank_account_name} onChange={handleChange} placeholder="Bank account holder name" className="w-full rounded-lg border px-3 py-2"/>
+                  <input name="telebirr_account" value={formData.telebirr_account} onChange={handleChange} placeholder="Telebirr number (+251…)" className="w-full rounded-lg border px-3 py-2"/>
+                </div>
+                <label className="flex items-start gap-2 text-sm text-blue-950">
+                  <input type="checkbox" checked={formData.partner_agreement_accepted} onChange={e=>setFormData(prev=>({...prev,partner_agreement_accepted:e.target.checked}))} className="mt-1"/>
+                  <span>I accept the Partner Pool Agreement: my pool remains pending until Super Admin approval; the approved target and 5% Platform Fee are locked; I am responsible for paying the fee when verified collections reach the fee amount; participant funds go only to the payout account approved by Super Admin; and winner prize amounts will not be reduced by the Platform Fee.</span>
+                </label>
+              </section>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -404,7 +439,17 @@ export default function CreatePool() {
               />
             </div>
 
-            {targetAmount > 0 && (
+            {targetAmount > 0 && profile?.user_type !== 'admin' && (
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm">
+                <h3 className="font-bold text-blue-950 mb-2">Partner Pool Fee Summary</h3>
+                <p>Advertised winner prize: <strong>ETB {targetAmount.toLocaleString()}</strong></p>
+                <p>Approved total collection target: <strong>ETB {Number(formData.total_collection_target||0).toLocaleString()}</strong></p>
+                <p>Platform Fee (5% of target): <strong>ETB {(Number(formData.total_collection_target||0)*0.05).toLocaleString()}</strong></p>
+                <p>Fee trigger: <strong>ETB {(Number(formData.total_collection_target||0)*0.05).toLocaleString()}</strong> verified base collections.</p>
+                <p className="mt-2">Your application will be reviewed by Super Admin. Once approved, the pool becomes public. When the fee trigger is reached, new reservations pause until your payment is verified.</p>
+              </div>
+            )}
+            {targetAmount > 0 && profile?.user_type === 'admin' && (
               <div className="bg-green-50 rounded-xl p-4">
                 <h3 className="font-bold text-gray-800 mb-2">💰 Commission Breakdown</h3>
                 <div className="space-y-1 text-sm">
