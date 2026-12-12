@@ -532,7 +532,7 @@ export default function OrganizationDashboard() {
               <span>💰</span> Commission Policy
             </h3>
             <p className="text-sm text-gray-700">
-              The Super Admin sets the total commission rate for each approved program. The applicable rate and any organization share are recorded in the approved pool terms and ledger. Commission is added on top of the advertised winner prize, never deducted from it.
+              Your organization does not receive a creator commission share. Each organization-operated pool is subject to a 5% Platform Fee based on its approved total collection target. The fee becomes due when verified participant collections reach the same ETB amount as the fee. It is paid separately and does not reduce the winner's prize.
             </p>
           </div>
 
