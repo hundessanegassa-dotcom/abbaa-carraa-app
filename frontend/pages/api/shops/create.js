@@ -7,6 +7,9 @@ export default async function handler(req, res) {
     if (!user) return res.status(401).json({ error: 'Sign in before creating a shop' });
     const body = req.body || {};
     if (body.acceptShopAgreement !== true) return res.status(400).json({ error: 'You must accept the Shop Owner Agreement' });
+    if (!String(body.bannerUrl || '').startsWith('https://') || !String(body.shopImageUrl || '').startsWith('https://')) {
+      return res.status(400).json({ error: 'A shop banner and prize/product picture are both required' });
+    }
 
     const shopName = String(body.shopName || '').trim();
     const shopUsername = String(body.shopUsername || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
