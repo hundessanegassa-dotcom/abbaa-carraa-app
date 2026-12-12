@@ -1393,7 +1393,7 @@ export default function AdminDashboard() {
       let approvedRate = null;
       if (approved) {
         const enteredRate = window.prompt(
-          'Enter this Agent\'s approved referral commission rate (0–100%). This rate will be saved to the Agent agreement.',
+          'Enter this Agent\'s approved Agent Referral Earnings rate (0–100%). This rate will be saved to the Agent agreement.',
           '0'
         );
         if (enteredRate === null) return;
@@ -1577,7 +1577,7 @@ export default function AdminDashboard() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Withdrawal processing failed');
-      toast.success(approved ? 'Withdrawal approved and commissions settled' : 'Withdrawal rejected; balance released');
+      toast.success(approved ? 'Withdrawal approved and Agent Referral Earnings settled' : 'Withdrawal rejected; balance released');
       await loadWithdrawalRequests();
     } catch (error) {
       console.error('Withdrawal processing failed:', error);
@@ -2885,7 +2885,7 @@ export default function AdminDashboard() {
                 </div>
                 <button onClick={loadCommissionSettings} disabled={commissionSettingsLoading} className="text-sm text-blue-700 underline disabled:opacity-50">Refresh settings</button>
               </div>
-              {commissionSettingsLoading ? <p className="text-sm text-gray-500 py-4">Loading commission settings…</p> : (
+              {commissionSettingsLoading ? <p className="text-sm text-gray-500 py-4">Loading Platform Fee settings…</p> : (
                 <div className="space-y-4 mt-5">
                   {[
                     ['regular', 'Regular Pools'],
@@ -2911,7 +2911,7 @@ export default function AdminDashboard() {
                           <div className="mt-1 rounded-lg bg-gray-50 border border-gray-200 p-2 font-bold text-gray-900">{commissionPrograms[key].platform.toFixed(2)}%</div>
                         </div>
                       </div>
-                      <p className="text-xs text-gray-500 mt-2">{key === 'regular' ? 'Creator share + platform share always equals total commission. Admin-created pools allocate the full commission to the platform.' : 'VIP pools are admin-managed; the full commission is allocated to the platform.'}</p>
+                      <p className="text-xs text-gray-500 mt-2">{key === 'regular' ? 'The legacy creator-share field is retained for compatibility. Agent Referral Earnings are handled separately and paid from the platform share.' : 'VIP pools are platform-operated; the full Platform Fee is allocated to the platform.'}</p>
                     </div>
                   ))}
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
@@ -3129,7 +3129,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium mb-1">Start Date</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.start_date} onChange={(e) => setNewPool({...newPool, start_date: e.target.value})} /></div><div><label className="block text-sm font-medium mb-1">End Date *</label><input type="datetime-local" className="w-full border rounded-lg p-3" value={newPool.end_date} onChange={(e) => setNewPool({...newPool, end_date: e.target.value})} /></div></div>
               <div><label className="block text-sm font-medium mb-1">Pool Image</label><input type="file" accept="image/*" onChange={handlePoolImageUpload} disabled={uploading} className="w-full border rounded-lg p-2" />{uploading && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}{newPool.image_url && <div className="mt-2"><img src={newPool.image_url} alt="Preview" className="w-32 h-32 object-cover rounded-lg" /></div>}</div>
               <div className="flex items-center gap-3"><input type="checkbox" id="is_featured" checked={newPool.is_featured} onChange={(e) => setNewPool({...newPool, is_featured: e.target.checked})} className="w-5 h-5" /><label htmlFor="is_featured" className="text-sm font-medium">⭐ Feature this pool on homepage</label></div>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">The Super Admin sets the total commission for each program. Commission is added on top of the advertised winner prize, not deducted from it. Any eligible creator or referral share is calculated from the approved rate and recorded after verified contributions.</p></div>
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-sm"><p className="font-semibold text-yellow-800">Pool financial terms</p><p className="text-yellow-700 text-xs mt-1">The Super Admin sets the Platform Fee for each platform-operated program. It is added on top of the advertised winner prize, not deducted from it. Eligible Agent Referral Earnings are paid from the platform share and do not increase participant charges.</p></div>
               <div className="flex gap-3 pt-4"><button onClick={createAdminPool} disabled={loading || uploading} className="flex-1 bg-gradient-to-r from-red-600 to-rose-600 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition">{loading ? 'Creating...' : '✨ Create Featured Pool'}</button><button onClick={() => setShowPoolModal(false)} className="flex-1 border border-gray-300 py-3 rounded-lg hover:bg-gray-50">Cancel</button></div>
             </div>
           </div>
