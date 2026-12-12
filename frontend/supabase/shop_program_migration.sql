@@ -688,7 +688,8 @@ set search_path = pg_catalog, public
 as $function$
 declare
   v_shop public.shops%rowtype;
-  v_verified_total numeric;
+  v_verified_gross_total numeric;
+  v_verified_base_total numeric;
   v_locked_fee numeric;
   v_trigger_amount numeric;
 begin
@@ -698,23 +699,25 @@ begin
   select * into v_shop from public.shops where id = new.shop_id for update;
   if not found then raise exception 'Shop not found for verified ticket'; end if;
 
-  v_verified_total := coalesce(v_shop.total_collected, 0) + coalesce(new.contribution_amount, 0);
+  -- Gross collections include the shop-owner customer commission; fee eligibility does not.
+  v_verified_gross_total := coalesce(v_shop.total_collected, 0) + coalesce(new.contribution_amount, 0);
+  v_verified_base_total := coalesce(v_shop.fee_cycle_collected, 0)
+    + coalesce(new.base_amount, new.contribution_amount, 0);
   v_locked_fee := coalesce(v_shop.platform_fee_amount, v_shop.platform_fee_due, 0);
   v_trigger_amount := coalesce(v_shop.platform_fee_threshold, v_locked_fee);
 
   update public.shops
-  set total_collected = v_verified_total,
-      fee_cycle_collected = v_verified_total,
+  set total_collected = v_verified_gross_total,
+      fee_cycle_collected = v_verified_base_total,
       updated_at = now()
   where id = new.shop_id;
 
-  -- A fee is charged only once for the approved shop offer. Further verified
-  -- tickets still update collection totals but never create a second fee.
+  -- One approved 5% Platform Fee per shop offer. Customer commission is excluded from its trigger.
   if v_shop.platform_fee_status in ('paid', 'due', 'pending') then
     return new;
   end if;
 
-  if v_locked_fee > 0 and v_trigger_amount > 0 and v_verified_total >= v_trigger_amount then
+  if v_locked_fee > 0 and v_trigger_amount > 0 and v_verified_base_total >= v_trigger_amount then
     update public.shops
     set platform_fee_due = v_locked_fee,
         platform_fee_amount = v_locked_fee,
@@ -727,7 +730,7 @@ begin
       shop_id, fee_amount, fee_rate, fee_threshold, collection_amount, status
     )
     values (
-      new.shop_id, v_locked_fee, 5, v_trigger_amount, v_verified_total, 'due'
+      new.shop_id, v_locked_fee, 5, v_trigger_amount, v_verified_base_total, 'due'
     )
     on conflict do nothing;
   end if;
@@ -736,12 +739,11 @@ begin
 end;
 $function$;
 
--- Count each successfully verified contribution once toward the shop's 2% platform fee threshold.
--- Replace the earlier draw-migration trigger so a verified ticket is counted exactly once.
+drop trigger if exists shop_ticket_fee_trigger on public.shop_tickets;
 drop trigger if exists record_shop_collection_and_platform_fee_trigger on public.shop_tickets;
 drop trigger if exists shop_tickets_record_collection_fee on public.shop_tickets;
 drop trigger if exists shop_tickets_record_collection_fee_trigger on public.shop_tickets;
-create trigger shop_tickets_record_collection_fee_trigger
+create trigger record_shop_collection_and_platform_fee_trigger
 after insert or update of payment_status on public.shop_tickets
 for each row execute function public.record_shop_collection_and_platform_fee();
 
