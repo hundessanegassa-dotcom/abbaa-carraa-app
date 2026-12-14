@@ -62,6 +62,10 @@ export default async function handler(req, res) {
         return res.status(200).json({ call, signals: signals || [], ...iceServers() });
       }
 
+      const staleBefore = new Date(Date.now() - 45 * 1000).toISOString();
+      const { error: staleError } = await db.from('chat_call_sessions').update({ status: 'missed', ended_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('status', 'ringing').lt('created_at', staleBefore);
+      if (staleError) throw staleError;
       const { data: calls, error } = await db.from('chat_call_sessions').select('*')
         .or('caller_user_id.eq.' + user.id + ',callee_user_id.eq.' + user.id)
         .in('status', ACTIVE_CALL_STATUSES).order('created_at', { ascending: false }).limit(10);
@@ -99,6 +103,7 @@ export default async function handler(req, res) {
       const { data: call, error } = await db.from('chat_call_sessions').insert({
         id: randomUUID(), pool_id: poolId, caller_user_id: user.id, callee_user_id: calleeUserId, status: 'ringing'
       }).select('*').single();
+      if (error?.code === '23505') return res.status(409).json({ error: 'There is already an active call between these participants.' });
       if (error) throw error;
       return res.status(201).json({ call, ...iceServers() });
     }
