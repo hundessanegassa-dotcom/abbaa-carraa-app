@@ -84,19 +84,16 @@ export default function Navbar() {
         
         // Check if user is a creator
         try {
-          const { data: creatorCheck, error: creatorError } = await supabase
-            .from('pool_creators')
-            .select('id, verification_status')
-            .eq('user_id', user.id)
-            .maybeSingle();
-          
-          if (!creatorError && creatorCheck) {
-            setIsCreator(!!creatorCheck);
-          } else {
-            setIsCreator(false);
-          }
+          const [creatorResult, shopResult] = await Promise.all([
+            supabase.from('pool_creators').select('id, verification_status').eq('user_id', user.id).maybeSingle(),
+            supabase.from('shops').select('id,status').eq('owner_id', user.id).eq('status', 'active').limit(1)
+          ]);
+          setIsCreator(
+            (!creatorResult.error && !!creatorResult.data) ||
+            (!shopResult.error && Array.isArray(shopResult.data) && shopResult.data.length > 0)
+          );
         } catch (creatorErr) {
-          console.log('Creator table may not exist yet:', creatorErr.message);
+          console.log('Creator or shop eligibility could not be loaded:', creatorErr.message);
           setIsCreator(false);
         }
         
@@ -325,7 +322,7 @@ export default function Navbar() {
               
               <Link href="/winners" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-green-600 hover:bg-green-50 rounded-lg transition"> 🏆 Winners </Link>
               <Link href="/community" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition"> 💬 Community </Link>
-              {user && (isCreator || ['agent','vendor','organization'].includes(getNormalizedUserType())) && <Link href="/creator/telegram-bot" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition"> 🤖 Creator Bot </Link>}
+              {user && (isCreator || ['shop','agent','vendor','organization'].includes(getNormalizedUserType())) && <Link href="/creator/telegram-bot" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition"> 🤖 Creator Bot </Link>}
               <Link href="/tickets" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-green-600 hover:bg-green-50 rounded-lg transition flex items-center gap-1 font-semibold"> 🎫 Tickets </Link>
               <Link href="/how-it-works" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-green-600 hover:bg-green-50 rounded-lg transition"> 🎯 How It Works </Link>
               
@@ -506,7 +503,7 @@ export default function Navbar() {
               
               <Link href="/winners" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🏆 Winners </Link>
               <Link href="/community" className="block py-2 px-3 text-sm text-gray-700 hover:bg-teal-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 💬 Community Forum </Link>
-              {user && (isCreator || ['agent','vendor','organization'].includes(getNormalizedUserType())) && <Link href="/creator/telegram-bot" className="block py-2 px-3 text-sm text-gray-700 hover:bg-teal-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🤖 Creator Telegram Bot </Link>}
+              {user && (isCreator || ['shop','agent','vendor','organization'].includes(getNormalizedUserType())) && <Link href="/creator/telegram-bot" className="block py-2 px-3 text-sm text-gray-700 hover:bg-teal-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🤖 Creator Telegram Bot </Link>}
               <Link href="/tickets" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg font-semibold" onClick={() => setMobileMenuOpen(false)}> 🎫 Tickets </Link>
               <Link href="/how-it-works" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🎯 How It Works </Link>
               
