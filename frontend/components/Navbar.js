@@ -415,6 +415,12 @@ export default function Navbar() {
                         </Link>
                       )}
                       
+                      {user && (isCreator || ['shop','agent','vendor','organization'].includes(getNormalizedUserType())) && (
+                        <Link href="/creator/telegram-bot" className="flex items-center gap-2 px-3 py-2 text-sm text-teal-700 hover:bg-teal-50 rounded-lg transition">
+                          <span>🤖</span> Creator Telegram Bot
+                        </Link>
+                      )}
+
                       {/* VIP Dashboard Links */}
                       <Link href="/merkato-seat" className="flex items-center gap-2 px-3 py-2 text-sm text-yellow-700 hover:bg-yellow-50 rounded-lg transition">
                         <span>🏪</span> Merkato VIP
