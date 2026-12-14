@@ -60,6 +60,15 @@ export default function CitySeat() {
     }
   };
 
+  const getCurrentPeriodStart = (poolType) => {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Addis_Ababa', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const date = new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)));
+    if (poolType === 'weekly') date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+    if (poolType === 'monthly') date.setUTCDate(1);
+    return date.toISOString().slice(0, 10);
+  };
+
   const getCityDisplayName = () => {
     if (!city) return 'City';
     return decodeURIComponent(city).replace(/-/g, ' ');
@@ -80,7 +89,7 @@ export default function CitySeat() {
     }
     setPoolInfo(vipPools[selectedType]);
     if (type !== selectedType && city) {
-      router.replace(`/cities/seat?city=${city}&type=${selectedType}`, undefined, { shallow: true });
+      router.replace(`/cities/seat?city=${encodeURIComponent(String(city))}&type=${selectedType}&periodStart=${encodeURIComponent(String(router.query.periodStart || getCurrentPeriodStart(selectedType)))}`, undefined, { shallow: true });
     }
   }, [selectedType, city]);
 
@@ -97,7 +106,7 @@ export default function CitySeat() {
             'Content-Type': 'application/json',
             Authorization: 'Bearer ' + session.access_token
           },
-          body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType })
+          body: JSON.stringify({ cityId: String(city).toLowerCase(), poolType: selectedType, periodStart: router.query.periodStart || undefined })
         });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || 'City seat inventory is unavailable');
@@ -125,12 +134,8 @@ export default function CitySeat() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        const currentUrl = `/cities/seat?city=${city}&type=${selectedType}`;
-        localStorage.setItem('abbaa_redirect_after_login', currentUrl);
-        sessionStorage.setItem('redirectAfterLogin', currentUrl);
-        localStorage.setItem('pendingRole', 'individual');
-        sessionStorage.setItem('pendingRole', 'individual');
-        router.push('/login');
+        setUser(null);
+        setLoading(false);
         return;
       }
       setUser(user);
@@ -320,8 +325,21 @@ export default function CitySeat() {
             <PoolQRCode
               poolId={poolInfo.seatPoolId}
               poolName={getCityDisplayName() + ' VIP ' + vipPools[selectedType].name}
-              url={'/cities/seat?city=' + encodeURIComponent(String(city).toLowerCase()) + '&type=' + encodeURIComponent(selectedType)}
+              url={'/cities/seat?city=' + encodeURIComponent(String(city).toLowerCase()) + '&type=' + encodeURIComponent(selectedType) + '&periodStart=' + encodeURIComponent(poolInfo.periodStart || getCurrentPeriodStart(selectedType))}
             />
+          )}
+
+          {selectedType && !user && (
+            <div className="rounded-xl border bg-white p-5 mb-6 text-center">
+              <p className="font-semibold">This City VIP pool is ready to view.</p>
+              <p className="text-sm text-slate-600 mt-1">Sign in when you are ready to reserve seats.</p>
+              <button type="button" onClick={() => {
+                const currentUrl = '/cities/seat?city=' + encodeURIComponent(String(city)) + '&type=' + encodeURIComponent(selectedType) + '&periodStart=' + encodeURIComponent(router.query.periodStart || getCurrentPeriodStart(selectedType));
+                localStorage.setItem('abbaa_redirect_after_login', currentUrl);
+                sessionStorage.setItem('redirectAfterLogin', currentUrl);
+                router.push('/login');
+              }} className="mt-3 rounded-lg bg-teal-700 px-5 py-2.5 text-white font-semibold">Sign in to reserve seats</button>
+            </div>
           )}
 
           {/* Unified Seat Selector */}
