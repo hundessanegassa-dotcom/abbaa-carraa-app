@@ -6,6 +6,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import SeatSelector from '../components/SeatSelector';
+import PoolQRCode from '../components/PoolQRCode';
 
 export default function MerkatoSeat() {
   const router = useRouter();
@@ -404,6 +405,12 @@ export default function MerkatoSeat() {
               </div>
             </div>
           </div>
+
+          <PoolQRCode
+            poolId={poolInfo?.seatPoolId}
+            poolName={poolInfo.name + ' · Merkato VIP'}
+            url={'/merkato-seat?type=' + encodeURIComponent(selectedType)}
+          />
 
           {/* Unified Seat Selector */}
           {showSeatSelector && (
