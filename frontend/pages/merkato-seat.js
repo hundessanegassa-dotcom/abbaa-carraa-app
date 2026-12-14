@@ -332,6 +332,8 @@ export default function MerkatoSeat() {
               <PoolQRCode
                 poolId={tierConfigs[selectedType].id}
                 poolName={(tierConfigs[selectedType].name || vipPools[selectedType].name) + ' · Merkato VIP'}
+                description={'Explore this Merkato VIP pool and check its current participation details.'}
+                listedAt={tierConfigs[selectedType].created_at}
                 url={'/merkato-seat?type=' + encodeURIComponent(selectedType) + '&poolId=' + encodeURIComponent(tierConfigs[selectedType].id)}
               />
             )}
