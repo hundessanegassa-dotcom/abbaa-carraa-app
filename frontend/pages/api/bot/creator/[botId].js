@@ -13,10 +13,17 @@ export default async function handler(req,res){
   if(/^\/start(?:\s|$)/i.test(text)||/^\/help(?:\s|$)/i.test(text)){
    await sendMessage(token,chatId,'Welcome! This is the Telegram bot for @'+row.bot_username+'. Browse this creator’s approved offers on Abbaa Carraa Ethiopia. Participation, payment verification and tickets remain controlled by the platform.',{inline_keyboard:[[{text:'Browse pools',web_app:{url:app+'/listings'}}]]});
   }else if(/^\/pools(?:\s|$)/i.test(text)){
-   const {data:pools}=await db.from('pools').select('id,prize_name,status').eq('created_by',row.creator_user_id).eq('status','active').limit(8);
-   const buttons=(pools||[]).map(p=>[{text:String(p.prize_name||'View pool').slice(0,60),url:app+'/pools/'+p.id}]);
+   const [{data:pools,error:poolError},{data:shops,error:shopError}]=await Promise.all([
+    db.from('pools').select('id,prize_name,program_type,offers_paused').eq('created_by',row.creator_user_id).eq('status','active').eq('lifecycle_status','active').limit(8),
+    db.from('shops').select('id,shop_username,shop_name,prize_name,offers_paused').eq('owner_id',row.creator_user_id).eq('status','active').limit(8)
+   ]);
+   if(poolError)throw poolError;if(shopError)throw shopError;
+   const buttons=[
+    ...(pools||[]).map(p=>[{text:(String(p.prize_name||'View pool').slice(0,48)+(p.offers_paused?' · Reservations paused':'')),url:app+'/pools/'+p.id}]),
+    ...(shops||[]).map(s=>[{text:(String(s.prize_name||s.shop_name||'Shop offer').slice(0,48)+(s.offers_paused?' · Reservations paused':'')),url:app+'/shops/'+encodeURIComponent(s.shop_username)}])
+   ].slice(0,8);
    if(!buttons.length)buttons.push([{text:'Browse pools',web_app:{url:app+'/listings'}}]);
-   await sendMessage(token,chatId,'Approved pools connected to this creator:',{inline_keyboard:buttons});
+   await sendMessage(token,chatId,'Approved pools and active shop offers connected to this creator:',{inline_keyboard:buttons});
   }else{
    await sendMessage(token,chatId,'Use /pools to view this creator’s active pools or /help for assistance.');
   }
