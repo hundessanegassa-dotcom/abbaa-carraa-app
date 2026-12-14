@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import ShopManualPayment from '../../components/ShopManualPayment';
+import PoolQRCode from '../../components/PoolQRCode';
 import Head from 'next/head';
 import { getShopByUsername } from '../../lib/shop';
 import toast from 'react-hot-toast';
@@ -101,6 +102,11 @@ export default function ShopPage() {
 
               </div>
 
+              <PoolQRCode
+                poolId={shop.id}
+                poolName={shop.shop_name + ' · ' + (shop.prize_name || 'Independent Shop offer')}
+                url={'/shops/' + encodeURIComponent(shop.shop_username)}
+              />
               <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div className="bg-gray-50 rounded-xl p-3 text-center">
                   <p className="text-2xl font-bold text-green-600">{shop.total_participants}</p>
