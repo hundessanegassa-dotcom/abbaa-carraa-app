@@ -272,6 +272,13 @@ export default function MerkatoSeat() {
               <h1 className="text-3xl font-extrabold text-slate-900">Choose Your Merkato VIP Tier</h1>
               <p className="mt-2 text-slate-600">Select Daily, Weekly, or Monthly before proceeding to seat selection.</p>
             </div>
+            {router.query.type && tierConfigs[String(router.query.type)] && (
+              <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-center">
+                <p className="font-semibold">You scanned a QR for {tierConfigs[String(router.query.type)].name}.</p>
+                <p className="text-sm text-slate-600 mt-1">Review this tier, then choose it to continue. Seat reservation still requires sign-in.</p>
+                <button type="button" onClick={() => setSelectedType(String(router.query.type))} className="mt-3 rounded-lg bg-amber-600 px-5 py-2.5 text-white font-semibold">View this Merkato VIP pool</button>
+              </div>
+            )}
             <div className="grid gap-5 md:grid-cols-3">
               {Object.entries(vipPools).map(([key, pool]) => {
                 const config = tierConfigs[key];
