@@ -8,10 +8,10 @@ export default async function handler(req,res){
  const id=String(req.query.botId||'');if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(404).end();
  try{
   const db=getSupabaseAdmin();const {data:row,error}=await db.from('creator_telegram_bots').select('*').eq('id',id).eq('status','active').maybeSingle();if(error)throw error;if(!row)return res.status(404).end();
-  if(!(await hasCommunityPartnerAccess(db,row.creator_user_id))){await db.from('creator_telegram_bots').update({status:'disabled',updated_at:new Date().toISOString()}).eq('id',id);return res.status(200).json({ok:true});}
   const expected=Buffer.from(row.webhook_secret||'');const supplied=Buffer.from(String(req.headers['x-telegram-bot-api-secret-token']||''));if(expected.length!==supplied.length||!expected.length||!timingSafeEqual(expected,supplied))return res.status(401).end();
+  if(!(await hasCommunityPartnerAccess(db,row.creator_user_id))){await db.from('creator_telegram_bots').update({status:'disabled',updated_at:new Date().toISOString()}).eq('id',id);return res.status(200).json({ok:true});}
   const update=req.body||{};const message=update.message;const text=String(message?.text||'').trim();const chatId=message?.chat?.id;if(!chatId)return res.status(200).json({ok:true});
-  const token=decrypt(row);const deploymentHost=String(process.env.VERCEL_URL||'').trim();const requestHost=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();const app=(deploymentHost?'https://'+deploymentHost:(requestHost?'https://'+requestHost:(process.env.NEXT_PUBLIC_APP_URL||'https://abbaa-carraa-ethiopia.vercel.app'))).replace(/\/$/,'');
+  const token=decrypt(row);const deploymentHost=String(process.env.VERCEL_URL||'').trim();const requestHost=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();const configuredBase=process.env.VERCEL_ENV==='production'?(process.env.NEXT_PUBLIC_APP_URL||'https://abbaa-carraa-ethiopia.vercel.app'):(deploymentHost?'https://'+deploymentHost:(process.env.NEXT_PUBLIC_APP_URL||'https://abbaa-carraa-ethiopia.vercel.app'));const app=new URL(configuredBase).origin;
   if(/^\/start(?:\s|$)/i.test(text)||/^\/help(?:\s|$)/i.test(text)){
    await sendMessage(token,chatId,'Welcome! This is the Telegram bot for @'+row.bot_username+'. Browse this creator’s approved offers on Abbaa Carraa Ethiopia. Participation, payment verification and tickets remain controlled by the platform.',{inline_keyboard:[[{text:'Browse pools',web_app:{url:app+'/listings'}}]]});
   }else if(/^\/pools(?:\s|$)/i.test(text)){
