@@ -160,6 +160,9 @@ function MyApp({ Component, pageProps }) {
 
   const title = getPageTitle();
   const isAuthPage = router.pathname === '/register' || router.pathname === '/login' || router.pathname === '/auth/callback';
+  // The Individual Dashboard already renders its own complete navigation shell.
+  // Avoid stacking the global sticky navbar/marquee over its interactive controls.
+  const usesOwnDashboardShell = router.pathname === '/dashboard';
   const pagesWithOwnBackButton = [
     '/about', '/winners', '/faq', '/privacy', '/platform-fees', '/terms', '/contact',
     '/create-pool', '/notifications', '/dashboard', '/agent/dashboard',
@@ -199,8 +202,8 @@ function MyApp({ Component, pageProps }) {
             )}
             
             <div className="min-h-screen flex flex-col bg-gray-50">
-              {!isAuthPage && router.pathname !== '/' && <MovingMarquee />}
-              {!isAuthPage && router.pathname !== '/' && (
+              {!isAuthPage && router.pathname !== '/' && !usesOwnDashboardShell && <MovingMarquee />}
+              {!isAuthPage && router.pathname !== '/' && !usesOwnDashboardShell && (
                 <>
                   {isMobile ? <MobileHeader title={title} showBackButton={!pageHasOwnBackButton && router.pathname !== '/'} /> : <Navbar />}
                 </>

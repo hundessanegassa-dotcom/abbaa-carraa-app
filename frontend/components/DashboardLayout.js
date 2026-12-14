@@ -1,5 +1,5 @@
 // components/DashboardLayout.js - Updated with 3D Support, Language Toggle & All Features
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/router';
@@ -17,7 +17,6 @@ export default function DashboardLayout({
   bgGradient = 'from-green-600 to-teal-500', 
   user, 
   profile,
-  show3D = false,
   hideNavbar = false,
   hideFooter = false,
   hideMobileNav = false
@@ -26,11 +25,7 @@ export default function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isAgent, setIsAgent] = useState(false);
   const [agentData, setAgentData] = useState(null);
-  const [is3D, setIs3D] = useState(show3D);
-  const [rotation, setRotation] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
   const [showReferral, setShowReferral] = useState(false);
-  const animationRef = useRef(null);
 
   // Deliberately avoid a continuous requestAnimationFrame state loop.
   // Static transforms keep dashboards responsive, especially on mobile devices.
@@ -71,18 +66,6 @@ export default function DashboardLayout({
     }
   };
 
-  const toggle3D = () => {
-    setIs3D(!is3D);
-  };
-
-  const get3DTransform = () => {
-    if (!is3D) return 'none';
-    if (isHovered) {
-      return `perspective(800px) rotateY(${rotation}deg) scale(1.01)`;
-    }
-    return `perspective(800px) rotateY(${rotation}deg)`;
-  };
-
   // Safe access with fallbacks
   const userName = profile?.full_name || user?.email?.split('@')[0] || 'User';
   const userInitial = userName?.[0]?.toUpperCase() || 'U';
@@ -105,19 +88,6 @@ export default function DashboardLayout({
 
               {/* Right side: City Selector + Controls + User Menu */}
               <div className="flex items-center gap-2">
-                {/* 3D Toggle */}
-                <button
-                  onClick={toggle3D}
-                  className={`hidden sm:block px-2 py-1 rounded-lg text-xs font-medium transition ${
-                    is3D 
-                      ? 'bg-blue-600/30 text-blue-300 hover:bg-blue-600/40' 
-                      : 'bg-gray-700/30 text-gray-400 hover:bg-gray-700/40'
-                  }`}
-                  title={is3D ? '3D ON' : '3D OFF'}
-                >
-                  {is3D ? '🔄 3D' : '📐 2D'}
-                </button>
-
                 {/* Notification Center */}
                 {user && (
                   <NotificationCenter 
@@ -202,15 +172,7 @@ export default function DashboardLayout({
       <MobileMenuSheet isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
       {/* Main Content with 3D Effect */}
-      <div 
-        className="container mx-auto px-4 py-6 sm:py-8 transition-all duration-500"
-        style={{
-          transform: get3DTransform(),
-          transformStyle: 'preserve-3d',
-        }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
+      <div className="relative z-10 container mx-auto px-4 py-6 sm:py-8 pointer-events-auto">
         {children}
       </div>
 

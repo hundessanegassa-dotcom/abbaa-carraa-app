@@ -26,10 +26,23 @@ async function isVerifiedPoolMember(db, poolId, userId) {
     db.from('city_vip_participants').select('id').eq('pool_id', poolId).eq('user_id', userId)
       .eq('payment_status', 'verified').eq('status', 'active').limit(1),
     db.from('contributions').select('id').eq('pool_id', poolId).eq('user_id', userId)
-      .eq('status', 'completed').limit(1)
+      .eq('status', 'completed').limit(1),
+    db.from('shop_participants').select('id').eq('shop_id', poolId).eq('user_id', userId)
+      .eq('status', 'active').limit(1),
+    db.from('city_vip_chat_rooms').select('city_id,pool_type,period_start').eq('chat_pool_id', poolId).maybeSingle()
   ]);
-  if (checks.some(result => result.error)) throw new Error('Could not verify pool chat membership.');
-  return checks.some(result => result.data?.length);
+  if (checks.some((result, index) => index !== 5 && result.error)) throw new Error('Could not verify pool chat membership.');
+  const cityRoom = checks[5]?.data;
+  let cityMember = false;
+  if (cityRoom) {
+    const { data, error } = await db.from('city_vip_participants').select('id')
+      .eq('city_id', cityRoom.city_id).eq('pool_type', cityRoom.pool_type)
+      .eq('period_start', cityRoom.period_start).eq('user_id', userId)
+      .eq('payment_status', 'verified').or('status.eq.active,status.is.null').limit(1);
+    if (error) throw new Error('Could not verify City VIP membership.');
+    cityMember = !!data?.length;
+  }
+  return checks.slice(0, 5).some(result => result.data?.length) || cityMember;
 }
 
 async function getCallForParticipant(db, callId, userId) {
@@ -83,13 +96,18 @@ export default async function handler(req, res) {
       if (!UUID.test(poolId) || !UUID.test(calleeUserId) || calleeUserId === user.id) {
         return res.status(400).json({ error: 'Choose a valid pool member to call.' });
       }
-      const [{ data: pool, error: poolError }, { data: room, error: roomError }] = await Promise.all([
+      const [{ data: pool, error: poolError }, { data: shop, error: shopError }, { data: cityRoom, error: cityRoomError }, { data: room, error: roomError }] = await Promise.all([
         db.from('pools').select('id,status,lifecycle_status,offers_paused,non_fee_hold').eq('id', poolId).maybeSingle(),
+        db.from('shops').select('id,status,offers_paused').eq('id', poolId).maybeSingle(),
+        db.from('city_vip_chat_rooms').select('chat_pool_id').eq('chat_pool_id', poolId).maybeSingle(),
         db.from('chat_rooms').select('id').eq('pool_id', poolId).eq('is_active', true).maybeSingle()
       ]);
-      if (poolError || roomError) throw poolError || roomError;
-      if (!pool || pool.status !== 'active' || pool.lifecycle_status !== 'active' || pool.offers_paused || pool.non_fee_hold || !room) {
-        return res.status(409).json({ error: 'Calls are unavailable for this pool right now.' });
+      if (poolError || shopError || cityRoomError || roomError) throw poolError || shopError || cityRoomError || roomError;
+      const poolCanCall = !!pool && pool.status === 'active' && pool.lifecycle_status === 'active' && !pool.offers_paused && !pool.non_fee_hold;
+      const shopCanCall = !!shop && shop.status === 'active' && !shop.offers_paused;
+      const cityCanCall = !!cityRoom;
+      if ((!poolCanCall && !shopCanCall && !cityCanCall) || !room) {
+        return res.status(409).json({ error: 'Calls are unavailable for this pool or shop right now.' });
       }
       const [callerAllowed, calleeAllowed] = await Promise.all([
         isVerifiedPoolMember(db, poolId, user.id),

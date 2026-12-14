@@ -117,6 +117,7 @@ export default function CitySeat() {
             totalSeats: Number(result.total_seats) || current.totalSeats,
             periodStart: result.period_start,
             seatPoolId: result.seat_pool_id,
+            chatPoolId: result.chat_pool_id,
             entryFee: Number(result.entry_fee) || current.entryFee,
             prize: Number(result.prize) || current.prize
           } : current);
@@ -467,7 +468,7 @@ export default function CitySeat() {
           )}
         </div>
       </div>
-      {selectedType && poolInfo?.seatPoolId && <LiveChat poolId={poolInfo.seatPoolId} poolName={getCityDisplayName() + ' VIP · ' + (vipPools[selectedType]?.name || 'Pool')} />}
+      {selectedType && poolInfo?.chatPoolId && <LiveChat poolId={poolInfo.chatPoolId} poolName={getCityDisplayName() + ' VIP · ' + (vipPools[selectedType]?.name || 'Pool')} />}
     </>
   );
 }

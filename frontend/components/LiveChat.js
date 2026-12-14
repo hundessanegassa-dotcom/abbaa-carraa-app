@@ -97,8 +97,8 @@ export default function LiveChat({ poolId, poolName }) {
 
       <button type="button" aria-label={isOpen ? 'Close live chat' : 'Open live chat'} aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-4 right-4 z-50 bg-green-700 text-white p-3 rounded-full shadow-lg hover:bg-green-800 transition">
-        {isOpen ? '✕' : '💬'}
+        className="fixed bottom-24 md:bottom-5 right-4 z-[1000] inline-flex items-center gap-2 rounded-full bg-emerald-700 px-4 py-3 font-semibold text-white shadow-xl ring-2 ring-white hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-200 transition">
+        <span aria-hidden="true">{isOpen ? '✕' : '💬'}</span><span className="text-sm">{isOpen ? 'Close chat' : 'Live Chat'}</span>
         {participants > 0 && !isOpen && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{participants}</span>}
       </button>
 
@@ -150,7 +150,7 @@ export default function LiveChat({ poolId, poolName }) {
             <input type="text" value={newMessage} onChange={event => setNewMessage(event.target.value)}
               placeholder="Type a message..." className="min-w-0 flex-1 p-2 border rounded-lg text-sm" />
             <button type="submit" className="bg-green-700 text-white px-3 py-1 rounded-lg text-sm font-semibold">Send</button>
-          </form> : <div className="border-t bg-slate-50 p-3 text-center"><p className="text-sm text-slate-600">Sign in to send messages and join pool calls.</p><button type="button" onClick={() => { localStorage.setItem('abbaa_redirect_after_login', window.location.pathname + window.location.search); window.location.href = '/login'; }} className="mt-2 inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">Sign in to chat</button></div>}
+          </form> : <div className="border-t bg-slate-50 p-3 text-center"><p className="text-sm text-slate-600">Sign in to send messages and join pool calls.</p><button type="button" onClick={() => { const next = window.location.pathname + window.location.search; localStorage.setItem('abbaa_redirect_after_login', next); sessionStorage.setItem('redirectAfterLogin', next); window.location.assign('/login?next=' + encodeURIComponent(next)); }} className="mt-2 inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">Sign in to chat</button></div>}
         </div>
       )}
     </>
