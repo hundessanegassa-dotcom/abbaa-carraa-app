@@ -20,7 +20,7 @@ function iceServers() {
 async function isVerifiedPoolMember(db, poolId, userId) {
   const checks = await Promise.all([
     db.from('regular_pool_participants').select('id').eq('pool_id', poolId).eq('user_id', userId)
-      .eq('payment_status', 'verified').eq('status', 'active').limit(1),
+      .eq('payment_status', 'verified').or('status.eq.active,status.is.null').limit(1),
     db.from('merkato_vip_participants').select('id').eq('pool_id', poolId).eq('user_id', userId)
       .eq('payment_status', 'verified').eq('status', 'active').limit(1),
     db.from('contributions').select('id').eq('pool_id', poolId).eq('user_id', userId)
