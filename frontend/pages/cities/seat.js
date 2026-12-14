@@ -6,6 +6,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import SeatSelector from '../../components/SeatSelector';
+import PoolQRCode from '../../components/PoolQRCode';
 import BackButton from '../../components/BackButton';
 
 export default function CitySeat() {
@@ -313,6 +314,14 @@ export default function CitySeat() {
                 <div className="font-bold text-xl">{poolInfo.totalSeats.toLocaleString()}</div>
               </div>
             </div>
+          )}
+
+          {selectedType && poolInfo?.seatPoolId && (
+            <PoolQRCode
+              poolId={poolInfo.seatPoolId}
+              poolName={getCityDisplayName() + ' VIP ' + vipPools[selectedType].name}
+              url={'/cities/seat?city=' + encodeURIComponent(String(city).toLowerCase()) + '&type=' + encodeURIComponent(selectedType)}
+            />
           )}
 
           {/* Unified Seat Selector */}
