@@ -69,7 +69,8 @@ export default function MerkatoSeat() {
     // Do not show stale hard-coded prices while the active admin-configured tier loads.
     setPoolInfo(null);
     if (type !== selectedType) {
-      router.replace(`/merkato-seat?type=${selectedType}`, undefined, { shallow: true });
+      const poolId = String(router.query.poolId || '');
+      router.replace('/merkato-seat?type=' + encodeURIComponent(selectedType) + (poolId ? '&poolId=' + encodeURIComponent(poolId) : ''), undefined, { shallow: true });
     }
   }, [selectedType]);
 
@@ -115,18 +116,14 @@ export default function MerkatoSeat() {
     };
     ensureInventory();
     return () => { cancelled = true; };
-  }, [user?.id, selectedType]);
+  }, [user?.id, selectedType, router.query.poolId]);
 
     const checkUser = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        const currentUrl = `/merkato-seat?type=${selectedType}`;
-        localStorage.setItem('abbaa_redirect_after_login', currentUrl);
-        sessionStorage.setItem('redirectAfterLogin', currentUrl);
-        localStorage.setItem('pendingRole', 'individual');
-        sessionStorage.setItem('pendingRole', 'individual');
-        router.push('/login');
+        setUser(null);
+        setLoading(false);
         return;
       }
       setUser(user);
@@ -318,6 +315,19 @@ export default function MerkatoSeat() {
                 );
               })}
             </div>
+            {selectedType && tierConfigs[selectedType] && (
+              <div className="mt-5 rounded-xl border bg-white p-5 text-center">
+                <p className="font-semibold">{tierConfigs[selectedType].name} · ETB {Number(tierConfigs[selectedType].contribution_amount || 0).toLocaleString()} entry</p>
+                <p className="text-sm text-slate-600 mt-1">{Number(tierConfigs[selectedType].total_seats || 0).toLocaleString()} seats · {Number(tierConfigs[selectedType].winner_count || 1)} winner(s) · Prize ETB {Number(tierConfigs[selectedType].prize_amount || 0).toLocaleString()}</p>
+                {!user && <button type="button" onClick={() => {
+                  const poolId = tierConfigs[selectedType]?.id;
+                  const currentUrl = '/merkato-seat?type=' + encodeURIComponent(selectedType) + (poolId ? '&poolId=' + encodeURIComponent(poolId) : '');
+                  localStorage.setItem('abbaa_redirect_after_login', currentUrl);
+                  sessionStorage.setItem('redirectAfterLogin', currentUrl);
+                  router.push('/login');
+                }} className="mt-3 rounded-lg bg-amber-600 px-5 py-2.5 text-white font-semibold">Sign in to reserve seats</button>}
+              </div>
+            )}
             {selectedType && tierConfigs[selectedType]?.id && (
               <PoolQRCode
                 poolId={tierConfigs[selectedType].id}
