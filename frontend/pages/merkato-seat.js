@@ -87,7 +87,7 @@ export default function MerkatoSeat() {
             'Content-Type': 'application/json',
             Authorization: 'Bearer ' + session.access_token
           },
-          body: JSON.stringify({ poolType: selectedType })
+          body: JSON.stringify({ poolType: selectedType, poolId: router.query.poolId || undefined })
         });
         const result = await response.json();
         if (!response.ok || !result.success || !result.pool) {
@@ -407,9 +407,9 @@ export default function MerkatoSeat() {
           </div>
 
           <PoolQRCode
-            poolId={poolInfo?.seatPoolId}
+            poolId={poolInfo?.poolId}
             poolName={poolInfo.name + ' · Merkato VIP'}
-            url={'/merkato-seat?type=' + encodeURIComponent(selectedType)}
+            url={'/merkato-seat?type=' + encodeURIComponent(selectedType) + '&poolId=' + encodeURIComponent(poolInfo?.poolId || '')}
           />
 
           {/* Unified Seat Selector */}
