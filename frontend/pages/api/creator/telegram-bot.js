@@ -26,7 +26,8 @@ export default async function handler(req,res){
     const {data:row,error}=await db.from('creator_telegram_bots').select('*').eq('id',existing.id).single();if(error)throw error;
     const token=decryptToken(row);
     const response=await fetch('https://api.telegram.org/bot'+token+'/deleteWebhook',{method:'POST'});
-    if(!response.ok)throw new Error('Telegram could not disconnect this webhook.');
+    const result=await response.json();
+    if(!response.ok||!result.ok)throw new Error('Telegram could not disconnect this webhook.');
     const {error:updateError}=await db.from('creator_telegram_bots').update({status:'disabled',updated_at:new Date().toISOString()}).eq('id',existing.id);
     if(updateError)throw updateError;
    }
@@ -40,7 +41,9 @@ export default async function handler(req,res){
   const me=await meResponse.json();if(!meResponse.ok||!me.ok||!me.result?.is_bot||!me.result?.username) return res.status(400).json({error:'Telegram could not verify this bot token.'});
   const deploymentHost=String(process.env.VERCEL_URL||'').trim();
   const forwardedHost=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
-  const appUrl=deploymentHost?'https://'+deploymentHost:(process.env.NEXT_PUBLIC_APP_URL||((forwardedHost?'https://'+forwardedHost:'')));
+  const appUrl=process.env.VERCEL_ENV==='production'
+    ? (process.env.NEXT_PUBLIC_APP_URL||'https://abbaa-carraa-ethiopia.vercel.app')
+    : (deploymentHost?'https://'+deploymentHost:(process.env.NEXT_PUBLIC_APP_URL||(forwardedHost?'https://'+forwardedHost:'')));
   let origin;try{const parsed=new URL(appUrl);if(parsed.protocol!=='https:'&&process.env.NODE_ENV==='production')throw new Error();origin=parsed.origin;}catch{return res.status(503).json({error:'Configure the application HTTPS URL first.'});}
   const id=existing?.id||randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
   const secret=randomBytes(32).toString('hex');
