@@ -1,4 +1,5 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
+import { hasCommunityPartnerAccess } from '../../../lib/server/communityAccess';
 
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
@@ -12,16 +13,8 @@ export default async function handler(req,res) {
       if(error) throw error;
       if(!topic || !['published','locked'].includes(topic.status)) return res.status(404).json({error:'Discussion not found.'});
       const {data:category}=await db.from('forum_categories').select('id,slug,name,access_level').eq('id',topic.category_id).maybeSingle();
-      if(category?.access_level==='partner') {
-        if(!user) return res.status(401).json({error:'Sign in required.'});
-        const [a,v,o,c]=await Promise.all([
-          db.from('agents').select('id').eq('user_id',user.id).eq('is_approved',true).eq('status','active').limit(1),
-          db.from('vendors').select('id').eq('user_id',user.id).eq('is_approved',true).eq('verified',true).eq('status','active').limit(1),
-          db.from('organizations').select('id').eq('user_id',user.id).eq('is_approved',true).eq('verified',true).eq('status','active').limit(1),
-          db.from('pool_creators').select('id').eq('user_id',user.id).eq('verification_status','verified').limit(1),
-          db.from('shops').select('id').eq('owner_id',user.id).eq('status','active').limit(1)
-        ]);
-        if(![a,v,o,c].some(x=>!x.error&&x.data?.length)) return res.status(403).json({error:'Approved partner access required.'});
+      if(category?.access_level==='partner' && !(await hasCommunityPartnerAccess(db,user?.id))) {
+        return res.status(user ? 403 : 401).json({error:'Approved partner access required.'});
       }
       const {data:posts,error:postsError}=await db.from('forum_posts').select('id,author_user_id,body,created_at').eq('topic_id',topicId).eq('status','published').order('created_at');
       if(postsError) throw postsError;
@@ -36,14 +29,8 @@ export default async function handler(req,res) {
       if(!topic||topic.status!=='published') return res.status(409).json({error:'This discussion is not accepting replies.'});
       const {data:category,error:categoryError}=await db.from('forum_categories').select('access_level').eq('id',topic.category_id).maybeSingle();
       if(categoryError) throw categoryError;
-      if(category?.access_level==='partner'){
-        const checks=await Promise.all([
-          db.from('agents').select('id').eq('user_id',user.id).eq('is_approved',true).eq('status','active').limit(1),
-          db.from('vendors').select('id').eq('user_id',user.id).eq('verified',true).limit(1),
-          db.from('organizations').select('id').eq('user_id',user.id).eq('verified',true).limit(1),
-          db.from('pool_creators').select('id').eq('user_id',user.id).limit(1)
-        ]);
-        if(!checks.some(x=>!x.error&&x.data?.length)) return res.status(403).json({error:'Approved partner access required.'});
+      if(category?.access_level==='partner' && !(await hasCommunityPartnerAccess(db,user.id))) {
+        return res.status(403).json({error:'Approved partner access required.'});
       }
       const {error:insertError}=await db.from('forum_posts').insert({topic_id:topicId,author_user_id:user.id,body,status:'published'});
       if(insertError) throw insertError;
