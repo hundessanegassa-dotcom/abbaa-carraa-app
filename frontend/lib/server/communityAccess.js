@@ -9,3 +9,11 @@ export async function hasCommunityPartnerAccess(db, userId) {
   ]);
   return checks.some(result => !result.error && Array.isArray(result.data) && result.data.length > 0);
 }
+
+export async function canAccessCommunityCategory(db, userId, accessLevel) {
+  if (accessLevel === 'public') return true;
+  if (!userId) return false;
+  if (accessLevel === 'member') return true;
+  if (accessLevel === 'partner') return hasCommunityPartnerAccess(db, userId);
+  return false;
+}
