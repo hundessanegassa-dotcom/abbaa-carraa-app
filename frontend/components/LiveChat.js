@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import toast from 'react-hot-toast';
+import PoolCallControls from './PoolCallControls';
 
 export default function LiveChat({ poolId, poolName }) {
   const [messages, setMessages] = useState([]);
@@ -9,6 +10,7 @@ export default function LiveChat({ poolId, poolName }) {
   const [userProfile, setUserProfile] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
   const [participants, setParticipants] = useState(0);
+  const [selectedCallPeer, setSelectedCallPeer] = useState(null);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -144,7 +146,7 @@ export default function LiveChat({ poolId, poolName }) {
                     <div className={`max-w-[70%] rounded-lg p-2 ${isOwn ? 'bg-green-100' : 'bg-gray-100'}`}>
                       {!isOwn && <p className="text-xs font-bold text-green-600">{msg.profiles?.full_name || 'User'}</p>}
                       <p className="text-sm">{msg.message}</p>
-                      <p className="text-xs text-gray-400 text-right">{formatTime(msg.created_at)}</p>
+                      <div className="flex items-center justify-between gap-2"><p className="text-xs text-gray-400">{formatTime(msg.created_at)}</p>{user && !isOwn && <button type="button" onClick={() => setSelectedCallPeer({ id: msg.user_id, name: msg.profiles?.full_name || 'Participant' })} className="text-xs text-green-700 hover:underline">Call</button>}</div>
                     </div>
                   </div>
                 );
@@ -152,6 +154,7 @@ export default function LiveChat({ poolId, poolName }) {
             )}
             <div ref={messagesEndRef} />
           </div>
+          {user && <div className="border-t px-3 py-2 flex items-center justify-between text-xs"><span>{selectedCallPeer ? 'Call ' + selectedCallPeer.name : 'Pool video calls'}</span><PoolCallControls poolId={poolId} poolName={poolName} currentUserId={user.id} peerUserId={selectedCallPeer?.id || null} /><button type="button" onClick={() => setSelectedCallPeer(null)} className="text-gray-500">×</button></div>}
           {user ? (
             <form onSubmit={sendMessage} className="border-t p-2 flex gap-2">
               <input

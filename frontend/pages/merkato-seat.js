@@ -6,6 +6,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import SeatSelector from '../components/SeatSelector';
+import PoolQRCode from '../components/PoolQRCode';
 
 export default function MerkatoSeat() {
   const router = useRouter();
@@ -68,7 +69,8 @@ export default function MerkatoSeat() {
     // Do not show stale hard-coded prices while the active admin-configured tier loads.
     setPoolInfo(null);
     if (type !== selectedType) {
-      router.replace(`/merkato-seat?type=${selectedType}`, undefined, { shallow: true });
+      const poolId = String(router.query.poolId || '');
+      router.replace('/merkato-seat?type=' + encodeURIComponent(selectedType) + (poolId ? '&poolId=' + encodeURIComponent(poolId) : ''), undefined, { shallow: true });
     }
   }, [selectedType]);
 
@@ -86,7 +88,7 @@ export default function MerkatoSeat() {
             'Content-Type': 'application/json',
             Authorization: 'Bearer ' + session.access_token
           },
-          body: JSON.stringify({ poolType: selectedType })
+          body: JSON.stringify({ poolType: selectedType, poolId: router.query.poolId || undefined })
         });
         const result = await response.json();
         if (!response.ok || !result.success || !result.pool) {
@@ -114,18 +116,14 @@ export default function MerkatoSeat() {
     };
     ensureInventory();
     return () => { cancelled = true; };
-  }, [user?.id, selectedType]);
+  }, [user?.id, selectedType, router.query.poolId]);
 
     const checkUser = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        const currentUrl = `/merkato-seat?type=${selectedType}`;
-        localStorage.setItem('abbaa_redirect_after_login', currentUrl);
-        sessionStorage.setItem('redirectAfterLogin', currentUrl);
-        localStorage.setItem('pendingRole', 'individual');
-        sessionStorage.setItem('pendingRole', 'individual');
-        router.push('/login');
+        setUser(null);
+        setLoading(false);
         return;
       }
       setUser(user);
@@ -271,6 +269,13 @@ export default function MerkatoSeat() {
               <h1 className="text-3xl font-extrabold text-slate-900">Choose Your Merkato VIP Tier</h1>
               <p className="mt-2 text-slate-600">Select Daily, Weekly, or Monthly before proceeding to seat selection.</p>
             </div>
+            {router.query.type && tierConfigs[String(router.query.type)] && (
+              <div className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-center">
+                <p className="font-semibold">You scanned a QR for {tierConfigs[String(router.query.type)].name}.</p>
+                <p className="text-sm text-slate-600 mt-1">Review this tier, then choose it to continue. Seat reservation still requires sign-in.</p>
+                <button type="button" onClick={() => setSelectedType(String(router.query.type))} className="mt-3 rounded-lg bg-amber-600 px-5 py-2.5 text-white font-semibold">View this Merkato VIP pool</button>
+              </div>
+            )}
             <div className="grid gap-5 md:grid-cols-3">
               {Object.entries(vipPools).map(([key, pool]) => {
                 const config = tierConfigs[key];
@@ -310,6 +315,26 @@ export default function MerkatoSeat() {
                 );
               })}
             </div>
+            {selectedType && tierConfigs[selectedType] && (
+              <div className="mt-5 rounded-xl border bg-white p-5 text-center">
+                <p className="font-semibold">{tierConfigs[selectedType].name} · ETB {Number(tierConfigs[selectedType].contribution_amount || 0).toLocaleString()} entry</p>
+                <p className="text-sm text-slate-600 mt-1">{Number(tierConfigs[selectedType].total_seats || 0).toLocaleString()} seats · {Number(tierConfigs[selectedType].winner_count || 1)} winner(s) · Prize ETB {Number(tierConfigs[selectedType].prize_amount || 0).toLocaleString()}</p>
+                {!user && <button type="button" onClick={() => {
+                  const poolId = tierConfigs[selectedType]?.id;
+                  const currentUrl = '/merkato-seat?type=' + encodeURIComponent(selectedType) + (poolId ? '&poolId=' + encodeURIComponent(poolId) : '');
+                  localStorage.setItem('abbaa_redirect_after_login', currentUrl);
+                  sessionStorage.setItem('redirectAfterLogin', currentUrl);
+                  router.push('/login');
+                }} className="mt-3 rounded-lg bg-amber-600 px-5 py-2.5 text-white font-semibold">Sign in to reserve seats</button>}
+              </div>
+            )}
+            {selectedType && tierConfigs[selectedType]?.id && (
+              <PoolQRCode
+                poolId={tierConfigs[selectedType].id}
+                poolName={(tierConfigs[selectedType].name || vipPools[selectedType].name) + ' · Merkato VIP'}
+                url={'/merkato-seat?type=' + encodeURIComponent(selectedType) + '&poolId=' + encodeURIComponent(tierConfigs[selectedType].id)}
+              />
+            )}
             <div className="mt-8 text-center"><Link href="/" className="text-blue-700 underline">Back to Home</Link></div>
           </div>
         </main>
@@ -404,6 +429,12 @@ export default function MerkatoSeat() {
               </div>
             </div>
           </div>
+
+          <PoolQRCode
+            poolId={poolInfo?.poolId}
+            poolName={poolInfo.name + ' · Merkato VIP'}
+            url={'/merkato-seat?type=' + encodeURIComponent(selectedType) + '&poolId=' + encodeURIComponent(poolInfo?.poolId || '')}
+          />
 
           {/* Unified Seat Selector */}
           {showSeatSelector && (
