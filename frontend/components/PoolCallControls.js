@@ -180,7 +180,7 @@ export default function PoolCallControls({ poolId, poolName, currentUserId, peer
   if (peerUserId === currentUserId) return null;
   return (
     <div className="inline-flex items-center gap-2 flex-wrap">
-      {phase === 'idle' && <button type="button" onClick={startCall} className="text-xs rounded-lg border border-green-600 text-green-700 px-2 py-1 hover:bg-green-50" title="Start a video call">📹 Call</button>}
+      {phase === 'idle' && peerUserId && <button type="button" onClick={startCall} className="text-xs rounded-lg border border-green-600 text-green-700 px-2 py-1 hover:bg-green-50" title="Start a video call">📹 Call</button>}
       {incoming && !call && (
         <div className="fixed z-[70] bottom-24 right-4 bg-white shadow-2xl border rounded-xl p-4 w-72">
           <p className="font-semibold">Incoming pool video call</p>
