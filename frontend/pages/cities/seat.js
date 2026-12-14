@@ -290,6 +290,14 @@ export default function CitySeat() {
             </p>
           </div>
 
+          {type && vipPools[String(type)] && !selectedType && (
+            <div className="mb-5 rounded-xl border border-teal-300 bg-teal-50 p-4 text-center">
+              <p className="font-semibold">You scanned a QR for {getCityDisplayName()} VIP · {vipPools[String(type)].name}.</p>
+              <p className="text-sm text-slate-600 mt-1">Review this pool, then choose it to continue. Seat reservation still requires sign-in.</p>
+              <button type="button" onClick={() => setSelectedType(String(type))} className="mt-3 rounded-lg bg-teal-700 px-5 py-2.5 text-white font-semibold">View this City VIP pool</button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <button onClick={() => setSelectedType('daily')} className={`p-5 rounded-2xl border-2 text-left transition-all ${selectedType === 'daily' ? 'border-blue-500 bg-blue-50 shadow-md' : 'border-gray-200 bg-white hover:border-blue-300'}`}>
               <div className="text-lg font-bold">⭐ {language === 'am' ? 'ዕለታዊ' : 'Daily'}</div>
