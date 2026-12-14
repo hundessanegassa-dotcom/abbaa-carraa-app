@@ -334,7 +334,6 @@ export default function CitySeat() {
               poolId={poolInfo.seatPoolId}
               poolName={getCityDisplayName() + ' VIP ' + vipPools[selectedType].name}
               description={'Discover this City VIP pool in ' + getCityDisplayName() + '. Scan to view its details and participation status.'}
-              listedAt={poolInfo.periodStart || getCurrentPeriodStart(selectedType)}
               url={'/cities/seat?city=' + encodeURIComponent(String(city).toLowerCase()) + '&type=' + encodeURIComponent(selectedType) + '&periodStart=' + encodeURIComponent(poolInfo.periodStart || getCurrentPeriodStart(selectedType))}
             />
           )}
