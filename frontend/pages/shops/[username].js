@@ -105,6 +105,8 @@ export default function ShopPage() {
               <PoolQRCode
                 poolId={shop.id}
                 poolName={shop.shop_name + ' · ' + (shop.prize_name || 'Independent Shop offer')}
+                description={shop.description || 'Explore this independent shop offer and review its participation details.'}
+                listedAt={shop.created_at}
                 url={'/shops/' + encodeURIComponent(shop.shop_username)}
               />
               <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">

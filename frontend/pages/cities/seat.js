@@ -333,6 +333,7 @@ export default function CitySeat() {
             <PoolQRCode
               poolId={poolInfo.seatPoolId}
               poolName={getCityDisplayName() + ' VIP ' + vipPools[selectedType].name}
+              description={'Discover this City VIP pool in ' + getCityDisplayName() + '. Scan to view its details and participation status.'}
               url={'/cities/seat?city=' + encodeURIComponent(String(city).toLowerCase()) + '&type=' + encodeURIComponent(selectedType) + '&periodStart=' + encodeURIComponent(poolInfo.periodStart || getCurrentPeriodStart(selectedType))}
             />
           )}
