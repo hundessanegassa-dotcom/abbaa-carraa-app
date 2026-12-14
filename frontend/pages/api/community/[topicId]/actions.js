@@ -67,8 +67,18 @@ export default async function handler(req, res) {
       if (reason.length < 5 || reason.length > 1000) {
         return res.status(400).json({ error: 'Explain the concern in 5–1,000 characters.' });
       }
+      const postId = String(req.body?.postId || '');
+      let target = { topic_id: topicId };
+      if (postId) {
+        if (!/^[0-9a-f-]{36}$/i.test(postId)) return res.status(400).json({ error: 'Invalid reply reference.' });
+        const { data: post, error: postError } = await db.from('forum_posts')
+          .select('id').eq('id', postId).eq('topic_id', topicId).eq('status', 'published').maybeSingle();
+        if (postError) throw postError;
+        if (!post) return res.status(404).json({ error: 'Reply not found.' });
+        target = { post_id: postId };
+      }
       const { error } = await db.from('forum_reports').insert({
-        topic_id: topicId, reporter_user_id: user.id, reason
+        ...target, reporter_user_id: user.id, reason
       });
       if (error) throw error;
       return res.status(201).json({ success: true });
