@@ -21,6 +21,7 @@ export default function LiveChat({ poolId, poolName }) {
       if (!active) return;
       setUser(currentUser || null);
       if (currentUser) {
+        await fetchMessages();
         const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle();
         if (active) setUserProfile(profile || null);
       } else setUserProfile(null);
