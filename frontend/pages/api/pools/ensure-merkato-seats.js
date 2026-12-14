@@ -15,17 +15,23 @@ export default async function handler(req, res) {
     }
 
     const admin = getSupabaseAdmin();
-    const { data: pool, error: poolError } = await admin
+    const requestedPoolId = String(req.body?.poolId || '');
+    if (requestedPoolId && !/^[0-9a-f-]{36}$/i.test(requestedPoolId)) {
+      return res.status(400).json({ error: 'Invalid Merkato pool reference' });
+    }
+    let poolQuery = admin
       .from('merkato_vip_pools')
       .select('id,tier,name,contribution_amount,prize_amount,total_seats,winner_count,status')
-      .eq('tier', poolType)
-      .eq('status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq('status', 'active');
+    if (requestedPoolId) {
+      poolQuery = poolQuery.eq('id', requestedPoolId);
+    } else {
+      poolQuery = poolQuery.eq('tier', poolType).order('created_at', { ascending: false }).limit(1);
+    }
+    const { data: pool, error: poolError } = await poolQuery.maybeSingle();
 
     if (poolError) throw poolError;
-    if (!pool) return res.status(409).json({ error: 'Merkato pool is not configured or active' });
+    if (!pool || pool.tier !== poolType) return res.status(409).json({ error: 'This Merkato VIP pool is not configured or active' });
 
     const { data: created, error: inventoryError } = await admin.rpc('ensure_merkato_vip_seat_inventory', {
       p_pool_id: pool.id
