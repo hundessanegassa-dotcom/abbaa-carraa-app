@@ -18,7 +18,6 @@ export default async function handler(req,res){
  const db=getSupabaseAdmin();
  try{
   const user=await getAuthenticatedUser(req);if(!user)return res.status(401).json({error:'Sign in required.'});
-  if(!(await isApprovedCreator(db,user.id)))return res.status(403).json({error:'Only approved Agents, Vendors, Organizations and Shop creators can connect a bot.'});
   const {data:existing,error:readError}=await db.from('creator_telegram_bots').select('id,bot_username,bot_display_name,status,connected_at').eq('creator_user_id',user.id).maybeSingle();
   if(readError)throw readError;
   if(req.method==='GET')return res.status(200).json({bot:existing||null});
@@ -34,6 +33,7 @@ export default async function handler(req,res){
    return res.status(200).json({success:true});
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, POST, DELETE');return res.status(405).json({error:'Method not allowed'});}
+  if(!(await isApprovedCreator(db,user.id)))return res.status(403).json({error:'Only approved Agents, Vendors, Organizations and Shop creators can connect a bot.'});
   const token=typeof req.body?.token==='string'?req.body.token.trim():'';
   if(!/^\d{5,15}:[A-Za-z0-9_-]{25,}$/.test(token))return res.status(400).json({error:'Enter a valid token issued by Telegram BotFather.'});
   const meResponse=await fetch('https://api.telegram.org/bot'+token+'/getMe');
