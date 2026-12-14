@@ -320,6 +320,7 @@ export default function Navbar() {
                 🏙️ City VIP
               </Link>
               
+              <Link href="/community" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition"> 💬 Community </Link>
               <Link href="/winners" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-green-600 hover:bg-green-50 rounded-lg transition"> 🏆 Winners </Link>
               <Link href="/community" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition"> 💬 Community </Link>
               {user && (isCreator || ['shop','agent','vendor','organization'].includes(getNormalizedUserType())) && <Link href="/creator/telegram-bot" className="px-2 lg:px-3 py-2 text-sm text-gray-700 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition"> 🤖 Creator Bot </Link>}
