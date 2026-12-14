@@ -9,6 +9,7 @@ import TicketImage from '../../components/TicketImage';
 import SeatSelector from '../../components/SeatSelector';
 import BackButton from '../../components/BackButton';
 import PoolQRCode from '../../components/PoolQRCode';
+import LiveChat from '../../components/LiveChat';
 
 export default function PoolDetails() {
   const router = useRouter();
@@ -621,6 +622,7 @@ export default function PoolDetails() {
           )}
         </div>
       </div>
+      {pool?.id && <LiveChat poolId={pool.id} poolName={pool.prize_name || 'Pool'} />}
     </>
   );
 }

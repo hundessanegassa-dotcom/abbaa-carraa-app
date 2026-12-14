@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabase';
 import ShopManualPayment from '../../components/ShopManualPayment';
 import PoolQRCode from '../../components/PoolQRCode';
+import LiveChat from '../../components/LiveChat';
 import Head from 'next/head';
 import { getShopByUsername } from '../../lib/shop';
 import toast from 'react-hot-toast';
@@ -265,6 +266,7 @@ export default function ShopPage() {
           )}
         </div>
       </div>
+      {shop?.id && <LiveChat poolId={shop.id} poolName={shop.shop_name || 'Shop'} />}
     </>
   );
 }
