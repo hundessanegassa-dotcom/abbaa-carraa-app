@@ -449,7 +449,7 @@ export default function PoolDetails() {
             </div>
           </div>
 
-          <PoolQRCode poolId={pool.id} poolName={pool.prize_name} />
+          <PoolQRCode poolId={pool.id} poolName={pool.prize_name} description={pool.description} listedAt={pool.created_at} />
 
           {/* Unified Seat Selector */}
           {showSeatSelector && (
