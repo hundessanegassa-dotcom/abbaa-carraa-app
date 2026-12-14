@@ -499,13 +499,6 @@ export default function Navbar() {
               <Link href="/community" className="block py-2 px-3 text-sm text-gray-700 hover:bg-teal-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 💬 Community Forum </Link>
               <Link href="/how-it-works" className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 🎯 How It Works </Link>
               
-              {/* Mobile Admin Link */}
-              {isAdmin && (
-                <Link href="/admin/dashboard" className="block py-2 px-3 text-sm bg-red-100 text-red-600 rounded-lg font-semibold" onClick={() => setMobileMenuOpen(false)}>
-                  👑 Admin Panel
-                </Link>
-              )}
-              
               {user && (
                 <>
                   <Link href={getDashboardLink()} className="block py-2 px-3 text-sm text-gray-700 hover:bg-green-50 rounded-lg" onClick={() => setMobileMenuOpen(false)}> 📊 Dashboard </Link>
