@@ -38,8 +38,10 @@ export default async function handler(req,res){
   if(!/^\d{5,15}:[A-Za-z0-9_-]{25,}$/.test(token))return res.status(400).json({error:'Enter a valid token issued by Telegram BotFather.'});
   const meResponse=await fetch('https://api.telegram.org/bot'+token+'/getMe');
   const me=await meResponse.json();if(!meResponse.ok||!me.ok||!me.result?.is_bot||!me.result?.username) return res.status(400).json({error:'Telegram could not verify this bot token.'});
-  const appUrl=String(process.env.NEXT_PUBLIC_APP_URL||'');
-  let origin;try{const parsed=new URL(appUrl);if(parsed.protocol!=='https:')throw new Error();origin=parsed.origin;}catch{return res.status(503).json({error:'Configure the application HTTPS URL first.'});}
+  const deploymentHost=String(process.env.VERCEL_URL||'').trim();
+  const forwardedHost=String(req.headers['x-forwarded-host']||req.headers.host||'').split(',')[0].trim();
+  const appUrl=deploymentHost?'https://'+deploymentHost:(process.env.NEXT_PUBLIC_APP_URL||((forwardedHost?'https://'+forwardedHost:'')));
+  let origin;try{const parsed=new URL(appUrl);if(parsed.protocol!=='https:'&&process.env.NODE_ENV==='production')throw new Error();origin=parsed.origin;}catch{return res.status(503).json({error:'Configure the application HTTPS URL first.'});}
   const id=existing?.id||randomBytes(16).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
   const secret=randomBytes(32).toString('hex');
   const encrypted=encryptToken(token);
