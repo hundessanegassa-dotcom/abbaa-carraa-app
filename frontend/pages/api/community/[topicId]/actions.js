@@ -1,5 +1,5 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../../lib/server/paymentSecurity';
-import { hasCommunityPartnerAccess } from '../../../../lib/server/communityAccess';
+import { canAccessCommunityCategory } from '../../../../lib/server/communityAccess';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
@@ -16,10 +16,11 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'Discussion not found.' });
     }
     const { data: category, error: categoryError } = await db.from('forum_categories')
-      .select('access_level').eq('id', topic.category_id).maybeSingle();
+      .select('access_level,is_active').eq('id', topic.category_id).maybeSingle();
     if (categoryError) throw categoryError;
-    if (category?.access_level === 'partner' && !(await hasCommunityPartnerAccess(db, user?.id))) {
-      return res.status(user ? 403 : 401).json({ error: 'Approved partner access required.' });
+    if (!category?.is_active) return res.status(404).json({ error: 'Discussion category not found.' });
+    if (!(await canAccessCommunityCategory(db, user?.id, category.access_level))) {
+      return res.status(user ? 403 : 401).json({ error: 'You do not have access to this discussion category.' });
     }
 
     if (req.method === 'GET') {
