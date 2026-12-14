@@ -7,7 +7,7 @@ export default function PoolQRCode({poolId,poolName,url}){
  useEffect(()=>{
   if(!poolId&&!url)return;
   const origin=typeof window!=='undefined'?window.location.origin:'https://abbaa-carraa-ethiopia.vercel.app';
-  const targetUrl=url||origin+'/pools/'+encodeURIComponent(poolId);
+  const targetUrl=url?new URL(url,origin).toString():origin+'/pools/'+encodeURIComponent(poolId);
   setPoolUrl(targetUrl);
   QRCode.toDataURL(targetUrl,{width:320,margin:2,errorCorrectionLevel:'H',color:{dark:'#102A43',light:'#FFFFFF'}})
    .then(setDataUrl).catch(()=>setError('QR code could not be generated.'));
