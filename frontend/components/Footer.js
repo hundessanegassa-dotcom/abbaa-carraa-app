@@ -30,6 +30,7 @@ export default function Footer() {
             <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-white">Explore</h2>
             <ul className="space-y-3">
               <FooterLink href="/listings">Regular Pools</FooterLink>
+              <FooterLink href="/community">Community Forum</FooterLink>
               <FooterLink href="/cities">City VIP</FooterLink>
               <FooterLink href="/merkato-vip">Merkato VIP</FooterLink>
               <FooterLink href="/create-shop">Independent Shops</FooterLink>
