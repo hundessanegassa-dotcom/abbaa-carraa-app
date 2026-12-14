@@ -33,6 +33,8 @@ begin
   elsif tg_table_name = 'shops' then
     v_active := coalesce(new.status, '') = 'active'
       and not coalesce(new.offers_paused, false);
+  elsif tg_table_name = 'merkato_vip_pools' then
+    v_active := coalesce(new.status, '') = 'active';
   else
     raise exception 'Unsupported chat room source table: %', tg_table_name;
   end if;
@@ -53,6 +55,16 @@ create trigger pools_sync_chat_room
 after insert or update of status, lifecycle_status, offers_paused, non_fee_hold, partner_fee_pause_active
 on public.pools
 for each row execute function public.sync_pool_chat_room();
+
+drop trigger if exists merkato_vip_pools_sync_chat_room on public.merkato_vip_pools;
+create trigger merkato_vip_pools_sync_chat_room
+after insert or update of status on public.merkato_vip_pools
+for each row execute function public.sync_pool_chat_room();
+
+insert into public.chat_rooms (pool_id, is_active)
+select m.id, coalesce(m.status, '') = 'active'
+from public.merkato_vip_pools m
+on conflict (pool_id) do update set is_active = excluded.is_active;
 
 drop trigger if exists shops_sync_chat_room on public.shops;
 create trigger shops_sync_chat_room
