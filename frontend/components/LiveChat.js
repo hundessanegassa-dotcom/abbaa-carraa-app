@@ -15,93 +15,55 @@ export default function LiveChat({ poolId, poolName }) {
 
   useEffect(() => {
     if (!poolId) return undefined;
-
     fetchUser();
     fetchMessages();
     fetchParticipants();
     const cleanupSubscription = setupRealtimeSubscription();
-
-    return () => {
-      if (cleanupSubscription) cleanupSubscription();
-    };
+    return () => { if (cleanupSubscription) cleanupSubscription(); };
   }, [poolId]);
 
   async function fetchUser() {
     const { data: { user } } = await supabase.auth.getUser();
     setUser(user);
     if (user) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name')
-        .eq('id', user.id)
-        .single();
+      const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', user.id).single();
       setUserProfile(profile);
     }
   }
 
   async function fetchMessages() {
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .select('*, profiles(full_name)')
-      .eq('pool_id', poolId)
-      .order('created_at', { ascending: true })
-      .limit(100);
-    if (!error && data) {
-      setMessages(data);
-      scrollToBottom();
-    }
+    const { data, error } = await supabase.from('chat_messages').select('*, profiles(full_name)')
+      .eq('pool_id', poolId).order('created_at', { ascending: true }).limit(100);
+    if (!error && data) { setMessages(data); scrollToBottom(); }
   }
 
   async function fetchParticipants() {
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .select('user_id', { distinct: true })
-      .eq('pool_id', poolId)
-      .gte('created_at', thirtyMinutesAgo);
-    if (!error && data) {
-      setParticipants(data.length);
-    }
+    const { data, error } = await supabase.from('chat_messages').select('user_id', { distinct: true })
+      .eq('pool_id', poolId).gte('created_at', thirtyMinutesAgo);
+    if (!error && data) setParticipants(data.length);
   }
 
   function setupRealtimeSubscription() {
-    const subscription = supabase
-      .channel(`chat:${poolId}`)
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'chat_messages',
-        filter: `pool_id=eq.${poolId}`
-      }, (payload) => {
+    const subscription = supabase.channel('chat:' + poolId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: 'pool_id=eq.' + poolId }, payload => {
         setMessages(prev => [...prev, payload.new]);
         scrollToBottom();
         fetchParticipants();
-      })
-      .subscribe();
+      }).subscribe();
     return () => subscription.unsubscribe();
   }
 
   function scrollToBottom() {
-    setTimeout(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
+    setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
   }
 
-  async function sendMessage(e) {
-    e.preventDefault();
+  async function sendMessage(event) {
+    event.preventDefault();
     if (!newMessage.trim()) return;
-    if (!user) {
-      toast.error('Please login to chat');
-      return;
-    }
+    if (!user) { toast.error('Please login to chat'); return; }
     try {
-      const { error } = await supabase
-        .from('chat_messages')
-        .insert({
-          pool_id: poolId,
-          user_id: user.id,
-          message: newMessage.trim()
-        });
+      const { error } = await supabase.from('chat_messages').insert({ pool_id: poolId, user_id: user.id, message: newMessage.trim() });
       if (error) throw error;
       setNewMessage('');
     } catch (error) {
@@ -111,64 +73,62 @@ export default function LiveChat({ poolId, poolName }) {
   }
 
   function formatTime(timestamp) {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
   return (
     <>
-      <button
+      {/* Keep the call listener mounted even when the chat panel is closed, so incoming calls are not missed. */}
+      {user && <div className="fixed bottom-4 right-20 z-[51]">
+        <PoolCallControls poolId={poolId} poolName={poolName} currentUserId={user.id} peerUserId={selectedCallPeer?.id || null} />
+      </div>}
+
+      <button type="button" aria-label={isOpen ? 'Close live chat' : 'Open live chat'} aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-4 right-4 z-50 bg-green-600 text-white p-3 rounded-full shadow-lg hover:bg-green-700 transition"
-      >
+        className="fixed bottom-4 right-4 z-50 bg-green-700 text-white p-3 rounded-full shadow-lg hover:bg-green-800 transition">
         {isOpen ? '✕' : '💬'}
-        {participants > 0 && !isOpen && (
-          <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-            {participants}
-          </span>
-        )}
+        {participants > 0 && !isOpen && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">{participants}</span>}
       </button>
 
       {isOpen && (
-        <div className="fixed bottom-20 right-4 w-80 h-96 bg-white rounded-lg shadow-xl flex flex-col z-50 border border-gray-200">
-          <div className="bg-green-600 text-white p-3 rounded-t-lg flex justify-between">
-            <span>💬 {poolName} Chat</span>
-            <button onClick={() => setIsOpen(false)}>✕</button>
+        <div className="fixed bottom-20 right-4 w-[min(24rem,calc(100vw-2rem))] h-[min(34rem,calc(100vh-7rem))] bg-white rounded-xl shadow-2xl flex flex-col z-50 border border-gray-200">
+          <div className="bg-gradient-to-r from-green-700 to-teal-700 text-white p-3 rounded-t-xl flex justify-between items-center gap-2">
+            <div className="min-w-0">
+              <span className="block font-semibold">💬 {poolName} Live Chat</span>
+              <span className="text-xs text-green-100">Choose a participant below to start a video call.</span>
+            </div>
+            <button type="button" aria-label="Close live chat" onClick={() => setIsOpen(false)}>✕</button>
           </div>
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
-            {messages.length === 0 ? (
-              <p className="text-center text-gray-400">No messages yet. Be the first!</p>
-            ) : (
-              messages.map((msg, idx) => {
-                const isOwn = msg.user_id === user?.id;
-                return (
-                  <div key={idx} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[70%] rounded-lg p-2 ${isOwn ? 'bg-green-100' : 'bg-gray-100'}`}>
-                      {!isOwn && <p className="text-xs font-bold text-green-600">{msg.profiles?.full_name || 'User'}</p>}
-                      <p className="text-sm">{msg.message}</p>
-                      <div className="flex items-center justify-between gap-2"><p className="text-xs text-gray-400">{formatTime(msg.created_at)}</p>{user && !isOwn && <button type="button" onClick={() => setSelectedCallPeer({ id: msg.user_id, name: msg.profiles?.full_name || 'Participant' })} className="text-xs text-green-700 hover:underline">Call</button>}</div>
+            {messages.length === 0 ? <p className="text-center text-gray-400">No messages yet. Be the first!</p> : messages.map((msg, idx) => {
+              const isOwn = msg.user_id === user?.id;
+              return (
+                <div key={msg.id || idx} className={'flex ' + (isOwn ? 'justify-end' : 'justify-start')}>
+                  <div className={'max-w-[82%] rounded-lg p-2 ' + (isOwn ? 'bg-green-100' : 'bg-gray-100')}>
+                    {!isOwn && <p className="text-xs font-bold text-green-700">{msg.profiles?.full_name || 'Pool participant'}</p>}
+                    <p className="text-sm break-words">{msg.message}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-gray-400">{formatTime(msg.created_at)}</p>
+                      {user && !isOwn && msg.user_id && <button type="button"
+                        onClick={() => setSelectedCallPeer({ id: msg.user_id, name: msg.profiles?.full_name || 'Pool participant' })}
+                        className="inline-flex items-center rounded-full bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800">📹 Call</button>}
                     </div>
                   </div>
-                );
-              })
-            )}
+                </div>
+              );
+            })}
             <div ref={messagesEndRef} />
           </div>
-          {user && <div className="border-t px-3 py-2 flex items-center justify-between text-xs"><span>{selectedCallPeer ? 'Call ' + selectedCallPeer.name : 'Pool video calls'}</span><PoolCallControls poolId={poolId} poolName={poolName} currentUserId={user.id} peerUserId={selectedCallPeer?.id || null} /><button type="button" onClick={() => setSelectedCallPeer(null)} className="text-gray-500">×</button></div>}
-          {user ? (
-            <form onSubmit={sendMessage} className="border-t p-2 flex gap-2">
-              <input
-                type="text"
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Type a message..."
-                className="flex-1 p-2 border rounded-lg text-sm"
-              />
-              <button type="submit" className="bg-green-600 text-white px-3 py-1 rounded-lg text-sm">Send</button>
-            </form>
-          ) : (
-            <div className="border-t p-2 text-center text-sm">Login to chat</div>
-          )}
+          {user && <div className="border-t bg-emerald-50 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <span className="min-w-0 truncate text-emerald-900">{selectedCallPeer ? 'Selected: ' + selectedCallPeer.name : 'Select a participant to call'}</span>
+            <span className="shrink-0 font-bold text-emerald-800">Use 📹 Call button beside their message</span>
+            {selectedCallPeer && <button type="button" onClick={() => setSelectedCallPeer(null)} className="text-gray-500">Clear</button>}
+          </div>}
+          {user ? <form onSubmit={sendMessage} className="border-t p-2 flex gap-2">
+            <input type="text" value={newMessage} onChange={event => setNewMessage(event.target.value)}
+              placeholder="Type a message..." className="min-w-0 flex-1 p-2 border rounded-lg text-sm" />
+            <button type="submit" className="bg-green-700 text-white px-3 py-1 rounded-lg text-sm font-semibold">Send</button>
+          </form> : <div className="border-t p-2 text-center text-sm">Login to chat</div>}
         </div>
       )}
     </>
