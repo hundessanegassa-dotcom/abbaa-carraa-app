@@ -15,11 +15,22 @@ export default function LiveChat({ poolId, poolName }) {
 
   useEffect(() => {
     if (!poolId) return undefined;
-    fetchUser();
+    let active = true;
+    const syncUser = async () => {
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (!active) return;
+      setUser(currentUser || null);
+      if (currentUser) {
+        const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', currentUser.id).maybeSingle();
+        if (active) setUserProfile(profile || null);
+      } else setUserProfile(null);
+    };
+    syncUser();
     fetchMessages();
     fetchParticipants();
+    const { data: authListener } = supabase.auth.onAuthStateChange(() => { syncUser(); });
     const cleanupSubscription = setupRealtimeSubscription();
-    return () => { if (cleanupSubscription) cleanupSubscription(); };
+    return () => { active = false; authListener?.subscription?.unsubscribe(); if (cleanupSubscription) cleanupSubscription(); };
   }, [poolId]);
 
   async function fetchUser() {
@@ -138,7 +149,7 @@ export default function LiveChat({ poolId, poolName }) {
             <input type="text" value={newMessage} onChange={event => setNewMessage(event.target.value)}
               placeholder="Type a message..." className="min-w-0 flex-1 p-2 border rounded-lg text-sm" />
             <button type="submit" className="bg-green-700 text-white px-3 py-1 rounded-lg text-sm font-semibold">Send</button>
-          </form> : <div className="border-t p-2 text-center text-sm">Login to chat</div>}
+          </form> : <div className="border-t bg-slate-50 p-3 text-center"><p className="text-sm text-slate-600">Sign in to send messages and join pool calls.</p><button type="button" onClick={() => { localStorage.setItem('abbaa_redirect_after_login', window.location.pathname + window.location.search); window.location.href = '/login'; }} className="mt-2 inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">Sign in to chat</button></div>}
         </div>
       )}
     </>
