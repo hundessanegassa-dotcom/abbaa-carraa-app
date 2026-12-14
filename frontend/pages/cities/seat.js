@@ -316,7 +316,7 @@ export default function CitySeat() {
             </div>
           )}
 
-          {selectedType && poolInfo?.seatPoolId && (
+          {selectedType && (
             <PoolQRCode
               poolId={poolInfo.seatPoolId}
               poolName={getCityDisplayName() + ' VIP ' + vipPools[selectedType].name}
