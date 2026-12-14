@@ -74,7 +74,7 @@ export default function PoolQRCode({ poolId, poolName, url, description, listedA
       ctx.fillText('ABBAA CARRAA ETHIOPIA', 90, 118);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 58px Arial';
-      const titleWords = displayName.split(/\\s+/);
+      const titleWords = displayName.split(/\s+/);
       let titleLines = [], line = '';
       for (const word of titleWords) {
         const next = line ? line + ' ' + word : word;
@@ -86,7 +86,7 @@ export default function PoolQRCode({ poolId, poolName, url, description, listedA
 
       ctx.fillStyle = '#d1fae5';
       ctx.font = '28px Arial';
-      const descWords = displayDescription.split(/\\s+/);
+      const descWords = displayDescription.split(/\s+/);
       let descLines = [], descLine = '';
       for (const word of descWords) {
         const next = descLine ? descLine + ' ' + word : word;
