@@ -7,6 +7,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import SeatSelector from '../components/SeatSelector';
 import PoolQRCode from '../components/PoolQRCode';
+import LiveChat from '../components/LiveChat';
 
 export default function MerkatoSeat() {
   const router = useRouter();
@@ -551,6 +552,7 @@ export default function MerkatoSeat() {
           )}
         </div>
       </div>
+      {selectedType && poolInfo?.poolId && <LiveChat poolId={poolInfo.poolId} poolName={(poolInfo.name || 'Pool') + ' · Merkato VIP'} />}
     </>
   );
 }
