@@ -33,10 +33,6 @@ export default function Dashboard() {
   const [showReferral, setShowReferral] = useState(false);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [selectedPoolId, setSelectedPoolId] = useState(null);
-  const [is3D, setIs3D] = useState(false);
-  const [rotation, setRotation] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const animationRef = useRef(null);
   const isMounted = useRef(true);
   
   const [stats, setStats] = useState({ 
@@ -83,23 +79,8 @@ export default function Dashboard() {
     
     return () => {
       isMounted.current = false;
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
     };
   }, []);
-
-  const toggle3D = () => {
-    setIs3D(!is3D);
-  };
-
-  const get3DTransform = () => {
-    if (!is3D) return 'none';
-    if (isHovered) {
-      return `perspective(800px) rotateY(${rotation}deg) scale(1.01)`;
-    }
-    return `perspective(800px) rotateY(${rotation}deg)`;
-  };
 
   // ============================================
   // CHECK USER - UPDATED VERSION
@@ -551,21 +532,6 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* 3D Controls */}
-      <div className="flex justify-end mb-4">
-        <button
-          onClick={toggle3D}
-          className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-            is3D 
-              ? 'bg-blue-600 text-white hover:bg-blue-700' 
-              : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
-          }`}
-        >
-          {is3D ? '🔄 3D ON' : '🔄 3D OFF'}
-        </button>
-      </div>
-
-      {/* 3D Dashboard Container */}
       <div className="pointer-events-auto">
         <BackButton fallbackHref="/" />
         
