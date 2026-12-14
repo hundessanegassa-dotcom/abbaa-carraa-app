@@ -95,9 +95,19 @@ export default function LiveChat({ poolId, poolName }) {
           <div className="bg-gradient-to-r from-green-700 to-teal-700 text-white p-3 rounded-t-xl flex justify-between items-center gap-2">
             <div className="min-w-0">
               <span className="block font-semibold">💬 {poolName} Live Chat</span>
-              <span className="text-xs text-green-100">Choose a participant below to start a video call.</span>
+              <span className="text-xs text-green-100">Chat with verified pool participants.</span>
             </div>
-            <button type="button" aria-label="Close live chat" onClick={() => setIsOpen(false)}>✕</button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => {
+                const latestParticipant = [...messages].reverse().find(msg => msg.user_id && msg.user_id !== user?.id);
+                if (!latestParticipant) {
+                  toast('A participant must send a chat message before you can call them.');
+                  return;
+                }
+                setSelectedCallPeer({ id: latestParticipant.user_id, name: latestParticipant.profiles?.full_name || 'Pool participant' });
+              }} className="rounded-lg bg-white px-2.5 py-2 text-xs font-bold text-emerald-800 shadow-sm hover:bg-emerald-50">📹 Video call</button>
+              <button type="button" aria-label="Close live chat" onClick={() => setIsOpen(false)}>✕</button>
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {messages.length === 0 ? <p className="text-center text-gray-400">No messages yet. Be the first!</p> : messages.map((msg, idx) => {
