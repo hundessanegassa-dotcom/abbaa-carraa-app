@@ -26,7 +26,7 @@ export default function PoolQRCode({ poolId, poolName, url, description, listedA
   const displayDescription = description || 'Discover the details, check availability and join this pool on Abbaa Carraa Ethiopia.';
   const dateLabel = listedAt && !Number.isNaN(new Date(listedAt).getTime())
     ? new Date(listedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
-    : 'Available on Abbaa Carraa Ethiopia';
+    : 'Listing date unavailable';
 
   const copyLink = async () => {
     if (!poolUrl) return;
