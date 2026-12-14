@@ -57,12 +57,22 @@ export default async function handler(req, res) {
     const totalSeats = config.total_seats;
     const entryFee = poolType === 'daily' ? config.daily_entry : poolType === 'weekly' ? config.weekly_entry : config.monthly_entry;
     const prize = poolType === 'daily' ? config.daily_prize : poolType === 'weekly' ? config.weekly_prize : config.monthly_prize;
+    const { data: chatRoom, error: chatRoomError } = await admin
+      .from('city_vip_chat_rooms')
+      .upsert({ city_id: cityId, pool_type: poolType, period_start: periodStart }, { onConflict: 'city_id,pool_type,period_start' })
+      .select('chat_pool_id')
+      .single();
+    if (chatRoomError) throw chatRoomError;
+    const { error: roomError } = await admin.from('chat_rooms')
+      .upsert({ pool_id: chatRoom.chat_pool_id, is_active: true }, { onConflict: 'pool_id' });
+    if (roomError) throw roomError;
     return res.status(200).json({
       success: true,
       seats_created: Number(data || 0),
       total_seats: totalSeats,
       period_start: periodStart,
       seat_pool_id: 'city_' + cityId + '_' + poolType + '_' + periodStart,
+      chat_pool_id: chatRoom.chat_pool_id,
       entry_fee: entryFee,
       prize
     });
