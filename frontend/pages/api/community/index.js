@@ -1,16 +1,5 @@
 import { getSupabaseAdmin, getAuthenticatedUser } from '../../../lib/server/paymentSecurity';
-
-async function hasPartnerAccess(db, userId) {
-  const checks = [
-    db.from('agents').select('id').eq('user_id', userId).eq('is_approved', true).eq('status', 'active').limit(1),
-    db.from('vendors').select('id').eq('user_id', userId).eq('is_approved', true).eq('verified', true).eq('status', 'active').limit(1),
-    db.from('organizations').select('id').eq('user_id', userId).eq('is_approved', true).eq('verified', true).eq('status', 'active').limit(1),
-    db.from('pool_creators').select('id').eq('user_id', userId).eq('verification_status', 'verified').limit(1),
-    db.from('shops').select('id').eq('owner_id', userId).eq('status', 'active').limit(1)
-  ];
-  const results = await Promise.all(checks);
-  return results.some((r) => !r.error && Array.isArray(r.data) && r.data.length > 0);
-}
+import { hasCommunityPartnerAccess } from '../../../lib/server/communityAccess';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -22,7 +11,7 @@ export default async function handler(req, res) {
         .select('id,slug,name,description,access_level,sort_order')
         .eq('is_active', true).order('sort_order');
       if (categoryError) throw categoryError;
-      const partner = user ? await hasPartnerAccess(db, user.id) : false;
+      const partner = user ? await hasCommunityPartnerAccess(db, user.id) : false;
       const visible = (categories || []).filter(c =>
         c.access_level === 'public' || (c.access_level === 'member' && !!user) || (c.access_level === 'partner' && partner)
       );
