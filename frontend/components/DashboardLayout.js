@@ -17,7 +17,7 @@ export default function DashboardLayout({
   bgGradient = 'from-green-600 to-teal-500', 
   user, 
   profile,
-  show3D = true,
+  show3D = false,
   hideNavbar = false,
   hideFooter = false,
   hideMobileNav = false
@@ -91,7 +91,7 @@ export default function DashboardLayout({
     <div className="min-h-screen bg-gray-50">
       {/* Top Navbar */}
       {!hideNavbar && (
-        <nav className="sticky top-0 z-50 bg-gray-900 shadow-lg border-b border-gray-700">
+        <nav className="sticky top-0 z-[60] pointer-events-auto bg-gray-900 shadow-lg border-b border-gray-700">
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex items-center justify-between h-16">
               {/* Logo/Brand */}
