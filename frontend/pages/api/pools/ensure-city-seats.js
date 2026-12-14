@@ -32,7 +32,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid City VIP inventory request' });
     }
     const admin = getSupabaseAdmin();
-    const periodStart = getPeriodStart(poolType);
+    const currentPeriodStart = getPeriodStart(poolType);
+    const requestedPeriodStart = String(req.body?.periodStart || currentPeriodStart);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(requestedPeriodStart) || requestedPeriodStart !== currentPeriodStart) {
+      return res.status(409).json({ error: 'This City VIP QR is for an earlier period. Please open the current pool.' });
+    }
+    const periodStart = requestedPeriodStart;
     const { data, error } = await admin.rpc('ensure_city_vip_seat_inventory', {
       p_city_id: cityId,
       p_pool_type: poolType,
