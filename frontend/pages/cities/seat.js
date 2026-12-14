@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import SeatSelector from '../../components/SeatSelector';
 import PoolQRCode from '../../components/PoolQRCode';
 import BackButton from '../../components/BackButton';
+import LiveChat from '../../components/LiveChat';
 
 export default function CitySeat() {
   const router = useRouter();
@@ -466,6 +467,7 @@ export default function CitySeat() {
           )}
         </div>
       </div>
+      {selectedType && poolInfo?.seatPoolId && <LiveChat poolId={poolInfo.seatPoolId} poolName={getCityDisplayName() + ' VIP · ' + (vipPools[selectedType]?.name || 'Pool')} />}
     </>
   );
 }
