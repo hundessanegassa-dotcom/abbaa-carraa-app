@@ -23,6 +23,8 @@ async function isVerifiedPoolMember(db, poolId, userId) {
       .eq('payment_status', 'verified').or('status.eq.active,status.is.null').limit(1),
     db.from('merkato_vip_participants').select('id').eq('pool_id', poolId).eq('user_id', userId)
       .eq('payment_status', 'verified').eq('status', 'active').limit(1),
+    db.from('city_vip_participants').select('id').eq('pool_id', poolId).eq('user_id', userId)
+      .eq('payment_status', 'verified').eq('status', 'active').limit(1),
     db.from('contributions').select('id').eq('pool_id', poolId).eq('user_id', userId)
       .eq('status', 'completed').limit(1)
   ]);

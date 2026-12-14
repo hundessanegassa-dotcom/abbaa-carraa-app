@@ -7,9 +7,11 @@ export default function MobileMenuSheet({ isOpen, onClose }) {
 
   const menuItems = [
     { name: 'Dashboard', icon: '▦', path: '/workspace' },
-    { name: 'Browse Prizes', icon: '◇', path: '/listings' },
+    { name: 'Regular Pools', icon: '◇', path: '/listings' },
+    { name: 'Independent Shops', icon: '🛍', path: '/create-shop' },
     { name: 'Merkato VIP', icon: '◆', path: '/merkato-seat' },
     { name: 'City VIP', icon: '⌖', path: '/cities' },
+    { name: 'Community Forum', icon: '✦', path: '/community' },
     { name: 'Notifications', icon: '◉', path: '/notifications' },
     { name: 'Profile', icon: '○', path: '/profile' },
     { name: 'Settings', icon: '⚙', path: '/settings' },
