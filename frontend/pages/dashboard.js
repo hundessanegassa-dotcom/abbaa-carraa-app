@@ -545,8 +545,8 @@ export default function Dashboard() {
         <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
           <Link href="/notifications" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Notifications</Link>
           <Link href="/settings" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Settings</Link>
-          <Link href="/activity" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Activity</Link>
-          <Link href="/referrals" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Referrals</Link>
+          <Link href="/tickets" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">My Tickets</Link>
+          <Link href="/become-agent" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Become an Agent</Link>
           <Link href="/workspace?choose=1" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Workspaces</Link>
         </div>
       </section>
