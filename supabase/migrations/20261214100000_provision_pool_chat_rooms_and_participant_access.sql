@@ -1,3 +1,17 @@
+-- A City VIP seat-pool reference is a text key; chat_messages.pool_id is UUID.
+-- Keep a stable UUID mapping for each city / tier / period.
+create table if not exists public.city_vip_chat_rooms (
+  chat_pool_id uuid primary key default gen_random_uuid(),
+  city_id text not null,
+  pool_type text not null check (pool_type in ('daily','weekly','monthly')),
+  period_start date not null,
+  created_at timestamptz not null default now(),
+  unique (city_id, pool_type, period_start)
+);
+alter table public.city_vip_chat_rooms enable row level security;
+revoke all on public.city_vip_chat_rooms from anon, authenticated;
+grant all on public.city_vip_chat_rooms to service_role;
+
 -- Ensure every live pool/shop has a chat room, and authorize only verified active participants.
 -- Admin access remains governed by the existing chat_messages_admin_all policy.
 
@@ -85,9 +99,15 @@ using (
         and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active'
     )
     or exists (
-      select 1 from public.city_vip_participants c
-      where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid()
-        and c.payment_status = 'verified' and coalesce(c.status, 'active') = 'active'
+      select 1 from public.city_vip_chat_rooms room
+      join public.city_vip_participants c
+        on c.city_id = room.city_id
+       and c.pool_type = room.pool_type
+       and c.period_start = room.period_start
+      where room.chat_pool_id = chat_messages.pool_id
+        and c.user_id = auth.uid()
+        and c.payment_status = 'verified'
+        and coalesce(c.status, 'active') = 'active'
     )
     or exists (
       select 1 from public.contributions c
@@ -125,9 +145,15 @@ with check (
         and m.payment_status = 'verified' and coalesce(m.status, 'active') = 'active'
     )
     or exists (
-      select 1 from public.city_vip_participants c
-      where c.pool_id = chat_messages.pool_id and c.user_id = auth.uid()
-        and c.payment_status = 'verified' and coalesce(c.status, 'active') = 'active'
+      select 1 from public.city_vip_chat_rooms room
+      join public.city_vip_participants c
+        on c.city_id = room.city_id
+       and c.pool_type = room.pool_type
+       and c.period_start = room.period_start
+      where room.chat_pool_id = chat_messages.pool_id
+        and c.user_id = auth.uid()
+        and c.payment_status = 'verified'
+        and coalesce(c.status, 'active') = 'active'
     )
     or exists (
       select 1 from public.contributions c
