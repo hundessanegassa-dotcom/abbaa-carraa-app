@@ -311,6 +311,13 @@ export default function MerkatoSeat() {
                 );
               })}
             </div>
+            {selectedType && tierConfigs[selectedType]?.id && (
+              <PoolQRCode
+                poolId={tierConfigs[selectedType].id}
+                poolName={(tierConfigs[selectedType].name || vipPools[selectedType].name) + ' · Merkato VIP'}
+                url={'/merkato-seat?type=' + encodeURIComponent(selectedType) + '&poolId=' + encodeURIComponent(tierConfigs[selectedType].id)}
+              />
+            )}
             <div className="mt-8 text-center"><Link href="/" className="text-blue-700 underline">Back to Home</Link></div>
           </div>
         </main>
