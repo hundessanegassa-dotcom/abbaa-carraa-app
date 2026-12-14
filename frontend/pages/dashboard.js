@@ -1067,7 +1067,7 @@ export default function Dashboard() {
                 amount={selectedTicket.contribution_amount}
                 createdAt={selectedTicket.created_at}
                 poolType={selectedTicket.type}
-                show3D={is3D}
+                show3D={false}
               />
               <div className="text-center mt-4">
                 <button
@@ -1092,7 +1092,7 @@ export default function Dashboard() {
             setSelectedPoolId(null);
           }}
           showConfetti={true}
-          show3D={is3D}
+          show3D={false}
           autoRotate={true}
           showShareMenu={true}
         />
