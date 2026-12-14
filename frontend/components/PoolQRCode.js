@@ -30,20 +30,27 @@ export default function PoolQRCode({ poolId, poolName, url, description, listedA
 
   const copyLink = async () => {
     if (!poolUrl) return;
+    const legacyCopy = () => {
+      const field = document.createElement('textarea');
+      field.value = poolUrl;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(field);
+      if (!copied) throw new Error('Copy is not supported.');
+    };
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(poolUrl);
+        try {
+          await navigator.clipboard.writeText(poolUrl);
+        } catch (_) {
+          legacyCopy();
+        }
       } else {
-        const field = document.createElement('textarea');
-        field.value = poolUrl;
-        field.setAttribute('readonly', '');
-        field.style.position = 'fixed';
-        field.style.opacity = '0';
-        document.body.appendChild(field);
-        field.select();
-        const copied = document.execCommand('copy');
-        document.body.removeChild(field);
-        if (!copied) throw new Error('Copy is not supported.');
+        legacyCopy();
       }
       toast.success('Pool link copied.');
     } catch (_) {
