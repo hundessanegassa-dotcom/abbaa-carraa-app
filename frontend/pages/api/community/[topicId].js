@@ -27,9 +27,9 @@ export default async function handler(req,res) {
       const {data:topic,error}=await db.from('forum_topics').select('id,category_id,status').eq('id',topicId).maybeSingle();
       if(error) throw error;
       if(!topic||topic.status!=='published') return res.status(409).json({error:'This discussion is not accepting replies.'});
-      const {data:category,error:categoryError}=await db.from('forum_categories').select('access_level').eq('id',topic.category_id).maybeSingle();
+      const {data:category,error:categoryError}=await db.from('forum_categories').select('access_level,is_active').eq('id',topic.category_id).maybeSingle();
       if(categoryError) throw categoryError;
-      if(!category?.access_level || !(await canAccessCommunityCategory(db,user.id,category.access_level))) {
+      if(!category?.is_active || !category?.access_level || !(await canAccessCommunityCategory(db,user.id,category.access_level))) {
         return res.status(403).json({error:'You do not have access to this discussion category.'});
       }
       const {error:insertError}=await db.from('forum_posts').insert({topic_id:topicId,author_user_id:user.id,body,status:'published'});
