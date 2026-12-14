@@ -1,5 +1,5 @@
 // components/DashboardLayout.js - Updated with 3D Support, Language Toggle & All Features
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import { useRouter } from 'next/router';
@@ -17,7 +17,6 @@ export default function DashboardLayout({
   bgGradient = 'from-green-600 to-teal-500', 
   user, 
   profile,
-  show3D = false,
   hideNavbar = false,
   hideFooter = false,
   hideMobileNav = false
@@ -26,7 +25,6 @@ export default function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isAgent, setIsAgent] = useState(false);
   const [agentData, setAgentData] = useState(null);
-  const [is3D, setIs3D] = useState(show3D);
   const [showReferral, setShowReferral] = useState(false);
 
   // Deliberately avoid a continuous requestAnimationFrame state loop.
