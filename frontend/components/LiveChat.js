@@ -154,7 +154,7 @@ export default function LiveChat({ poolId, poolName }) {
             )}
             <div ref={messagesEndRef} />
           </div>
-          {user && selectedCallPeer && <div className="border-t px-3 py-2 flex items-center justify-between text-xs"><span>Call {selectedCallPeer.name}</span><PoolCallControls poolId={poolId} poolName={poolName} currentUserId={user.id} peerUserId={selectedCallPeer.id} /><button type="button" onClick={() => setSelectedCallPeer(null)} className="text-gray-500">×</button></div>}
+          {user && <div className="border-t px-3 py-2 flex items-center justify-between text-xs"><span>{selectedCallPeer ? 'Call ' + selectedCallPeer.name : 'Pool video calls'}</span><PoolCallControls poolId={poolId} poolName={poolName} currentUserId={user.id} peerUserId={selectedCallPeer?.id || null} /><button type="button" onClick={() => setSelectedCallPeer(null)} className="text-gray-500">×</button></div>}
           {user ? (
             <form onSubmit={sendMessage} className="border-t p-2 flex gap-2">
               <input
