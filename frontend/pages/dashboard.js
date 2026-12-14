@@ -33,7 +33,7 @@ export default function Dashboard() {
   const [showReferral, setShowReferral] = useState(false);
   const [showWinnerModal, setShowWinnerModal] = useState(false);
   const [selectedPoolId, setSelectedPoolId] = useState(null);
-  const [is3D, setIs3D] = useState(true);
+  const [is3D, setIs3D] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const animationRef = useRef(null);
@@ -528,6 +528,29 @@ export default function Dashboard() {
         localStorage.setItem('appLanguage', newLang);
       }}
     >
+      {/* Individual workspace program and tool shortcuts */}
+      <section className="mb-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Explore Abbaa Carraa</p><h2 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">Programs & quick actions</h2><p className="mt-1 text-sm text-slate-500">Open any program directly. Your account and workspace stay the same.</p></div>
+          <Link href="/workspace?choose=1" className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Switch workspace ↗</Link>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <Link href="/listings" className="group rounded-2xl border border-emerald-200 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-emerald-100"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-xl">🎁</span><h3 className="mt-3 font-bold text-emerald-950">Regular Pools</h3><p className="mt-1 text-sm text-emerald-800">Browse approved pools and reserve seats.</p><span className="mt-3 inline-block text-sm font-bold text-emerald-800">Browse pools →</span></Link>
+          <Link href="/cities" className="group rounded-2xl border border-sky-200 bg-sky-50 p-4 transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-sky-100"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-xl">🏙️</span><h3 className="mt-3 font-bold text-sky-950">City VIP</h3><p className="mt-1 text-sm text-sky-800">Explore available cities and custom VIP pools.</p><span className="mt-3 inline-block text-sm font-bold text-sky-800">Explore City VIP →</span></Link>
+          <Link href="/merkato-seat" className="group rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-amber-100"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-xl">🏪</span><h3 className="mt-3 font-bold text-amber-950">Merkato VIP</h3><p className="mt-1 text-sm text-amber-800">Choose a market pool and review its details.</p><span className="mt-3 inline-block text-sm font-bold text-amber-800">Explore Merkato VIP →</span></Link>
+          <Link href="/create-shop" className="group rounded-2xl border border-rose-200 bg-rose-50 p-4 transition hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-rose-100"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-xl">🛍️</span><h3 className="mt-3 font-bold text-rose-950">Independent Shops</h3><p className="mt-1 text-sm text-rose-800">Discover the shop-owner program and create a shop.</p><span className="mt-3 inline-block text-sm font-bold text-rose-800">Open shop program →</span></Link>
+          <Link href="/community" className="group rounded-2xl border border-violet-200 bg-violet-50 p-4 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-violet-100"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-xl">💬</span><h3 className="mt-3 font-bold text-violet-950">Community Forum</h3><p className="mt-1 text-sm text-violet-800">Connect with participants, creators and partners.</p><span className="mt-3 inline-block text-sm font-bold text-violet-800">Join discussions →</span></Link>
+          <Link href="/profile" className="group rounded-2xl border border-indigo-200 bg-indigo-50 p-4 transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-indigo-100"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-xl">👤</span><h3 className="mt-3 font-bold text-indigo-950">My Account</h3><p className="mt-1 text-sm text-indigo-800">Manage your profile and account details.</p><span className="mt-3 inline-block text-sm font-bold text-indigo-800">Manage account →</span></Link>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <Link href="/notifications" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Notifications</Link>
+          <Link href="/settings" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Settings</Link>
+          <Link href="/activity" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Activity</Link>
+          <Link href="/referrals" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Referrals</Link>
+          <Link href="/workspace?choose=1" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200">Workspaces</Link>
+        </div>
+      </section>
+
       {/* 3D Controls */}
       <div className="flex justify-end mb-4">
         <button
@@ -543,15 +566,7 @@ export default function Dashboard() {
       </div>
 
       {/* 3D Dashboard Container */}
-      <div 
-        className="transition-all duration-500"
-        style={{
-          transform: get3DTransform(),
-          transformStyle: 'preserve-3d',
-        }}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
+      <div className="pointer-events-auto">
         <BackButton fallbackHref="/" />
         
         {/* Notification Center */}
